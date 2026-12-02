@@ -463,19 +463,44 @@
   /* ---------- rail: drawer apribile sotto 900px ---------- */
   const navToggle = $("#navToggle");
   const navScrim = $("#navScrim");
+  const mainTabs = $("#mainTabs");
+  const narrowNav = window.matchMedia("(max-width: 900px)");
+  const navIsOpen = () => document.body.classList.contains("nav-open");
+  const currentTab = () => mainTabs.querySelector('[aria-selected="true"]');
+
   function setNavOpen(open) {
-    document.body.classList.toggle("nav-open", !!open);
-    if (navToggle) navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    document.body.classList.toggle("nav-open", open);
+    navToggle.setAttribute("aria-expanded", String(open));
+    mainTabs.inert = narrowNav.matches && !open;
   }
-  if (navToggle) {
-    navToggle.addEventListener("click", () =>
-      setNavOpen(!document.body.classList.contains("nav-open"))
-    );
+
+  function closeNav(focusTarget) {
+    setNavOpen(false);
+    focusTarget.focus({ preventScroll: true });
   }
-  if (navScrim) navScrim.addEventListener("click", () => setNavOpen(false));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") setNavOpen(false);
+
+  navToggle.addEventListener("click", () => {
+    if (navIsOpen()) {
+      closeNav(navToggle);
+    } else {
+      setNavOpen(true);
+      currentTab().focus({ preventScroll: true });
+    }
   });
+  navScrim.addEventListener("click", () => closeNav(navToggle));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && navIsOpen()) {
+      e.preventDefault();
+      closeNav(navToggle);
+    }
+  });
+  narrowNav.addEventListener("change", () => {
+    const previousFocus = document.activeElement;
+    setNavOpen(false);
+    if (narrowNav.matches && mainTabs.contains(previousFocus)) navToggle.focus();
+    if (!narrowNav.matches && previousFocus === navToggle) currentTab().focus();
+  });
+  setNavOpen(false);
 
   /* ---------- tabs ---------- */
   const tabPhotos = $("#tabPhotos");
@@ -507,26 +532,30 @@
     syncShellWide();
     results = [];
     renderResults();
-    setNavOpen(false);
     if (focus) btn.focus();
   }
-  tabButtons.forEach((b) => b.addEventListener("click", () => selectTab(b)));
+  tabButtons.forEach((b) => b.addEventListener("click", () => {
+    selectTab(b);
+    if (navIsOpen()) closeNav(TABS[b.dataset.tab]);
+  }));
   /* tablist verticale: frecce/Home/End spostano il focus e attivano la voce */
-  const mainTabs = document.getElementById("mainTabs");
-  if (mainTabs) {
-    mainTabs.addEventListener("keydown", (e) => {
-      const i = tabButtons.indexOf(document.activeElement);
-      if (i === -1) return;
-      let j = null;
-      if (e.key === "ArrowDown" || e.key === "ArrowRight") j = (i + 1) % tabButtons.length;
-      else if (e.key === "ArrowUp" || e.key === "ArrowLeft") j = (i - 1 + tabButtons.length) % tabButtons.length;
-      else if (e.key === "Home") j = 0;
-      else if (e.key === "End") j = tabButtons.length - 1;
-      if (j === null) return;
+  mainTabs.addEventListener("keydown", (e) => {
+    const i = tabButtons.indexOf(document.activeElement);
+    if (i === -1) return;
+    if (e.key === "Tab" && navIsOpen()) {
       e.preventDefault();
-      selectTab(tabButtons[j], true);
-    });
-  }
+      closeNav(e.shiftKey ? navToggle : TABS[tabButtons[i].dataset.tab]);
+      return;
+    }
+    let j = null;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") j = (i + 1) % tabButtons.length;
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") j = (i - 1 + tabButtons.length) % tabButtons.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = tabButtons.length - 1;
+    if (j === null) return;
+    e.preventDefault();
+    selectTab(tabButtons[j], true);
+  });
   selectTab(tabButtons.find((b) => b.classList.contains("active")) || tabButtons[0]);
 
    /* ---------- PDF sub-tabs ---------- */

@@ -282,7 +282,7 @@ h3 { margin: 0 0 6px; font-family: var(--font-title); font-style: italic; font-w
   transition: border-color .15s, background-color .15s, transform .15s, box-shadow .15s;
 }
 #dropzone:hover,
-#dropzone:focus-visible {
+#dropzone:focus-within {
   background-color: #2c2720;
   border-style: solid;
 }
@@ -328,7 +328,6 @@ h3 { margin: 0 0 6px; font-family: var(--font-title); font-style: italic; font-w
 
 .btn-pick { display: inline-block; }
 .btn-pick:hover { background: #332e26; }
-.btn-pick input { display: none; }
 
 .btn-primary {
   color: #fff;
@@ -1000,7 +999,7 @@ html.theme-pro #dropzone {
   border: 1px dashed #3a3a3a; border-radius: 12px;
 }
 html.theme-pro #dropzone:hover,
-html.theme-pro #dropzone:focus-visible { background-color: #242424; border-style: dashed; border-color: #4a4a4a; }
+html.theme-pro #dropzone:focus-within { background-color: #242424; border-style: dashed; border-color: #4a4a4a; }
 html.theme-pro #dropCard.dragover #dropzone {
   background-color: #2a2119; border-style: dashed; border-color: var(--red);
   transform: none; box-shadow: none;
@@ -1342,16 +1341,17 @@ html.theme-pro .lang-pick { border-radius: 999px; }
     width: min(300px, 86vw); z-index: 40;
     margin: 0; padding: 18px; gap: 6px;
     background: var(--paper-2); border-radius: 0; border: 0; box-shadow: none;
-    overflow-y: auto; transform: translateX(-104%);
-    transition: transform .2s ease;
+    overflow-y: auto; transform: translateX(-104%); visibility: hidden;
+    transition: transform .2s ease, visibility 0s .2s;
   }
-  body.nav-open .app-body .tabs { transform: none; }
+  body.nav-open .app-body .tabs { transform: none; visibility: visible; transition-delay: 0s; }
   .nav-scrim { position: fixed; inset: 0 0 0 min(300px, 86vw); z-index: 30; background: rgba(0, 0, 0, .55); }
   body.nav-open .nav-scrim { display: block; }
   .shell.wide .app-body .nav-label { display: inline; }
   .shell.wide .app-body .tab { justify-content: flex-start; padding: 0 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  html.theme-pro .app-body .tabs,
   .app-body .tabs { transition: none; }
 }
 

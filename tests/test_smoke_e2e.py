@@ -184,6 +184,55 @@ def test_aggiornamento_store_offre_scheda_ufficiale_se_indisponibile(smoke, base
     assert opened == [update.STORE_URI]
 
 
+def test_drawer_mobile_nav_tastiera(smoke, base_url):
+    page = smoke.page
+    expect = playwright_sync.expect
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.emulate_media(reduced_motion="reduce")
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    toggle = page.locator("#navToggle")
+    rail = page.locator("#mainTabs")
+    photos = page.locator("#tabBtn-photos")
+    pdf = page.locator("#tabBtn-pdf")
+
+    expect(rail).to_have_js_property("inert", True)
+    toggle.focus()
+    for _ in range(12):
+        page.keyboard.press("Tab")
+        assert not rail.evaluate("element => element.contains(document.activeElement)")
+        if page.locator("#photoPick").evaluate("element => element === document.activeElement"):
+            break
+    expect(page.locator("#photoPick")).to_be_focused()
+
+    toggle.press("Enter")
+    expect(toggle).to_have_attribute("aria-expanded", "true")
+    expect(photos).to_be_focused()
+    page.keyboard.press("ArrowDown")
+    expect(pdf).to_be_focused()
+    expect(pdf).to_have_attribute("aria-selected", "true")
+    expect(toggle).to_have_attribute("aria-expanded", "true")
+    page.keyboard.press("Escape")
+    expect(toggle).to_be_focused()
+    expect(rail).to_have_js_property("inert", True)
+
+    page.keyboard.press("Space")
+    expect(pdf).to_be_focused()
+    page.keyboard.press("Home")
+    expect(photos).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator("#tabPhotos")).to_be_focused()
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    page.keyboard.press("Tab")
+    expect(page.locator("#photoPick")).to_be_focused()
+
+    page.set_viewport_size({"width": 1280, "height": 844})
+    expect(rail).to_have_js_property("inert", False)
+    photos.press("End")
+    expect(page.locator("#tabBtn-video")).to_be_focused()
+    expect(page.locator("#tabVideo")).to_be_visible()
+
+
 @pytest.fixture()
 def png_file(tmp_path: Path) -> Path:
     from PIL import Image
@@ -191,6 +240,17 @@ def png_file(tmp_path: Path) -> Path:
     path = tmp_path / "e2e-foto.png"
     Image.new("RGB", (64, 48), (200, 40, 40)).save(path)
     return path
+
+
+@pytest.mark.parametrize("key", ["Enter", "Space"])
+def test_scelta_foto_da_tastiera(smoke, base_url, png_file, key):
+    page = smoke.page
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    with page.expect_file_chooser(timeout=EXPECT_TIMEOUT) as event:
+        page.locator("#photoPick").press(key)
+    event.value.set_files(str(png_file))
+    playwright_sync.expect(page.locator("#fileList .fname")).to_have_text(png_file.name)
 
 
 def test_conversione_foto_con_download_reale(smoke, base_url, png_file):
