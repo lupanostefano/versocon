@@ -438,6 +438,10 @@
   }
 
   /* ---------- drag & drop / picker ---------- */
+  document.querySelectorAll("[data-file-picker]").forEach((button) => {
+    const input = document.getElementById(button.dataset.filePicker);
+    button.addEventListener("click", () => input.click());
+  });
   dropzone.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", () => {
     addFiles([...fileInput.files]);

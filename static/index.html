@@ -158,10 +158,8 @@
     </div>
 
     <div class="subpane" id="subpdf-images">
-      <label class="btn btn-ghost" data-i18n-text="btn.pdf">
-        <input type="file" id="pdfIn" accept="application/pdf,.pdf" hidden />
-        Scegli PDF
-      </label>
+      <button class="btn btn-ghost" type="button" data-file-picker="pdfIn" data-i18n="btn.pdf">Scegli PDF</button>
+      <input type="file" id="pdfIn" accept="application/pdf,.pdf" hidden />
       <div class="ctlrow">
         <label data-i18n="pdf.fmt">Formato
           <select id="pdfFmt">
@@ -183,11 +181,8 @@
     </div>
 
     <div class="subpane" id="subimages-pdf" hidden>
-      <label class="btn btn-ghost" data-i18n-text="btn.images">
-        <input type="file" id="imgToPdfIn" multiple
-               accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden />
-        Scegli immagini (in ordine)
-      </label>
+      <button class="btn btn-ghost" type="button" data-file-picker="imgToPdfIn" data-i18n="btn.images">Scegli immagini (in ordine)</button>
+      <input type="file" id="imgToPdfIn" multiple accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden />
       <div class="ctlrow">
         <label data-i18n="pdf.maxside">Max lato (px)</label>
         <input type="number" id="imgToPdfMaxSide" min="0" step="1" placeholder="nessuno" class="numin"
@@ -202,10 +197,8 @@
     </div>
 
     <div class="subpane" id="subpdf-text" hidden>
-      <label class="btn btn-ghost" data-i18n-text="btn.pdf">
-        <input type="file" id="txtPdfIn" accept="application/pdf,.pdf" hidden />
-        Scegli PDF
-      </label>
+      <button class="btn btn-ghost" type="button" data-file-picker="txtPdfIn" data-i18n="btn.pdf">Scegli PDF</button>
+      <input type="file" id="txtPdfIn" accept="application/pdf,.pdf" hidden />
       <div class="ctlrow">
         <label data-i18n="pdf.ocr">OCR</label>
         <select id="txtOcr">
@@ -271,10 +264,8 @@
 
     <div class="subpane" id="subpdf-merge" hidden>
       <p class="hint" data-i18n="pdf.merge_hint">Unisci 2–40 PDF in un unico documento, nell'ordine scelto.</p>
-      <label class="btn btn-ghost" data-i18n-text="btn.pdfs">
-        <input type="file" id="mergeIn" multiple accept="application/pdf,.pdf" hidden />
-        Scegli PDF (in ordine)
-      </label>
+      <button class="btn btn-ghost" type="button" data-file-picker="mergeIn" data-i18n="btn.pdfs">Scegli PDF (in ordine)</button>
+      <input type="file" id="mergeIn" multiple accept="application/pdf,.pdf" hidden />
       <ul class="filelist" id="mergeList" hidden></ul>
       <div class="outrow">
         <button class="btn btn-primary" id="btnMerge" data-i18n="btn.merge">Unisci</button>
@@ -283,10 +274,8 @@
 
     <div class="subpane" id="subpdf-split" hidden>
       <p class="hint" data-i18n="pdf.split_hint">Estrae le pagine dall'intervallo indicato (1-based, incluse) in un nuovo PDF.</p>
-      <label class="btn btn-ghost" data-i18n-text="btn.pdf">
-        <input type="file" id="splitIn" accept="application/pdf,.pdf" hidden />
-        Scegli PDF
-      </label>
+      <button class="btn btn-ghost" type="button" data-file-picker="splitIn" data-i18n="btn.pdf">Scegli PDF</button>
+      <input type="file" id="splitIn" accept="application/pdf,.pdf" hidden />
       <div class="ctlrow">
         <label data-i18n="pdf.split_from">Da pagina</label>
         <input type="number" id="splitStart" min="1" step="1" class="numin" placeholder="1" />
@@ -304,10 +293,8 @@
 
       <div class="ed-left">
       <div class="ed-head">
-      <label class="btn btn-ghost" data-i18n-text="btn.pdf">
-        <input type="file" id="edPdfIn" accept="application/pdf,.pdf" hidden />
-        Scegli PDF
-      </label>
+      <button class="btn btn-ghost" type="button" data-file-picker="edPdfIn" data-i18n="btn.pdf">Scegli PDF</button>
+      <input type="file" id="edPdfIn" accept="application/pdf,.pdf" hidden />
       <div class="ctlrow">
         <label data-i18n="pdf.edit.action">Azione</label>
         <select id="edAction" class="grow ed-action-sel" tabindex="-1">
@@ -389,10 +376,8 @@
       </div>
 
       <div class="ctlrow" id="edBlock-signature" hidden>
-        <label class="btn btn-ghost" data-i18n-text="pdf.edit.sig_load">
-          <input type="file" id="edSigImg" accept=".png,.jpg,.jpeg,.gif,.webp" hidden />
-          Carica firma (immagine)
-        </label>
+        <button class="btn btn-ghost" type="button" data-file-picker="edSigImg" data-i18n="pdf.edit.sig_load">Carica firma (immagine)</button>
+        <input type="file" id="edSigImg" accept=".png,.jpg,.jpeg,.gif,.webp" hidden />
         <button class="btn btn-ghost" id="btnInkOpen" type="button" data-i18n="pdf.edit.sig_ink_btn">✍ Firma disegnata</button>
         <div class="ctlrow" id="edTxtSignRow">
           <span class="pair">
@@ -737,11 +722,8 @@
       <div class="ed-work">
       <div class="ed-left">
       <div class="ed-head">
-        <label class="btn btn-ghost" data-i18n-text="btn.scan_pick">
-          <input type="file" id="scanIn" multiple
-                 accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif,.pdf" hidden />
-          Scegli foto o PDF
-        </label>
+        <button class="btn btn-ghost" type="button" data-file-picker="scanIn" data-i18n="btn.scan_pick">Scegli foto o PDF</button>
+        <input type="file" id="scanIn" multiple accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif,.pdf" hidden />
       </div>
       <p class="hint" data-i18n="scan.hint">Raddrizza, correggi le ombre, converti in bianco/nero; ritaglio prospettico con 4 angoli.</p>
       <ul class="filelist" id="scanList" hidden></ul>
@@ -866,10 +848,8 @@
     </div>
 
     <div class="subpane" id="cpdf" hidden>
-      <label class="btn btn-ghost" data-i18n-text="btn.pdf">
-        <input type="file" id="cPdfIn" accept="application/pdf,.pdf" hidden />
-        Scegli PDF
-      </label>
+      <button class="btn btn-ghost" type="button" data-file-picker="cPdfIn" data-i18n="btn.pdf">Scegli PDF</button>
+      <input type="file" id="cPdfIn" accept="application/pdf,.pdf" hidden />
       <div class="ctlrow">
         <label data-i18n="cp.level">Livello</label>
         <select id="cPdfLevel">
@@ -908,10 +888,8 @@
         <label data-i18n="cp.rn.sep">Separatore</label>
         <input type="text" id="renameSep" value="-" maxlength="2" class="numin" />
       </div>
-      <label class="btn btn-ghost" data-i18n-text="btn.crn_pick">
-        <input type="file" id="renameIn" multiple hidden />
-        Scegli file
-      </label>
+      <button class="btn btn-ghost" type="button" data-file-picker="renameIn" data-i18n="btn.crn_pick">Scegli file</button>
+      <input type="file" id="renameIn" multiple hidden />
       <ul class="filelist" id="renameList" hidden></ul>
       <div class="outrow">
         <button class="btn btn-ghost" id="btnRenamePreview" hidden data-i18n="btn.crn_preview">💾 Anteprima nomi</button>
@@ -924,10 +902,8 @@
   <section class="card" id="tabVideo" role="tabpanel" aria-labelledby="tabBtn-video" tabindex="-1" hidden>
     <h3 class="panel-title" data-i18n="vid.title">Video — transcode</h3>
     <p class="hint" data-i18n-html="vid.hint">Converte un video in <b>MP4</b> (H.264/AAC) o <b>WebM</b> (VP9/Vorbis), estrae l'audio (<b>MP3</b>/<b>M4A</b>) o crea una <b>GIF</b> animata.</p>
-    <label class="btn btn-ghost" data-i18n-text="btn.vid">
-      <input type="file" id="videoIn" accept=".mp4,.m4v,.mov,.avi,.mkv,.webm,.wmv,.flv,.mpg,.mpeg,.3gp,.3g2,.ogg,video/*" hidden />
-      Scegli video
-    </label>
+    <button class="btn btn-ghost" type="button" data-file-picker="videoIn" data-i18n="btn.vid">Scegli video</button>
+    <input type="file" id="videoIn" accept=".mp4,.m4v,.mov,.avi,.mkv,.webm,.wmv,.flv,.mpg,.mpeg,.3gp,.3g2,.ogg,video/*" hidden />
     <div class="ctlrow">
       <label data-i18n="vid.op">Operazione</label>
       <select id="videoOp">

@@ -356,6 +356,43 @@ def test_scelta_foto_da_tastiera(smoke, base_url, png_file, key):
     playwright_sync.expect(page.locator("#fileList .fname")).to_have_text(png_file.name)
 
 
+@pytest.mark.parametrize("section,subtab,input_id,multiple", [
+    ("pdf", '[data-sub="pdf-images"]', "pdfIn", False),
+    ("pdf", '[data-sub="images-pdf"]', "imgToPdfIn", True),
+    ("pdf", '[data-sub="pdf-text"]', "txtPdfIn", False),
+    ("pdf", '[data-sub="pdf-merge"]', "mergeIn", True),
+    ("pdf", '[data-sub="pdf-split"]', "splitIn", False),
+    ("pdf", '[data-sub="pdf-edit"]', "edPdfIn", False),
+    ("pdf", '[data-sub="pdf-edit"]', "edSigImg", False),
+    ("pdf", '[data-sub="scan"]', "scanIn", True),
+    ("compress", '[data-csub="pdf"]', "cPdfIn", False),
+    ("compress", '[data-csub="rename"]', "renameIn", True),
+    ("video", None, "videoIn", False),
+])
+def test_selettori_file_raggiungibili_da_tastiera(smoke, base_url, section, subtab, input_id, multiple):
+    page = smoke.page
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    page.click(f"#tabBtn-{section}")
+    if subtab:
+        page.click(subtab)
+    if input_id == "edSigImg":
+        page.click('#edTools [data-tool="signature"]')
+
+    button = page.locator(f'[data-file-picker="{input_id}"]')
+    expect(button).to_be_visible(timeout=EXPECT_TIMEOUT)
+    for _ in range(24):
+        page.keyboard.press("Tab")
+        if button.evaluate("element => element === document.activeElement"):
+            break
+    expect(button).to_be_focused()
+    with page.expect_file_chooser(timeout=EXPECT_TIMEOUT) as event:
+        page.keyboard.press("Space" if multiple else "Enter")
+    assert event.value.element.get_attribute("id") == input_id
+    assert event.value.is_multiple() is multiple
+
+
 def test_conversione_foto_con_download_reale(smoke, base_url, png_file):
     from PIL import Image
 
