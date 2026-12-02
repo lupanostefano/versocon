@@ -162,12 +162,12 @@ def test_regressioni_layout_e_tema():
 
 
 def test_masthead_si_impila_sotto_900():
-    """Regressione overflow Manga a 768px: badge+selettori non stanno accanto al logo."""
+    """Sui dispositivi stretti i selettori hanno una riga sotto il logo."""
     blocks = _css().split("@media (max-width: 900px)")
     assert len(blocks) >= 3, "attese due media query a 900px (editor + drawer)"
     last = blocks[-1]
     assert ".masthead { flex-direction: column; align-items: flex-start; gap: 14px; }" in last
-    assert ".masthead-right { align-items: flex-start; }" in last
+    assert ".masthead-right { justify-content: flex-start; }" in last
 
 
 def test_drawer_definito_prima_del_tablist():

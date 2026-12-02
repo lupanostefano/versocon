@@ -302,6 +302,13 @@ def test_layout_stretto_e_contrasto_controlli_batch(smoke, base_url, theme):
     for language in ["it", "de", "fr", "ja"]:
         page.evaluate("language => window.IC.setLang(language)", language)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, language)
+        assert page.locator(".masthead-right").evaluate("""toolbar => {
+          const centers = [...toolbar.children].map(element => {
+            const rect = element.getBoundingClientRect();
+            return (rect.top + rect.bottom) / 2;
+          });
+          return Math.max(...centers) - Math.min(...centers) <= 4;
+        }"""), (theme, language)
 
     contrast = page.evaluate("""() => {
       const luminance = color => color.match(/\\d+/g).slice(0, 3)
@@ -327,13 +334,18 @@ def test_layout_stretto_e_contrasto_controlli_batch(smoke, base_url, theme):
     page.locator('[data-csub="pdf"]').press("Enter")
     expect(page.locator('[data-csub="pdf"]')).to_have_attribute("aria-pressed", "true")
     expect(page.locator('[data-csub="image"]')).to_have_attribute("aria-pressed", "false")
-
     page.click("#navToggle")
     page.click("#tabBtn-pdf")
     page.click('[data-sub="pdf-text"]')
     for language in ["it", "de", "fr", "ja"]:
         page.evaluate("language => window.IC.setLang(language)", language)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, language)
+    page.set_viewport_size({"width": 1280, "height": 900})
+    assert page.locator(".masthead").evaluate("""header => {
+      const logo = header.querySelector('.logo').getBoundingClientRect();
+      const controls = header.querySelector('.masthead-right').getBoundingClientRect();
+      return controls.left >= logo.right && Math.abs(logo.top + logo.bottom - controls.top - controls.bottom) <= 4;
+    }""")
 
 
 @pytest.fixture()

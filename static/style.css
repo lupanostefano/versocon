@@ -139,21 +139,9 @@ h1 {
   font-weight: 700;
   letter-spacing: .06em;
 }
-.badge {
-  font-family: var(--font-title);
-  font-size: 13px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase;
-  color: var(--paper);
-  background: var(--gold);
-  border: var(--border);
-  box-shadow: var(--shadow-sm);
-  border-radius: 8px;
-  padding: 10px 16px;
-  transform: rotate(2deg);
-  white-space: nowrap;
-}
 .masthead-right {
-  display: flex; flex-direction: column; align-items: flex-end;
-  gap: 12px;
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: flex-end; gap: 10px; max-width: 100%;
 }
 .lang-pick {
   display: inline-flex; align-items: center; gap: 8px;
@@ -884,8 +872,6 @@ input[type="color"] { width: 36px; height: 30px; padding: 2px; border: var(--bor
 @media (max-width: 640px) {
   .shell { padding: 30px 14px 44px; }
   .foot-note { order: 3; flex-basis: 100%; }
-  .masthead { flex-direction: column; align-items: flex-start; gap: 14px; }
-  .masthead-right { align-items: flex-start; }
   h1 { font-size: 34px; }
   .logo-mark-img { width: 72px; height: 72px; }
   .tabs { gap: 8px; }
@@ -948,12 +934,6 @@ html.theme-pro h1 {
 }
 html.theme-pro .logo-mark-img { width: 44px; height: 44px; transform: none; filter: none; }
 html.theme-pro .tagline { font-weight: 400; letter-spacing: .01em; }
-html.theme-pro .badge {
-  font-family: var(--font); font-size: 12px; font-weight: 500; font-style: normal;
-  letter-spacing: .02em; text-transform: none; transform: none;
-  color: #d4d4d4; background: #2b2b2b; border: 1px solid #3a3a3a;
-  border-radius: 999px; padding: 7px 14px; box-shadow: none;
-}
 html.theme-pro .lang-pick {
   background: var(--paper-2); border: var(--border); box-shadow: none;
   transform: none; padding: 3px 4px 3px 10px;
@@ -1340,7 +1320,7 @@ html.theme-pro .lang-pick { border-radius: 999px; }
 @media (max-width: 900px) {
   .app-body { display: block; }
   .masthead { flex-direction: column; align-items: flex-start; gap: 14px; }
-  .masthead-right { align-items: flex-start; }
+  .masthead-right { justify-content: flex-start; }
   html.theme-pro .nav-toggle,
   .nav-toggle { display: inline-flex; }
   html.theme-pro .app-body .tabs,
@@ -1364,8 +1344,10 @@ html.theme-pro .lang-pick { border-radius: 999px; }
   .masthead .nav-toggle { flex: none; padding-inline: 8px; }
   html:not(.theme-pro) .logo-mark-img { width: 48px; height: 48px; }
   html:not(.theme-pro) .logo h1 { font-size: clamp(23px, 7vw, 29px); }
-  .masthead-right { max-width: 100%; }
-  .masthead-right .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; transform: none; }
+  .masthead-right { gap: 8px; }
+  .masthead .masthead-right .lang-pick { padding: 3px; gap: 0; transform: none; }
+  .masthead-right .lang-ic { display: none; }
+  .masthead-right .lang-sel { min-width: 0; }
   .ctlrow select { min-width: 0; text-overflow: ellipsis; }
 }
 @media (prefers-reduced-motion: reduce) {
