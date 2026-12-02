@@ -462,6 +462,11 @@ input[type="color"] { padding: 2px 4px; }
 .file .fsize.muted { opacity: .6; font-weight: 600; margin-right: 2px; }
 .file .fsaved { background: var(--ok-soft); color: var(--ok); font-size: 11px; font-weight: 900; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
 .file .ferr  { color: var(--red-text); font-weight: 900; font-size: 13px; }
+[data-batch-results] .file { flex-wrap: wrap; }
+[data-batch-results] .fname { min-width: 7rem; }
+[data-batch-results] .ferr { overflow-wrap: anywhere; }
+[data-batch-zip] { margin-top: 14px; }
+[data-batch-status]:empty { margin: 0; }
 .file a {
   font-family: var(--font-title); font-style: italic; font-weight: 900;
   color: var(--red-text); text-decoration: none;

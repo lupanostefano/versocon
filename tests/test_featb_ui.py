@@ -72,17 +72,12 @@ def test_image_ocr_block_and_fetch():
     html = _html()
     for el in ['id="txtImgIn"', 'id="txtImgMode"', 'id="txtImgLang"', 'id="btnImgOcr"']:
         assert el in html, f"{el} mancante"
-    assert 'accept="image/*' in html
+    assert re.search(r'<input[^>]+id="txtImgIn"[^>]+\bmultiple\b', html)
     assert '<option value="text"' in html and '<option value="pdf"' in html
     js = _js()
     assert '"/api/image-ocr"' in js
-    assert 'fd.append("mode"' in js
-
-
-def test_image_ocr_result_toggles_preview():
-    js = _js()
-    assert "txtPreview.hidden" in js and "txtCopy.hidden" in js
-    assert 'IC.t("dyn.img_ocr_ok")' in js and 'IC.t("dyn.img_ocr_pdf_ok")' in js
+    for element in ('id="imgOcrTextResult"', 'id="imgOcrTextPreview"', 'id="imgOcrTextCopy"'):
+        assert element in html
 
 
 def test_secure_keys_translated_all_languages():

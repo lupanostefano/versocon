@@ -229,32 +229,41 @@
       <div class="outrow">
         <button class="btn btn-primary" id="btnTxtExtract" data-i18n="btn.extract">Estrai testo</button>
       </div>
-      <hr class="sep" />
-      <p class="hint" data-i18n="pdf.img_ocr_hint">Oppure carica una foto o scansione (JPG, PNG, HEIC, TIFF…).</p>
-      <label class="btn btn-ghost" data-i18n-text="btn.image">
-        <input type="file" id="txtImgIn" accept="image/*,.heic,.heif" hidden />
-        Scegli immagine
-      </label>
-      <div class="ctlrow">
-        <label data-i18n="pdf.img_ocr_mode">Risultato</label>
-        <select id="txtImgMode">
-          <option value="text" selected data-i18n="pdf.img_ocr_text">Testo (.txt)</option>
-          <option value="pdf" data-i18n="pdf.img_ocr_pdf">PDF ricercabile</option>
-        </select>
-        <label data-i18n="pdf.ocr_lang">Lingua</label>
-        <select id="txtImgLang">
-          <option value="ita" selected data-i18n="pdf.ocr_lang_it">Italiano</option>
-          <option value="eng" data-i18n="pdf.ocr_lang_en">Inglese</option>
-          <option value="ita+eng" data-i18n="pdf.ocr_lang_iten">Italiano + Inglese</option>
-        </select>
-      </div>
-      <div class="outrow">
-        <button class="btn btn-primary" id="btnImgOcr" data-i18n="btn.img_ocr">Riconosci testo</button>
-      </div>
       <div id="txtResult" class="txtbox" hidden>
         <pre id="txtPreview"></pre>
         <a class="btn btn-ghost" id="txtCopy" href="#" data-i18n="btn.copy">⧉ Copia testo</a>
         <a class="btn btn-ghost" id="txtDownload" href="#" download data-i18n="btn.dl_txt">⬇ Scarica .txt</a>
+      </div>
+      <hr class="sep" />
+      <p class="hint" data-i18n="pdf.img_ocr_hint">Carica foto o scansioni (JPG, PNG, HEIC, TIFF…).</p>
+      <div id="ocrImageBatch">
+        <button class="btn btn-ghost" type="button" data-batch-pick data-i18n="btn.cimg">Aggiungi immagini</button>
+        <input type="file" id="txtImgIn" multiple accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden />
+        <ul class="filelist" data-batch-files hidden></ul>
+        <div class="ctlrow">
+          <label for="txtImgMode" data-i18n="pdf.img_ocr_mode">Risultato</label>
+          <select id="txtImgMode">
+            <option value="text" selected data-i18n="pdf.img_ocr_text">Testo (.txt)</option>
+            <option value="pdf" data-i18n="pdf.img_ocr_pdf">PDF ricercabile</option>
+          </select>
+          <label for="txtImgLang" data-i18n="pdf.ocr_lang">Lingua</label>
+          <select id="txtImgLang">
+            <option value="ita" selected data-i18n="pdf.ocr_lang_it">Italiano</option>
+            <option value="eng" data-i18n="pdf.ocr_lang_en">Inglese</option>
+            <option value="ita+eng" data-i18n="pdf.ocr_lang_iten">Italiano + Inglese</option>
+          </select>
+        </div>
+        <div class="outrow">
+          <button class="btn btn-primary" id="btnImgOcr" data-i18n="btn.img_ocr" disabled>Riconosci testo</button>
+          <button class="btn btn-ghost" type="button" data-batch-cancel data-i18n="job.cancel" hidden>Annulla</button>
+        </div>
+        <p class="hint" data-batch-status role="status" aria-atomic="true"></p>
+        <ul class="filelist" data-batch-results hidden></ul>
+        <button class="btn btn-ghost" type="button" data-batch-zip data-i18n="btn.zip" hidden>Scarica ZIP</button>
+        <div id="imgOcrTextResult" class="txtbox" hidden>
+          <pre id="imgOcrTextPreview"></pre>
+          <button class="btn btn-ghost" id="imgOcrTextCopy" type="button" data-i18n="btn.copy">Copia testo</button>
+        </div>
       </div>
     </div>
 
@@ -810,42 +819,45 @@
     </div>
 
     <div class="subpane" id="cimg">
-      <label class="btn btn-ghost" data-i18n-text="btn.cimg">
-        <input type="file" id="cImgIn"
-               accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden />
-        Scegli immagine
-      </label>
+      <button class="btn btn-ghost" type="button" data-batch-pick data-i18n="btn.cimg">Aggiungi immagini</button>
+      <input type="file" id="cImgIn" multiple
+             accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden />
+      <ul class="filelist" data-batch-files hidden></ul>
       <div class="ctlrow">
-        <label data-i18n="cp.fmt">Formato</label>
+        <label for="cImgFmt" data-i18n="cp.fmt">Formato</label>
         <select id="cImgFmt">
           <option value="jpeg" selected>JPEG</option>
           <option value="webp">WebP</option>
           <option value="png">PNG</option>
         </select>
-        <label data-i18n="cp.mode">Modalità</label>
+        <label for="cImgMode" data-i18n="cp.mode">Modalità</label>
         <select id="cImgMode">
           <option value="target" selected data-i18n="cp.mode_target">Target dimensioni</option>
           <option value="quality" data-i18n="cp.mode_quality">Qualità fissa</option>
         </select>
       </div>
       <div class="ctlrow" id="cImgTargetRow">
-        <label data-i18n-text="cp.target">Target (KB) <span id="cImgTargetVal" class="ctl-val">500</span></label>
-        <input type="number" id="cImgTarget" min="1" max="100000" value="500" step="10" class="numin grow" />
+        <label for="cImgTarget" data-i18n-text="cp.target">Target (KB) <span id="cImgTargetVal" class="ctl-val">500</span></label>
+        <input type="number" id="cImgTarget" min="1" max="100000" value="500" step="1" required class="numin grow" />
       </div>
       <div class="ctlrow" id="cImgQualityRow" hidden>
-        <label data-i18n-text="cp.q">Qualità <span id="cImgQVal" class="ctl-val">80</span></label>
-        <input type="number" id="cImgQ" min="1" max="100" value="80" step="1" class="numin grow" />
+        <label for="cImgQ" data-i18n-text="cp.q">Qualità <span id="cImgQVal" class="ctl-val">80</span></label>
+        <input type="number" id="cImgQ" min="1" max="100" value="80" step="1" required class="numin grow" />
       </div>
       <div class="ctlrow">
-        <label data-i18n="cp.maxside">Max lato (px)</label>
+        <label for="cImgMaxSide" data-i18n="cp.maxside">Max lato (px)</label>
         <input type="number" id="cImgMaxSide" min="0" step="1" placeholder="0 = niente" class="numin"
                data-i18n-attr="placeholder:cp.maxside_ph" />
         <span class="hint" data-i18n="cp.maxside_hint">0 o vuoto = niente ridimensionamento</span>
       </div>
       <div class="outrow">
-        <button class="btn btn-primary" id="btnCImg" data-i18n="btn.cimg_convert">Comprimi immagine</button>
+        <button class="btn btn-primary" id="btnCImg" data-i18n="btn.cimg_convert" disabled>Comprimi</button>
+        <button class="btn btn-ghost" type="button" data-batch-cancel data-i18n="job.cancel" hidden>Annulla</button>
       </div>
-      <p class="hint" data-i18n="cp.hint_target">Modalità Target: binaria search sulla qualità, in fallback ridimensionamento.</p>
+      <p class="hint" data-i18n="cp.hint_target">Il peso obiettivo si applica a ogni immagine.</p>
+      <p class="hint" data-batch-status role="status" aria-atomic="true"></p>
+      <ul class="filelist" data-batch-results hidden></ul>
+      <button class="btn btn-ghost" type="button" data-batch-zip data-i18n="btn.zip" hidden>Scarica ZIP</button>
     </div>
 
     <div class="subpane" id="cpdf" hidden>

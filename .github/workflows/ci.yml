@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, 'codex/**']
   pull_request:
     branches: [main, master]
   workflow_dispatch:
@@ -90,6 +90,14 @@ jobs:
 
       - name: Install pinned Chromium
         run: python -m playwright install --with-deps chromium
+
+      - name: Install English OCR data for smoke tests
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+
+      - name: Check JavaScript syntax
+        run: node --check static/app.js
 
       - name: Run smoke E2E
         env:

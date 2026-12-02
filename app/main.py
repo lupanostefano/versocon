@@ -4,19 +4,21 @@ from __future__ import annotations
 import atexit
 import io
 import os
+import re
 import shutil
 import tempfile
 import time
 import urllib.parse
 import zipfile
 from contextlib import asynccontextmanager
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Annotated
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.background import BackgroundTask
 
 from converters import compress as compconv
 from converters import documents as docconv
@@ -322,6 +324,30 @@ def download_zip(request: Request, names: str):
         buf.getvalue(),
         media_type="application/zip",
         headers={"Content-Disposition": 'attachment; filename="versocon.zip"'},
+    )
+
+
+@app.post("/api/download")
+def download_selected_zip(request: Request, names: list[str] = Form(...)):
+    """Accept exact filenames and stream a disk-backed ZIP as a native download."""
+    if len(names) > MAX_BATCH_FILES:
+        raise HTTPException(400, T(request, "api.too_many_names", max=MAX_BATCH_FILES))
+    paths = [safe_child(OUT_DIR, name) for name in dict.fromkeys(names)]
+    if not paths or any(path is None or not path.is_file() for path in paths):
+        raise HTTPException(404, T(request, "api.file_not_found"))
+
+    with tempfile.NamedTemporaryFile(dir=OUT_DIR, prefix=".batch-", suffix=".zip", delete=False) as tmp:
+        archive = Path(tmp.name)
+    try:
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as zf:
+            for path in paths:
+                zf.write(path, path.name)
+    except Exception:
+        archive.unlink(missing_ok=True)
+        raise
+    return FileResponse(
+        archive, media_type="application/zip", filename="versocon.zip",
+        background=BackgroundTask(archive.unlink, missing_ok=True),
     )
 
 
@@ -751,6 +777,34 @@ def rename_batch(
 # ──────────────────────────────────────────────────────────────────────────────
 # Compressione: immagine + PDF
 # ──────────────────────────────────────────────────────────────────────────────
+def _save_image_output(name: str, suffix: str, ext: str, data: bytes) -> dict:
+    """Save a portable output name without overwriting an earlier result."""
+    stem = Path(name.replace("\\", "/")).stem
+    stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", stem)
+    stem = stem.encode("utf-8")[:180].decode("utf-8", errors="ignore").strip(" .") or "image"
+    if PureWindowsPath(f"{stem}{suffix}.{ext}").is_reserved():
+        stem = f"_{stem}"
+    base = f"{stem}{suffix}"
+    n = 1
+    while True:
+        dst = OUT_DIR / (f"{base}.{ext}" if n == 1 else f"{base}-{n}.{ext}")
+        try:
+            output = dst.open("xb")
+        except FileExistsError:
+            n += 1
+            continue
+        try:
+            with output:
+                output.write(data)
+        except OSError:
+            dst.unlink(missing_ok=True)
+            raise
+        return {
+            "name": dst.name, "src": name, "size": len(data), "path": str(dst),
+            "download": f"/api/file/{urllib.parse.quote(dst.name, safe='')}",
+        }
+
+
 @app.post("/api/compress-image")
 def compress_image(
     request: Request,
@@ -787,22 +841,15 @@ def compress_image(
         raise HTTPException(400, str(e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.compress_failed", detail=str(e)))
-    ext = "jpg" if (fmt or "jpeg") in ("jpeg", "jpg") else (fmt or "jpeg")
-    stem = Path(name).stem or "immagine"
-    dst_name, n = f"{stem}_c.{ext}", 1
-    while (OUT_DIR / dst_name).exists():
-        n += 1
-        dst_name = f"{stem}_c-{n}.{ext}"
-    dst = OUT_DIR / dst_name
-    dst.write_bytes(out)
+    ext = imgconv.output_ext(meta["format"])
+    entry = _save_image_output(name, "_c", ext, out)
     src_size = len(data)
     saved_pct = round(100 - (len(out) / src_size * 100)) if src_size else 0
     return {
         "results": [{
-            "name": dst_name, "src": name,
-            "size": len(out), "src_size": src_size,
+            **entry,
+            "src_size": src_size,
             "saved_pct": max(0, saved_pct),
-            "path": str(dst), "download": f"/api/file/{dst_name}",
             **{k: v for k, v in meta.items() if k != "size"},
         }],
     }
@@ -964,29 +1011,13 @@ def image_ocr(
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.extract_text_failed", detail=str(e)))
 
-    stem = Path(name).stem or "immagine"
     if m == "text":
-        dst_name, n = f"{stem}.txt", 1
-        while (OUT_DIR / dst_name).exists():
-            n += 1
-            dst_name = f"{stem}-{n}.txt"
+        entry = _save_image_output(name, "", "txt", text.encode("utf-8"))
     else:
-        dst_name, n = f"{stem}_ocr.pdf", 1
-        while (OUT_DIR / dst_name).exists():
-            n += 1
-            dst_name = f"{stem}_ocr-{n}.pdf"
-    dst = OUT_DIR / dst_name
-    if m == "text":
-        dst.write_text(text, encoding="utf-8")
-    else:
-        dst.write_bytes(out)
+        entry = _save_image_output(name, "_ocr", "pdf", out)
     payload = {
         "ocr_available": True,
-        "results": [{
-            "name": dst_name, "src": name,
-            "size": dst.stat().st_size,
-            "path": str(dst), "download": f"/api/file/{dst_name}",
-        }],
+        "results": [entry],
     }
     if m == "text":
         payload["text"] = text

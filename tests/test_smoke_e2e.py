@@ -16,6 +16,7 @@ import os
 import socket
 import threading
 import time
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -67,11 +68,17 @@ class SmokePage:
         self.page = page
         self.requests: list[str] = []
         self.errors: list[str] = []
+        self.expected_http_errors: set[tuple[str, int]] = set()
         page.on("request", lambda r: self.requests.append(r.url))
         page.on("console", self._on_console)
         page.on("pageerror", lambda exc: self.errors.append(f"pageerror: {exc}"))
 
     def _on_console(self, msg):
+        if any(
+            msg.location.get("url") == url and f"status of {status}" in msg.text
+            for url, status in self.expected_http_errors
+        ):
+            return
         if msg.type == "error" and "favicon" not in msg.text.lower():
             self.errors.append(msg.text)
 
@@ -160,6 +167,116 @@ def test_conversione_foto_con_download_reale(smoke, base_url, png_file):
     assert data[:2] == b"\xff\xd8"
     img = Image.open(io.BytesIO(data))
     assert (img.format, img.size) == ("JPEG", (64, 48))
+
+
+def test_compressione_immagini_batch_con_errore_e_zip(smoke, base_url, png_file, tmp_path):
+    from PIL import Image
+
+    second = tmp_path / "caffè, #2.png"
+    Image.new("RGB", (40, 24), "blue").save(second)
+    empty = tmp_path / "vuoto.png"
+    empty.touch()
+    page = smoke.page
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    page.click("#tabBtn-compress")
+    panel = page.locator("#cimg")
+    expect(page.locator("#btnCImg")).to_be_disabled()
+    with page.expect_file_chooser() as picker:
+        panel.locator("[data-batch-pick]").press("Enter")
+    picker.value.set_files([str(png_file), str(empty)])
+    page.set_input_files("#cImgIn", str(second))
+    expect(panel.locator("[data-batch-files] li")).to_have_count(3)
+    page.fill("#cImgMaxSide", "32")
+    smoke.expected_http_errors.add((base_url + "/api/compress-image", 400))
+    page.click("#btnCImg")
+    expect(panel.locator("[data-batch-results] .ferr")).to_have_count(1, timeout=EXPECT_TIMEOUT)
+    expect(panel.locator("[data-batch-results] a[download]")).to_have_count(2)
+
+    with page.expect_download(timeout=EXPECT_TIMEOUT) as event:
+        panel.locator("[data-batch-zip]").click()
+    with zipfile.ZipFile(event.value.path()) as archive:
+        assert archive.namelist() == ["e2e-foto_c.jpg", "caffè, #2_c.jpg"]
+        for name, size in zip(archive.namelist(), [(32, 24), (32, 19)]):
+            with Image.open(io.BytesIO(archive.read(name))) as image:
+                assert (image.format, image.size) == ("JPEG", size)
+
+
+def test_compressione_immagini_batch_annullabile(smoke, base_url, png_file, tmp_path):
+    from PIL import Image
+
+    second = tmp_path / "second.png"
+    Image.new("RGB", (40, 24), "blue").save(second)
+    page = smoke.page
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    page.click("#tabBtn-compress")
+    panel = page.locator("#cimg")
+    page.set_input_files("#cImgIn", [str(png_file), str(second)])
+
+    def cancel_during_first_upload(route):
+        expect(panel.locator("[data-batch-status]")).to_contain_text("1")
+        panel.locator("[data-batch-cancel]").click()
+        route.continue_()
+
+    page.route("**/api/compress-image", cancel_during_first_upload, times=1)
+    page.click("#btnCImg")
+    expect(panel.locator("[data-batch-results] a[download]")).to_have_count(1, timeout=EXPECT_TIMEOUT)
+    expect(page.locator("#btnCImg")).to_be_enabled()
+    assert sum(url.endswith("/api/compress-image") for url in smoke.requests) == 1
+    panel.locator("[data-batch-remove]").last.press("Enter")
+    expect(panel.locator("[data-batch-files] li")).to_have_count(1)
+    expect(panel.locator("[data-batch-remove]")).to_be_focused()
+
+
+@pytest.mark.parametrize("mode", ["text", "pdf"])
+def test_ocr_immagini_batch_con_download_reale(smoke, base_url, tmp_path, mode):
+    import pymupdf
+    from PIL import Image, ImageDraw, ImageFont
+
+    labels = ["VERSOCON PRIMA", "VERSOCON SECONDA"]
+    paths = []
+    for i, label in enumerate(labels, start=1):
+        image = Image.new("RGB", (640, 180), "white")
+        ImageDraw.Draw(image).text((40, 40), label, fill="black", font=ImageFont.load_default(size=48))
+        path = tmp_path / f"scansione {i}.png"
+        image.save(path)
+        paths.append(str(path))
+
+    page = smoke.page
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    page.click("#tabBtn-pdf")
+    page.click('[data-sub="pdf-text"]')
+    panel = page.locator("#ocrImageBatch")
+    page.select_option("#txtImgMode", mode)
+    page.select_option("#txtImgLang", "eng")
+    page.set_input_files("#txtImgIn", paths)
+    page.click("#btnImgOcr")
+    expect(panel.locator("[data-batch-results] a[download]")).to_have_count(2, timeout=EXPECT_TIMEOUT)
+    assert smoke.update_calls() == []
+
+    with page.expect_download(timeout=EXPECT_TIMEOUT) as event:
+        panel.locator("[data-batch-zip]").click()
+    with zipfile.ZipFile(event.value.path()) as archive:
+        assert len(archive.namelist()) == 2
+        for name, label in zip(archive.namelist(), labels):
+            data = archive.read(name)
+            if mode == "pdf":
+                with pymupdf.open(stream=data, filetype="pdf") as document:
+                    assert len(document) == 1
+                    assert label in document[0].get_text()
+            else:
+                assert label in data.decode("utf-8")
+
+    if mode == "text":
+        panel.locator("[data-batch-remove]").last.click()
+        page.click("#btnImgOcr")
+        expect(page.locator("#imgOcrTextPreview")).to_contain_text(labels[0], timeout=EXPECT_TIMEOUT)
+        expect(page.locator("#imgOcrTextCopy")).to_be_enabled()
 
 
 def test_editor_pdf_anteprima_e_live(smoke, base_url, tmp_path: Path):

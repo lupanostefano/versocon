@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import random
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -215,6 +216,48 @@ def test_api_compress_image_empty(client):
         files=[("file", ("empty.png", b"", "image/png"))],
     )
     assert res.status_code == 400
+
+
+def test_compressed_outputs_download_individually_and_in_zip(client, monkeypatch, tmp_path):
+    from app import main
+
+    monkeypatch.setattr(main, "OUT_DIR", tmp_path)
+    originals = [("Caffè, #1.png", _noise_png((48, 36))), ("Caffè, #1.png", _noise_png((36, 48)))]
+    entries = []
+    for name, pixels in originals:
+        response = client.post("/api/compress-image", data={"fmt": ".JPEG"}, files={"file": (name, pixels)})
+        assert response.status_code == 200, response.text
+        entries.append(response.json()["results"][0])
+    names = [entry["name"] for entry in entries]
+    assert names == ["Caffè, #1_c.jpg", "Caffè, #1_c-2.jpg"]
+
+    response = client.post("/api/download", data={"names": names})
+    assert response.status_code == 200, response.text
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        assert archive.namelist() == names
+        for entry, size in zip(entries, [(48, 36), (36, 48)]):
+            download = client.get(entry["download"])
+            assert download.status_code == 200
+            data = archive.read(entry["name"])
+            assert data == download.content
+            with Image.open(io.BytesIO(data)) as converted:
+                assert (converted.format, converted.size) == ("JPEG", size)
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted(names)
+
+
+def test_download_selected_zip_applies_the_session_file_boundary(client, monkeypatch, tmp_path):
+    from app import main
+
+    monkeypatch.setattr(main, "OUT_DIR", tmp_path)
+    (tmp_path / "valid.txt").write_text("hello", encoding="utf-8")
+    response = client.post("/api/download", data={"names": ["valid.txt", "missing.txt"]})
+    assert response.status_code == 404
+    response = client.post("/api/download", data={"names": ["valid.txt", "nested/valid.txt"]})
+    assert response.status_code == 404
+    response = client.post("/api/download", data={"names": ["valid.txt"] * 501})
+    assert response.status_code == 400
+    response = client.post("/api/download", data={"names": ["valid.txt"]}, headers={"Origin": "https://example.com"})
+    assert response.status_code == 403
 
 
 # ── API: compress-pdf ──

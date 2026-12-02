@@ -70,7 +70,7 @@
   function esc(s) {
     const d = document.createElement("div");
     d.textContent = s;
-    return d.innerHTML;
+    return d.innerHTML.replace(/"/g, "&quot;");
   }
 
   /* ---------- job in background: progresso reale + annulla ---------- */
@@ -264,21 +264,23 @@
       return;
     }
     resultsCard.hidden = false;
-    resultsList.innerHTML = results
-      .map((r) => {
-        if (r.error) {
-          return `<li class="file"><span class="ficon">⚠</span><span class="fname">${esc(r.name)}</span><span class="ferr">${esc(r.error)}</span></li>`;
-        }
-        return `<li class="file"><span class="ficon">✓</span>
-          <span class="fname">${esc(r.name)}</span>
-          ${r.src_size ? `<span class="fsize muted">${fmtBytes(r.src_size)} → </span>` : ""}
-          <span class="fsize">${fmtBytes(r.size)}</span>
-          ${r.saved_pct != null ? `<span class="fsaved">-${r.saved_pct}%</span>` : ""}
-          <a href="${r.download}" download>${esc(IC.t("dyn.download"))}</a></li>`;
-      })
-      .join("");
+    resultsList.innerHTML = results.map(resultRow).join("");
     btnZip.hidden = ok.length < 2;
     btnResultsZip.hidden = ok.length < 2;
+  }
+
+  function resultRow(r) {
+    if (r.error) {
+      return `<li class="file"><span class="ficon" aria-hidden="true">⚠</span>
+        <span class="fname" title="${esc(r.name)}">${esc(r.name)}</span><span class="ferr">${esc(r.error)}</span></li>`;
+    }
+    return `<li class="file"><span class="ficon" aria-hidden="true">✓</span>
+      <span class="fname" title="${esc(r.name)}">${esc(r.name)}</span>
+      ${r.src_size ? `<span class="fsize muted">${fmtBytes(r.src_size)} → </span>` : ""}
+      <span class="fsize">${fmtBytes(r.size)}</span>
+      ${r.saved_pct != null ? `<span class="fsaved">-${r.saved_pct}%</span>` : ""}
+      ${r.reached_target === false ? `<span class="ferr">${esc(IC.t("batch.target_missed"))}</span>` : ""}
+      <a href="${esc(r.download)}" aria-label="${esc(IC.t("dyn.download_named", { name: r.name }))}" download>${esc(IC.t("dyn.download"))}</a></li>`;
   }
 
   function downloadResultsZip() {
@@ -289,6 +291,149 @@
 
   btnZip.addEventListener("click", downloadResultsZip);
   btnResultsZip.addEventListener("click", downloadResultsZip);
+
+  function bindImageBatch(root, input, start, endpoint, getOptions, showText = () => {}) {
+    const pick = root.querySelector("[data-batch-pick]");
+    const queueList = root.querySelector("[data-batch-files]");
+    const resultList = root.querySelector("[data-batch-results]");
+    const status = root.querySelector("[data-batch-status]");
+    const cancel = root.querySelector("[data-batch-cancel]");
+    const zip = root.querySelector("[data-batch-zip]");
+    const options = [...root.querySelectorAll("select, input[type=number]")];
+    const queue = [];
+    const maxFiles = 500;
+    let entries = [];
+    let busy = false;
+    let stopping = false;
+    let statusKey = "";
+    let statusValues;
+
+    function setStatus(key, values) {
+      statusKey = key;
+      statusValues = values;
+      status.textContent = key ? IC.t(key, values) : "";
+    }
+
+    function renderQueue() {
+      queueList.hidden = queue.length === 0;
+      queueList.innerHTML = queue.map((file, i) => `
+        <li class="file"><span class="fname" title="${esc(file.name)}">${esc(file.name)}</span>
+          <span class="fsize">${fmtBytes(file.size)}</span>
+          <button type="button" class="rm" data-batch-remove="${i}" ${busy ? "disabled" : ""}
+            aria-label="${esc(IC.t("batch.remove", { name: file.name }))}">✕</button></li>`).join("");
+      start.disabled = busy || queue.length === 0;
+    }
+
+    function renderBatchResults() {
+      resultList.hidden = entries.length === 0;
+      resultList.innerHTML = entries.map(resultRow).join("");
+      zip.hidden = busy || entries.filter((entry) => !entry.error).length < 2;
+    }
+
+    pick.addEventListener("click", () => input.click());
+    input.addEventListener("change", () => {
+      if (queue.length + input.files.length > maxFiles) {
+        setStatus("api.too_many_files", { max: maxFiles, n: queue.length + input.files.length });
+      } else {
+        queue.push(...input.files);
+        setStatus("", undefined);
+        renderQueue();
+      }
+      input.value = "";
+    });
+    queueList.addEventListener("click", (event) => {
+      const remove = event.target.closest("[data-batch-remove]");
+      if (!remove || busy) return;
+      const i = Number(remove.dataset.batchRemove);
+      queue.splice(i, 1);
+      renderQueue();
+      const next = queueList.querySelector(`[data-batch-remove="${Math.min(i, queue.length - 1)}"]`);
+      (next || pick).focus();
+    });
+    cancel.addEventListener("click", () => {
+      stopping = true;
+      cancel.disabled = true;
+      setStatus("job.cancelling");
+    });
+    zip.addEventListener("click", () => {
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = "/api/download";
+      form.hidden = true;
+      for (const entry of entries.filter((item) => !item.error)) {
+        const field = document.createElement("input");
+        field.type = "hidden";
+        field.name = "names";
+        field.value = entry.name;
+        form.append(field);
+      }
+      document.body.append(form);
+      form.requestSubmit();
+      form.remove();
+    });
+    start.addEventListener("click", async () => {
+      if (busy || !queue.length) return;
+      const settings = getOptions();
+      if (!settings) return;
+      const restoreFocus = document.activeElement === start;
+      busy = true;
+      stopping = false;
+      entries = [];
+      showText(null);
+      pick.disabled = true;
+      for (const option of options) option.disabled = true;
+      cancel.hidden = false;
+      cancel.disabled = false;
+      if (restoreFocus) cancel.focus();
+      renderQueue();
+      renderBatchResults();
+      try {
+        for (const file of queue) {
+          if (stopping) break;
+          setStatus("batch.progress", { current: entries.length + 1, total: queue.length });
+          try {
+            const form = new FormData();
+            form.append("file", file);
+            for (const [name, value] of Object.entries(settings)) form.append(name, value);
+            const response = await fetch(endpoint, { method: "POST", body: form });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              if (response.status === 501) stopping = true;
+              throw new Error(typeof data.detail === "string" ? data.detail : IC.t("dyn.generic_error"));
+            }
+            entries.push(data.results[0]);
+            if (queue.length === 1 && typeof data.text === "string") showText(data.text);
+          } catch (error) {
+            entries.push({ name: file.name, error: error.message || IC.t("dyn.generic_error") });
+          }
+        }
+      } finally {
+        const failed = entries.filter((entry) => entry.error).length;
+        setStatus(entries.length < queue.length ? "batch.stopped" : "batch.summary", {
+          ok: entries.length - failed, failed, remaining: queue.length - entries.length,
+        });
+        const focusStart = document.activeElement === cancel || (restoreFocus && document.activeElement === document.body);
+        busy = false;
+        cancel.hidden = true;
+        pick.disabled = false;
+        for (const option of options) option.disabled = false;
+        renderQueue();
+        renderBatchResults();
+        if (focusStart) start.focus();
+      }
+    });
+    document.addEventListener("vscon:lang", () => {
+      if (queueList.contains(document.activeElement)) {
+        const i = document.activeElement.dataset.batchRemove;
+        renderQueue();
+        queueList.querySelector(`[data-batch-remove="${i}"]`)?.focus();
+      } else {
+        renderQueue();
+      }
+      renderBatchResults();
+      setStatus(statusKey, statusValues);
+    });
+  }
 
   /* ---------- drag & drop / picker ---------- */
   dropzone.addEventListener("click", () => fileInput.click());
@@ -583,13 +728,17 @@
 
   txtCopy.addEventListener("click", async (e) => {
     e.preventDefault();
-    if (!lastText) return showToast(IC.t("dyn.nothing_to_copy"), "err");
+    await copyRecognizedText(lastText);
+  });
+
+  async function copyRecognizedText(text) {
+    if (!text) return showToast(IC.t("dyn.nothing_to_copy"), "err");
     try {
       if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(lastText);
+        await navigator.clipboard.writeText(text);
       } else {
         const ta = document.createElement("textarea");
-        ta.value = lastText;
+        ta.value = text;
         ta.style.position = "fixed";
         ta.style.opacity = "0";
         document.body.appendChild(ta);
@@ -601,51 +750,27 @@
     } catch (err) {
       showToast(IC.t("dyn.copy_failed"), "err");
     }
-  });
+  }
 
   /* ---------- Immagine -> testo / PDF ricercabile (OCR) ---------- */
   const txtImgIn = $("input#txtImgIn");
   const txtImgMode = $("#txtImgMode");
   const txtImgLang = $("#txtImgLang");
   const btnImgOcr = $("#btnImgOcr");
-  let txtImgFile = null;
-
-  if (txtImgIn && btnImgOcr) {
-    txtImgIn.addEventListener("change", function () {
-      txtImgFile = this.files[0] || null;
-      this.value = "";
-    });
-
-    btnImgOcr.addEventListener("click", async () => {
-      if (!txtImgFile) return showToast(IC.t("dyn.pick_image_first"), "err");
-      const isText = txtImgMode.value === "text";
-      const fd = new FormData();
-      fd.append("file", txtImgFile);
-      fd.append("mode", txtImgMode.value);
-      fd.append("lang", txtImgLang.value);
-
-      btnImgOcr.disabled = true;
-      btnImgOcr.textContent = IC.t("btn.extracing");
-      try {
-        const res = await fetch("/api/image-ocr", { method: "POST", body: fd });
-        const data = await res.json();
-        if (!res.ok) throw new Error((data && data.detail) || IC.t("dyn.generic_error"));
-        lastText = isText ? (data.text || "") : "";
-        txtPreview.hidden = !isText;
-        txtPreview.textContent = isText ? (lastText || IC.t("dyn.no_text")) : "";
-        txtCopy.hidden = !isText;
-        txtResult.hidden = false;
-        txtDownload.href = data.results[0].download;
-        txtDownload.textContent = IC.t("dyn.download_named", { name: data.results[0].name });
-        showToast(isText ? IC.t("dyn.img_ocr_ok") : IC.t("dyn.img_ocr_pdf_ok"), "ok");
-      } catch (err) {
-        showToast(err.message || String(err), "err");
-      } finally {
-        btnImgOcr.disabled = false;
-        btnImgOcr.textContent = IC.t("btn.img_ocr");
-      }
-    });
+  const imgOcrTextResult = $("#imgOcrTextResult");
+  const imgOcrTextPreview = $("#imgOcrTextPreview");
+  const imgOcrTextCopy = $("#imgOcrTextCopy");
+  let imgOcrText = null;
+  function showImageOcrText(text) {
+    imgOcrText = text;
+    imgOcrTextResult.hidden = text === null;
+    imgOcrTextPreview.textContent = text || IC.t("dyn.no_text");
+    imgOcrTextCopy.disabled = !text;
   }
+  imgOcrTextCopy.addEventListener("click", () => copyRecognizedText(imgOcrText));
+  document.addEventListener("vscon:lang", () => showImageOcrText(imgOcrText));
+  bindImageBatch($("#ocrImageBatch"), txtImgIn, btnImgOcr, "/api/image-ocr",
+    () => ({ mode: txtImgMode.value, lang: txtImgLang.value }), showImageOcrText);
 
   /* ---------- Video -> mp4/webm, audio (mp3/m4a), GIF ---------- */
   const videoIn = $("input#videoIn");
@@ -899,7 +1024,6 @@
   });
 
   /* ---------- Comprimi: immagine ---------- */
-  let cImgFile = null;
   const cImgMode = $("#cImgMode");
   const cImgModeRowT = $("#cImgTargetRow");
   const cImgModeRowQ = $("#cImgQualityRow");
@@ -919,37 +1043,18 @@
   syncCImgMode();
   cImgTarget.addEventListener("input", () => (cImgTargetVal.textContent = cImgTarget.value || "500"));
   cImgQ.addEventListener("input", () => (cImgQVal.textContent = cImgQ.value || "80"));
-  $("input#cImgIn").addEventListener("change", function () {
-    cImgFile = this.files[0] || null;
-    this.value = "";
-  });
-  btnCImg.addEventListener("click", async () => {
-    if (!cImgFile) return showToast(IC.t("dyn.pick_image_first"), "err");
-    const fd = new FormData();
-    fd.append("file", cImgFile);
-    fd.append("fmt", $("#cImgFmt").value);
+  bindImageBatch($("#cimg"), $("#cImgIn"), btnCImg, "/api/compress-image", () => {
+    const settings = { fmt: $("#cImgFmt").value };
     if (cImgMode.value === "target") {
-      fd.append("target_bytes", (parseInt(cImgTarget.value, 10) || 0) * 1024);
+      if (!cImgTarget.reportValidity()) return null;
+      settings.target_bytes = Number(cImgTarget.value) * 1024;
     } else {
-      fd.append("quality", cImgQ.value);
+      if (!cImgQ.reportValidity()) return null;
+      settings.quality = cImgQ.value;
     }
-    const ms = parseInt(cImgMaxSide.value, 10);
-    if (ms > 0) fd.append("max_side", ms);
-    btnCImg.disabled = true;
-    btnCImg.textContent = IC.t("btn.compressing");
-    try {
-      const res = await fetch("/api/compress-image", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) throw new Error((data && data.detail) || "Errore");
-      results = data.results;
-      renderResults();
-      showToast(IC.t("dyn.image_compressed"), "ok");
-    } catch (err) {
-      showToast(err.message || String(err), "err");
-    } finally {
-      btnCImg.disabled = false;
-      btnCImg.textContent = IC.t("btn.cimg_convert");
-    }
+    if (!cImgMaxSide.reportValidity()) return null;
+    if (Number(cImgMaxSide.value) > 0) settings.max_side = cImgMaxSide.value;
+    return settings;
   });
 
   /* ---------- Comprimi: PDF ---------- */
