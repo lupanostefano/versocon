@@ -25,7 +25,20 @@ FONTS  = ROOT / "assets" / "fonts"
 LICENSES = ROOT / "packaging" / "licenses"
 ICO    = Path(SPECPATH) / "versocon.ico"
 WINRT_DATA = collect_data_files("winrt", includes=["**/_table.pywinrt"])
-for distribution in ("winrt-runtime", "winrt-Windows.Foundation", "winrt-Windows.Foundation.Collections", "winrt-Windows.Services.Store"):
+expected_projections = {
+    "winrt/windows/foundation",
+    "winrt/windows/foundation/collections",
+    "winrt/windows/services/store",
+}
+missing = expected_projections - {Path(destination).as_posix() for _, destination in WINRT_DATA}
+if missing:
+    raise RuntimeError(f"Missing WinRT projection tables: {', '.join(sorted(missing))}")
+for distribution in (
+    "winrt-runtime",
+    "winrt-Windows.Foundation",
+    "winrt-Windows.Foundation.Collections",
+    "winrt-Windows.Services.Store",
+):
     WINRT_DATA += copy_metadata(distribution)
 
 a = Analysis(

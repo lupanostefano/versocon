@@ -69,7 +69,7 @@ def open_update_page(open_in_browser) -> str:
 
 
 def _version_tuple(text: str) -> tuple[int, ...]:
-    """Converte «v0.3.0» in (0, 3, 0); testo non numerico → tupla vuota."""
+    """Converte una versione numerica in quattro componenti comparabili."""
     m = re.fullmatch(r"\s*v?([0-9]{1,9}(?:\.[0-9]{1,9}){0,3})\s*", str(text))
     if not m:
         return ()
