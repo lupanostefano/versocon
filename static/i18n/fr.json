@@ -478,5 +478,6 @@
   "store.update_done": "Mise à jour terminée. Rouvrez VersoCon.",
   "store.update_current": "Microsoft Store ne propose aucune autre mise à jour pour cette version.",
   "store.update_busy": "Microsoft Store traite déjà une mise à jour.",
-  "store.update_cancelled": "Installation annulée."
+  "store.update_cancelled": "Installation annulée.",
+  "preferences.save_failed": "Impossible d’enregistrer les paramètres pour le prochain démarrage."
 }

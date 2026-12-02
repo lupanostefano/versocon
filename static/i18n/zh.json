@@ -478,5 +478,6 @@
   "store.update_done": "更新完成。请重新打开 VersoCon。",
   "store.update_current": "Microsoft Store 暂无此版本的其他更新。",
   "store.update_busy": "Microsoft Store 已在处理一个更新。",
-  "store.update_cancelled": "安装已取消。"
+  "store.update_cancelled": "安装已取消。",
+  "preferences.save_failed": "无法保存设置以供下次启动时使用。"
 }

@@ -17,6 +17,7 @@ import socket
 import threading
 import time
 import zipfile
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -32,25 +33,33 @@ EXPECT_TIMEOUT = 20_000
 WELCOME_TITLE = {"it": "Benvenuto in VersoCon", "en": "Welcome to VersoCon"}
 
 
-@pytest.fixture(scope="session")
-def base_url() -> str:
+@contextmanager
+def _serve_app(app, *, lifespan="auto"):
     import uvicorn
-
-    from app.main import app
 
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", lifespan=lifespan))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     deadline = time.monotonic() + 30
     while not server.started:
         assert time.monotonic() < deadline, "server E2E non pronto in 30s"
         time.sleep(0.05)
-    yield f"http://127.0.0.1:{port}"
-    server.should_exit = True
-    thread.join(timeout=10)
+    try:
+        yield f"http://127.0.0.1:{port}"
+    finally:
+        server.should_exit = True
+        thread.join(timeout=10)
+
+
+@pytest.fixture(scope="session")
+def base_url() -> str:
+    from app.main import app
+
+    with _serve_app(app) as url:
+        yield url
 
 
 @pytest.fixture(scope="session")
@@ -131,6 +140,51 @@ def test_primo_avvio_benvenuto_lingua_e_optin_off(smoke, base_url):
     page.reload(wait_until="load")
     expect(dlg).not_to_be_visible(timeout=EXPECT_TIMEOUT)
     assert smoke.update_calls() == []
+
+
+def test_preferenze_desktop_conservate_su_una_nuova_porta(smoke, browser, base_url, monkeypatch, tmp_path):
+    from app.main import app
+    from app import update
+
+    checks = []
+    monkeypatch.setattr(app.state, "preferences_path", tmp_path / "prefs.sqlite3", raising=False)
+    monkeypatch.setattr(update, "_fetch_latest", lambda _: checks.append(True) or {"tag_name": "v0.0.1"})
+    first = smoke.page
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    first.select_option("#welcomeLang", "de")
+    expect(first.locator("html")).to_have_attribute("lang", "de")
+    first.select_option("#welcomeTheme", "manga")
+    first.check("#welcomeUpdate")
+    with first.expect_response(lambda response: response.url.endswith("/api/preferences")
+                               and '"onboarded"' in (response.request.post_data or "")) as saved:
+        smoke.close_welcome()
+    assert saved.value.status == 204
+    assert checks == []
+
+    with _serve_app(app, lifespan="off") as next_url, browser.new_context() as context:
+        assert next_url != base_url
+        second = context.new_page()
+        with second.expect_response("**/api/update-check") as checked:
+            second.goto(next_url)
+        assert checked.value.ok
+        expect(second.locator("html")).to_have_attribute("lang", "de")
+        expect(second.locator("html")).to_have_attribute("data-theme", "manga")
+        expect(second.locator("#welcomeDlg")).to_be_hidden()
+        second.click("#btnAboutHead")
+        expect(second.locator("#welcomeUpdate")).to_be_checked()
+        with second.expect_response(lambda response: response.url.endswith("/api/preferences")
+                                    and '"update_check":false' in (response.request.post_data or "")) as disabled:
+            second.uncheck("#welcomeUpdate")
+        assert disabled.value.status == 204
+
+    with browser.new_context() as context:
+        third = context.new_page()
+        third.goto(base_url)
+        expect(third.locator("html")).to_have_attribute("lang", "de")
+        third.click("#btnAboutHead")
+        expect(third.locator("#welcomeUpdate")).not_to_be_checked()
+    assert checks == [True]
 
 
 def test_aggiornamento_store_dal_pulsante_con_consenso_separato(smoke, base_url, monkeypatch):

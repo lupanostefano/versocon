@@ -36,7 +36,7 @@
   }
 
   function currentTheme() {
-    var t = savedTheme();
+    var t = savedTheme() || root.dataset.theme;
     return t === "manga" ? "manga" : "pro";
   }
 

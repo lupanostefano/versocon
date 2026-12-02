@@ -6,6 +6,7 @@ import io
 import os
 import re
 import shutil
+import sqlite3
 import tempfile
 import time
 import urllib.parse
@@ -36,6 +37,7 @@ from app import store_updates
 from app import update as upd
 from app.i18n import lang_of, t as T, t_lang
 from app.jobs import JobError, JobManager
+from app.preferences import Preferences, read_preferences, write_preferences
 from app.security import LocalOnlyMiddleware, safe_child
 from app.version import __version__
 
@@ -203,6 +205,27 @@ def update_install(request: Request):
         return {"status": store_updates.install_update()}
     except store_updates.StoreUpdateError:
         return {"status": "unavailable"}
+
+
+@app.get("/api/preferences")
+def desktop_preferences():
+    path = getattr(app.state, "preferences_path", None)
+    if path is None:
+        return None
+    return read_preferences(path).model_dump(exclude_none=True)
+
+
+@app.post("/api/preferences", status_code=204)
+def save_desktop_preferences(request: Request, changes: Preferences):
+    if request.headers.get("X-VersoCon-Preferences") != "desktop":
+        raise HTTPException(403)
+    path = getattr(app.state, "preferences_path", None)
+    if path is None:
+        raise HTTPException(404)
+    try:
+        write_preferences(path, changes)
+    except (OSError, sqlite3.Error) as error:
+        raise HTTPException(503) from error
 
 
 def _sanitize_quality(quality) -> int | None:

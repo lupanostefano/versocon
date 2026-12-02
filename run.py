@@ -38,6 +38,7 @@ _APP_IMPORT_ERROR: Exception | None = None
 try:
     from app.main import app  # noqa: E402,F401
     from app import store_updates, update
+    from app.preferences import user_preferences_path
 except Exception as _e:  # noqa: BLE001
     # Non deve uscire un traceback grezzo di PyInstaller: senza questa guardia
     # una DLL bloccata (es. criterio di controllo applicazioni di Windows)
@@ -164,6 +165,7 @@ def main() -> int:
         return 1
     args = sys.argv[1:]
     force_browser = "--browser" in args or os.environ.get("VERSOCON_BROWSER") == "1"
+    app.state.preferences_path = user_preferences_path()
 
     # 0 = il SO sceglie una porta libera garantita: l'app funziona anche se 8321
     # (o qualsiasi altra) è già occupata su quella macchina.

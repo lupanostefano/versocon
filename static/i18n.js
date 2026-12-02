@@ -15,6 +15,7 @@
   const STORE_KEY = "vscon_lang";
   const dicts = {};   // lang -> object
   let cur = "it";     // applied language
+  let languageChange = 0;
 
   // I testanti API /api/* spediscono la lingua attiva (X-VersoCon-Lang),
   // così gli errori HTTP tornano già tradotti.
@@ -33,7 +34,8 @@
   let itDict = null;
 
   function pickInitial() {
-    const saved = localStorage.getItem(STORE_KEY);
+    let saved;
+    try { saved = localStorage.getItem(STORE_KEY); } catch (e) {}
     if (saved && SUPPORTED.includes(saved)) return saved;
     const q = new URLSearchParams(location.search).get("lang");
     if (q && SUPPORTED.includes(q)) return q;
@@ -79,9 +81,11 @@
     },
     async setLang(lang) {
       if (!SUPPORTED.includes(lang)) lang = "it";
-      cur = lang;
+      const change = ++languageChange;
       await load(lang);
-      localStorage.setItem(STORE_KEY, lang);
+      if (change !== languageChange) return;
+      cur = lang;
+      try { localStorage.setItem(STORE_KEY, lang); } catch (e) {}
       apply();
       for (const id of ["langSel", "welcomeLang"]) {
         const sel = document.getElementById(id);

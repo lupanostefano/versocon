@@ -478,5 +478,6 @@
   "store.update_done": "Update abgeschlossen. Öffne VersoCon erneut.",
   "store.update_current": "Microsoft Store bietet keine weiteren Updates für diese Version an.",
   "store.update_busy": "Microsoft Store verarbeitet bereits ein Update.",
-  "store.update_cancelled": "Installation abgebrochen."
+  "store.update_cancelled": "Installation abgebrochen.",
+  "preferences.save_failed": "Die Einstellungen konnten für den nächsten Start nicht gespeichert werden."
 }

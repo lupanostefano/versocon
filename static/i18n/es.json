@@ -478,5 +478,6 @@
   "store.update_done": "Actualización completada. Vuelve a abrir VersoCon.",
   "store.update_current": "Microsoft Store no ofrece más actualizaciones para esta versión.",
   "store.update_busy": "Microsoft Store ya está gestionando una actualización.",
-  "store.update_cancelled": "Instalación cancelada."
+  "store.update_cancelled": "Instalación cancelada.",
+  "preferences.save_failed": "No se pudieron guardar los ajustes para el próximo inicio."
 }

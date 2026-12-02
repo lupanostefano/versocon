@@ -2632,11 +2632,32 @@
   let pendingUpdateCheck = null;
   let updateActionPending = false;
   let welcomeBooted = false;
+  let updateChoice = null;
+  let saveDesktopPreferences = false;
+  let preferenceWrites = Promise.resolve();
+  const desktopPreferences = fetch("/api/preferences")
+    .then((response) => response.ok ? response.json() : null)
+    .catch(() => null);
+
+  function persistPreferences(changes) {
+    if (!saveDesktopPreferences) return;
+    preferenceWrites = preferenceWrites.then(async () => {
+      const response = await fetch("/api/preferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-VersoCon-Preferences": "desktop" },
+        body: JSON.stringify(changes),
+        keepalive: true,
+      });
+      if (!response.ok) throw new Error("Could not save preferences");
+    }).catch(() => showToast(IC.t("preferences.save_failed"), "warn"));
+  }
 
   function updateCheckEnabled() {
+    if (updateChoice !== null) return updateChoice;
     try { return localStorage.getItem(UPDATE_KEY) === "1"; } catch (e) { return false; }
   }
   function setUpdateCheckEnabled(on) {
+    updateChoice = on;
     try { localStorage.setItem(UPDATE_KEY, on ? "1" : "0"); } catch (e) {}
   }
   function setUpdateFeedback(key, params) {
@@ -2778,10 +2799,14 @@
     // Chiusura (pulsante o Escape): il benvenuto non si ripete, l'opzione si salva.
     welcomeDlg.addEventListener("close", () => {
       try { localStorage.setItem(ONBOARD_KEY, "1"); } catch (e) {}
-      setUpdateCheckEnabled(!!(welcomeUpdate && welcomeUpdate.checked));
+      if (welcomeFirstRun) persistPreferences({ onboarded: true });
+      setUpdateCheckEnabled(updateCheckEnabled());
     });
     if (welcomeUpdate) {
-      welcomeUpdate.addEventListener("change", () => setUpdateCheckEnabled(welcomeUpdate.checked));
+      welcomeUpdate.addEventListener("change", () => {
+        setUpdateCheckEnabled(welcomeUpdate.checked);
+        persistPreferences({ update_check: welcomeUpdate.checked });
+      });
     }
     if (welcomeOk) welcomeOk.addEventListener("click", () => welcomeDlg.close());
     if (welcomeCheck) welcomeCheck.addEventListener("click", welcomeCheckNow);
@@ -2803,9 +2828,30 @@
 
   // Dopo l'i18n di init (evento vscon:lang): benvenuto al primo avvio e,
   // solo se l'utente ha attivato l'opzione, il controllo aggiornamenti.
-  document.addEventListener("vscon:lang", function welcomeBoot() {
+  document.addEventListener("vscon:lang", async function welcomeBoot() {
     if (welcomeBooted) return;
     welcomeBooted = true;
+    const prefs = await desktopPreferences;
+    if (prefs && typeof prefs === "object") {
+      if (typeof prefs.onboarded === "boolean") welcomeFirstRun = !prefs.onboarded;
+      if (typeof prefs.update_check === "boolean") setUpdateCheckEnabled(prefs.update_check);
+      if (prefs.theme && window.VTheme && prefs.theme !== VTheme.get()) VTheme.set(prefs.theme);
+      if (prefs.language && prefs.language !== IC.lang) await IC.setLang(prefs.language);
+      saveDesktopPreferences = true;
+      let theme = window.VTheme?.get();
+      let language = IC.lang;
+      document.addEventListener("vscon:theme", (event) => {
+        const next = event.detail.theme;
+        if (next === theme) return;
+        theme = next;
+        persistPreferences({ theme });
+      });
+      document.addEventListener("vscon:lang", () => {
+        if (IC.lang === language) return;
+        language = IC.lang;
+        persistPreferences({ language });
+      });
+    }
     if (welcomeFirstRun) openWelcome(true);
     if (updateCheckEnabled()) {
       runUpdateCheck()

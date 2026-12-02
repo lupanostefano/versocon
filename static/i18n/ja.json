@@ -478,5 +478,6 @@
   "store.update_done": "更新が完了しました。VersoCon を開き直してください。",
   "store.update_current": "Microsoft Store ではこのバージョンに追加の更新はありません。",
   "store.update_busy": "Microsoft Store で更新を処理しています。",
-  "store.update_cancelled": "インストールをキャンセルしました。"
+  "store.update_cancelled": "インストールをキャンセルしました。",
+  "preferences.save_failed": "次回起動時に使う設定を保存できませんでした。"
 }
