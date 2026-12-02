@@ -468,5 +468,15 @@
   "batch.progress": "Procesando el archivo {current} de {total}…",
   "batch.summary": "Archivos procesados: {ok}. Errores: {failed}.",
   "batch.stopped": "Archivos procesados: {ok}. Errores: {failed}. Pendientes: {remaining}.",
-  "batch.target_missed": "Por encima del tamaño objetivo"
+  "batch.target_missed": "Por encima del tamaño objetivo",
+  "store.update_hint": "Si se activa, VersoCon busca actualizaciones en Microsoft Store al iniciarse. Desactivado de forma predeterminada.",
+  "store.update_available": "Hay una actualización en Microsoft Store. Guarda tu trabajo antes de instalarla.",
+  "store.update_install": "Instalar actualización",
+  "store.update_open": "Abrir Microsoft Store",
+  "store.update_unavailable": "No se pudo comprobar o instalar la actualización aquí. Puedes consultar Microsoft Store.",
+  "store.update_working": "Espera la confirmación de Windows. VersoCon podría cerrarse durante la instalación.",
+  "store.update_done": "Actualización completada. Vuelve a abrir VersoCon.",
+  "store.update_current": "Microsoft Store no ofrece más actualizaciones para esta versión.",
+  "store.update_busy": "Microsoft Store ya está gestionando una actualización.",
+  "store.update_cancelled": "Instalación cancelada."
 }

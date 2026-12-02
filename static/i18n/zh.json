@@ -468,5 +468,15 @@
   "batch.progress": "正在处理第 {current} 个文件，共 {total} 个…",
   "batch.summary": "成功：{ok}。失败：{failed}。",
   "batch.stopped": "成功：{ok}。失败：{failed}。剩余：{remaining}。",
-  "batch.target_missed": "超出目标大小"
+  "batch.target_missed": "超出目标大小",
+  "store.update_hint": "启用后，VersoCon 会在启动时通过 Microsoft Store 检查更新。默认关闭。",
+  "store.update_available": "Microsoft Store 有可用更新。请先保存工作再安装。",
+  "store.update_install": "安装更新",
+  "store.update_open": "打开 Microsoft Store",
+  "store.update_unavailable": "此处无法检查或安装更新。你可以在 Microsoft Store 中查看。",
+  "store.update_working": "请等待 Windows 确认。安装期间 VersoCon 可能会关闭。",
+  "store.update_done": "更新完成。请重新打开 VersoCon。",
+  "store.update_current": "Microsoft Store 暂无此版本的其他更新。",
+  "store.update_busy": "Microsoft Store 已在处理一个更新。",
+  "store.update_cancelled": "安装已取消。"
 }

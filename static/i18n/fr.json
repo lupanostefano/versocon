@@ -468,5 +468,15 @@
   "batch.progress": "Traitement du fichier {current} sur {total}…",
   "batch.summary": "Fichiers traités : {ok}. Erreurs : {failed}.",
   "batch.stopped": "Fichiers traités : {ok}. Erreurs : {failed}. Restants : {remaining}.",
-  "batch.target_missed": "Taille cible dépassée"
+  "batch.target_missed": "Taille cible dépassée",
+  "store.update_hint": "Si cette option est activée, VersoCon recherche les mises à jour dans Microsoft Store au démarrage. Désactivée par défaut.",
+  "store.update_available": "Une mise à jour est disponible dans Microsoft Store. Enregistrez votre travail avant de l’installer.",
+  "store.update_install": "Installer la mise à jour",
+  "store.update_open": "Ouvrir Microsoft Store",
+  "store.update_unavailable": "La mise à jour n’a pas pu être vérifiée ou installée ici. Vous pouvez consulter Microsoft Store.",
+  "store.update_working": "Attendez la confirmation de Windows. VersoCon peut se fermer pendant l’installation.",
+  "store.update_done": "Mise à jour terminée. Rouvrez VersoCon.",
+  "store.update_current": "Microsoft Store ne propose aucune autre mise à jour pour cette version.",
+  "store.update_busy": "Microsoft Store traite déjà une mise à jour.",
+  "store.update_cancelled": "Installation annulée."
 }

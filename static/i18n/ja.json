@@ -468,5 +468,15 @@
   "batch.progress": "{total} 件中 {current} 件目を処理中…",
   "batch.summary": "成功：{ok} 件。エラー：{failed} 件。",
   "batch.stopped": "成功：{ok} 件。エラー：{failed} 件。残り：{remaining} 件。",
-  "batch.target_missed": "目標サイズを超過"
+  "batch.target_missed": "目標サイズを超過",
+  "store.update_hint": "有効にすると、VersoCon の起動時に Microsoft Store で更新を確認します。既定では無効です。",
+  "store.update_available": "Microsoft Store に更新があります。インストール前に作業を保存してください。",
+  "store.update_install": "更新をインストール",
+  "store.update_open": "Microsoft Store を開く",
+  "store.update_unavailable": "ここでは更新を確認またはインストールできませんでした。Microsoft Store で確認してください。",
+  "store.update_working": "Windows の確認をお待ちください。インストール中に VersoCon が終了することがあります。",
+  "store.update_done": "更新が完了しました。VersoCon を開き直してください。",
+  "store.update_current": "Microsoft Store ではこのバージョンに追加の更新はありません。",
+  "store.update_busy": "Microsoft Store で更新を処理しています。",
+  "store.update_cancelled": "インストールをキャンセルしました。"
 }

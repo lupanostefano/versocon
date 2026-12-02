@@ -44,3 +44,7 @@ typing-inspection==0.4.4
 uvicorn==0.52.4
 watchfiles==1.2.0
 websockets==17.1
+winrt-Windows.Services.Store==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Foundation==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Foundation.Collections==4!10.0.28000.2957; sys_platform == "win32"
+winrt-runtime==4.2.1; sys_platform == "win32"

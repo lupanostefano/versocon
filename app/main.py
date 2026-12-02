@@ -32,6 +32,7 @@ from converters import video as vidconv
 from converters.report import OperationCancelled, check_cancelled, report
 
 from app import constants
+from app import store_updates
 from app import update as upd
 from app.i18n import lang_of, t as T, t_lang
 from app.jobs import JobError, JobManager
@@ -122,6 +123,7 @@ def config():
         supported_in = [e for e in supported_in if e not in imgconv.HEIF_EXT]
     return {
         "version": app.version,
+        "edition": "store" if upd.is_store_edition() else "portable",
         "supported_in": supported_in,
         "supported_out": list(VALID_OUT),
         "heic_available": imgconv.HEIF_AVAILABLE,
@@ -177,9 +179,7 @@ def support(request: Request):
 
 @app.post("/api/update-check")
 def update_check(request: Request):
-    """Confronta la versione installata con l'ultima release pubblica.
-
-    Contatta GitHub solo quando il client lo chiede (opt-in, default OFF)."""
+    """Check only the distribution channel used by the installed app."""
     try:
         return upd.check_for_update()
     except upd.UpdateCheckError:
@@ -189,9 +189,20 @@ def update_check(request: Request):
 @app.post("/api/update-open")
 def update_open():
     """Apre la pagina di aggiornamento dell'edizione in uso (Store o Releases)."""
-    url = upd.page_url()
-    _open_url_in_browser(url)
-    return {"opened": True, "url": url}
+    return {"opened": True, "url": upd.open_update_page(_open_url_in_browser)}
+
+
+@app.post("/api/update-install")
+def update_install(request: Request):
+    """Request Windows consent to install the Store's update for this app."""
+    if request.headers.get("X-VersoCon-Update") != "install":
+        raise HTTPException(403)
+    if not upd.is_store_edition():
+        raise HTTPException(404)
+    try:
+        return {"status": store_updates.install_update()}
+    except store_updates.StoreUpdateError:
+        return {"status": "unavailable"}
 
 
 def _sanitize_quality(quality) -> int | None:

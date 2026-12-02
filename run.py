@@ -37,6 +37,7 @@ import uvicorn  # noqa: E402  (dopo la guardia su sys.stdout/stderr)
 _APP_IMPORT_ERROR: Exception | None = None
 try:
     from app.main import app  # noqa: E402,F401
+    from app import store_updates, update
 except Exception as _e:  # noqa: BLE001
     # Non deve uscire un traceback grezzo di PyInstaller: senza questa guardia
     # una DLL bloccata (es. criterio di controllo applicazioni di Windows)
@@ -133,9 +134,14 @@ def _open_ui(url: str, force_browser: bool) -> int:
             # Finestra desktop: parte massimizzata (il layout a due pannelli
             # dell'editor non entra in 860x860); 1280x860 come base se l'utente
             # la ripristina.
-            webview.create_window("VersoCon", url, width=1280, height=860,
-                                  maximized=True, background_color="#f7f2e9")
-            webview.start()
+            window = webview.create_window("VersoCon", url, width=1280, height=860,
+                                           maximized=True, background_color="#f7f2e9")
+            if update.is_store_edition():
+                window.events.shown += lambda: store_updates.bind_window(window.native)
+            try:
+                webview.start()
+            finally:
+                store_updates.bind_window(None)
             return 0
         except Exception as e:  # noqa: BLE001
             _crash(f"webview non disponibile, uso browser: {e}")

@@ -21,6 +21,8 @@ IMPORT_TO_DIST = {
     "cv2": "opencv-python-headless",
     "pillow_heif": "pillow-heif",
     "webview": "pywebview",
+    "winrt": "winrt-runtime",
+    "System": "pythonnet",
 }
 
 

@@ -133,6 +133,57 @@ def test_primo_avvio_benvenuto_lingua_e_optin_off(smoke, base_url):
     assert smoke.update_calls() == []
 
 
+def test_aggiornamento_store_dal_pulsante_con_consenso_separato(smoke, base_url, monkeypatch):
+    from app import store_updates, update
+
+    events = []
+    monkeypatch.setattr(update, "is_store_edition", lambda: True)
+    monkeypatch.setattr(update, "_fetch_latest", lambda _: pytest.fail("Store contacted GitHub"))
+    monkeypatch.setattr(store_updates, "has_update", lambda: events.append("check") or True)
+    monkeypatch.setattr(store_updates, "install_update", lambda: events.append("install") or "cancelled")
+    page = smoke.page
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    page.select_option("#welcomeLang", "en")
+    expect(page.locator("#welcomeUpdateHint")).to_contain_text("Microsoft Store", timeout=EXPECT_TIMEOUT)
+    assert events == []
+    expect(page.locator("#welcomeOpenBtn")).to_be_hidden()
+
+    page.locator("#welcomeCheckBtn").press("Enter")
+    expect(page.locator("#welcomeOpenBtn")).to_have_text("Install update", timeout=EXPECT_TIMEOUT)
+    expect(page.locator("#welcomeUpdateState")).to_contain_text("Save your work")
+    assert events == ["check"]
+    assert page.evaluate("localStorage.getItem('versocon.updatecheck')") in (None, "0")
+
+    page.click("#welcomeOpenBtn")
+    expect(page.locator("#welcomeUpdateState")).to_have_text("Installation cancelled.", timeout=EXPECT_TIMEOUT)
+    assert events == ["check", "install"]
+
+
+def test_aggiornamento_store_offre_scheda_ufficiale_se_indisponibile(smoke, base_url, monkeypatch):
+    from app import store_updates, update
+
+    def unavailable():
+        raise store_updates.StoreUpdateError("test: service unavailable")
+
+    opened = []
+    monkeypatch.setattr(update, "is_store_edition", lambda: True)
+    monkeypatch.setattr(store_updates, "has_update", unavailable)
+    monkeypatch.setattr(update.os, "startfile", opened.append, raising=False)
+    page = smoke.page
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    page.select_option("#welcomeLang", "en")
+    page.click("#welcomeCheckBtn")
+    expect(page.locator("#welcomeUpdateState")).to_contain_text("could not be checked", timeout=EXPECT_TIMEOUT)
+    expect(page.locator("#welcomeOpenBtn")).to_have_text("Open Microsoft Store", timeout=EXPECT_TIMEOUT)
+    assert opened == []
+    with page.expect_response("**/api/update-open") as response:
+        page.click("#welcomeOpenBtn")
+    assert response.value.json()["url"] == update.STORE_URI
+    assert opened == [update.STORE_URI]
+
+
 @pytest.fixture()
 def png_file(tmp_path: Path) -> Path:
     from PIL import Image

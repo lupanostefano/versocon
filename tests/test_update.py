@@ -1,8 +1,7 @@
 """Aggiornamenti opt-in: backend, edizione e contratto HTTP.
 
-Il controllo contatta GitHub SOLO su richiesta dell'utente (pulsante o opzione
-attivata, default OFF): questi test usano `_fetch_latest` monkeypatched e non
-aprono connessioni. La UI è coperta da `tests/test_ui_welcome.py` e dallo smoke.
+Le sorgenti GitHub e Microsoft Store sono sostituite nei test di contratto.
+La UI è percorsa separatamente dallo smoke Chromium.
 """
 import sys
 import urllib.error
@@ -16,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 
 import app.main as m  # noqa: E402
 from app import update as upd  # noqa: E402
+from app import store_updates  # noqa: E402
 from app import version as app_version  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -31,7 +31,7 @@ def _fake_release(monkeypatch, tag):
 
 # ── Edizione in uso ────────────────────────────────────────────────────────
 def test_edition_portable_su_processo_non_pacchettizzato():
-    """Chiamata reale a GetCurrentPackageFullName: da sorgente non c'è pacchetto."""
+    """Chiamata reale a GetCurrentPackageFamilyName nel processo sorgente."""
     assert upd.is_store_edition() is False
     assert upd.page_url() == upd.RELEASES_PAGE
 
@@ -48,7 +48,7 @@ def test_version_tuple_confronta_numericamente(a, b):
     assert upd._version_tuple(a) > upd._version_tuple(b)
 
 
-@pytest.mark.parametrize("text", ["ultima", "", "v"])
+@pytest.mark.parametrize("text", ["ultima", "", "v", "0.3.4-rc1", "1" * 100])
 def test_version_tuple_non_numerica(text):
     assert upd._version_tuple(text) == ()
 
@@ -118,7 +118,66 @@ def test_api_update_open_portable_apre_releases(monkeypatch):
 
 def test_api_update_open_store_apre_store(monkeypatch):
     monkeypatch.setattr(upd, "is_store_edition", lambda: True)
-    monkeypatch.setattr(m, "_open_url_in_browser", lambda url: None)
+    opened = []
+    monkeypatch.setattr(upd.os, "startfile", opened.append, raising=False)
+    monkeypatch.setattr(m, "_open_url_in_browser", lambda url: pytest.fail("Store opened in browser"))
     r = client.post("/api/update-open")
     assert r.status_code == 200
-    assert r.json()["url"] == upd.STORE_URL
+    assert r.json()["url"] == upd.STORE_URI
+    assert opened == [upd.STORE_URI]
+
+
+def test_store_apertura_https_se_il_protocollo_non_disponibile(monkeypatch):
+    def fail(_):
+        raise OSError("no Store handler")
+
+    monkeypatch.setattr(upd, "is_store_edition", lambda: True)
+    monkeypatch.setattr(upd.os, "startfile", fail, raising=False)
+    opened = []
+    monkeypatch.setattr(m, "_open_url_in_browser", opened.append)
+    assert client.post("/api/update-open").json()["url"] == upd.STORE_URL
+    assert opened == [upd.STORE_URL]
+
+
+@pytest.mark.parametrize("available", [True, False, None])
+def test_store_check_usa_solo_lo_store(monkeypatch, available):
+    def check():
+        if available is None:
+            raise store_updates.StoreUpdateError("Store busy")
+        return available
+
+    monkeypatch.setattr(upd, "is_store_edition", lambda: True)
+    monkeypatch.setattr(store_updates, "has_update", check)
+    monkeypatch.setattr(upd, "_fetch_latest", lambda _: pytest.fail("Store contacted GitHub"))
+    response = client.post("/api/update-check")
+    assert response.status_code == 200
+    assert response.json() == {
+        "current": app_version.__version__, "latest": None,
+        "update_available": available, "edition": "store",
+    }
+
+
+def test_store_install_richiede_azione_esplicita_solo_edizione_store(monkeypatch):
+    calls = []
+    monkeypatch.setattr(store_updates, "install_update", lambda: calls.append(True) or "completed")
+    assert client.post("/api/update-install").status_code == 403
+    headers = {"X-VersoCon-Update": "install"}
+    assert client.post("/api/update-install", headers=headers).status_code == 404
+    monkeypatch.setattr(upd, "is_store_edition", lambda: True)
+    assert client.post("/api/update-install", headers={**headers, "Origin": "https://example.com"}).status_code == 403
+    assert calls == []
+    assert client.post("/api/update-install", headers=headers).json() == {"status": "completed"}
+    assert calls == [True]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows Runtime is Windows-only")
+def test_winrt_projections_load():
+    from winrt.runtime.interop import initialize_with_window
+    from winrt.windows.foundation import AsyncStatus
+    from winrt.windows.foundation.collections import IVectorView
+    from winrt.windows.services.store import StoreContext
+
+    assert callable(initialize_with_window)
+    assert AsyncStatus.CANCELED
+    assert IVectorView
+    assert callable(StoreContext.request_download_and_install_store_package_updates_async)

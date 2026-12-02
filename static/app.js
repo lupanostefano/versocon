@@ -2590,11 +2590,16 @@
   const welcomeUpdate = $("#welcomeUpdate");
   const welcomeOk = $("#welcomeOk");
   const welcomeState = $("#welcomeUpdateState");
+  const welcomeCheck = $("#welcomeCheckBtn");
   const welcomeOpenBtn = $("#welcomeOpenBtn");
+  const updateNoteOpen = $("#updateNoteOpen");
   const updateNote = $("#updateNote");
   const updateNoteText = $("#updateNoteText");
   let welcomeFirstRun = true;
-  let updateLatest = null;
+  let updateNotice = null;
+  let welcomeFeedback = null;
+  let pendingUpdateCheck = null;
+  let updateActionPending = false;
   let welcomeBooted = false;
 
   function updateCheckEnabled() {
@@ -2603,48 +2608,121 @@
   function setUpdateCheckEnabled(on) {
     try { localStorage.setItem(UPDATE_KEY, on ? "1" : "0"); } catch (e) {}
   }
-  function showUpdateNote(latest) {
-    updateLatest = latest;
+  function setUpdateFeedback(key, params) {
+    welcomeFeedback = key ? { key, params } : null;
+    if (welcomeState) welcomeState.textContent = key ? IC.t(key, params) : "";
+  }
+  function setUpdateButton(button, action) {
+    button.hidden = !action;
+    button.dataset.action = action || "";
+    if (!action) return;
+    const key = { install: "store.update_install", store: "store.update_open", github: "update.open" }[action];
+    button.dataset.i18n = key;
+    button.textContent = IC.t(key);
+  }
+  function updateMessage(data) {
+    return data.edition === "store"
+      ? { key: "store.update_available", action: "install" }
+      : { key: "update.available", params: { version: "v" + data.latest }, action: "github" };
+  }
+  function showUpdateNote(data) {
+    updateNotice = updateMessage(data);
     if (!updateNote) return;
-    updateNoteText.textContent = IC.t("update.available", { version: "v" + latest });
+    updateNoteText.textContent = IC.t(updateNotice.key, updateNotice.params);
+    setUpdateButton(updateNoteOpen, updateNotice.action);
     updateNote.hidden = false;
   }
   function hideUpdateNote() {
     if (updateNote) updateNote.hidden = true;
   }
 
-  async function runUpdateCheck() {
-    const r = await fetch("/api/update-check", { method: "POST" });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(
-      (data && typeof data.detail === "string" && data.detail) || IC.t("welcome.check_fail")
-    );
-    return data;
+  function runUpdateCheck() {
+    if (!pendingUpdateCheck) {
+      pendingUpdateCheck = fetch("/api/update-check", { method: "POST" }).then((response) => {
+        if (!response.ok) throw new Error("Update check failed");
+        return response.json();
+      }).finally(() => { pendingUpdateCheck = null; });
+    }
+    return pendingUpdateCheck;
   }
 
-  async function openUpdatePage() {
+  async function performUpdateAction(event) {
+    if (updateActionPending) return;
+    const button = event.currentTarget;
+    const install = button.dataset.action === "install";
+    const restoreFocus = document.activeElement === button;
+    updateActionPending = true;
+    welcomeOpenBtn.disabled = updateNoteOpen.disabled = true;
+    welcomeCheck.disabled = true;
+    if (install) updateActionFeedback("store.update_working", "install");
     try {
-      const r = await fetch("/api/update-open", { method: "POST" });
-      if (!r.ok) throw new Error("HTTP " + r.status);
+      if (!install) {
+        const response = await fetch("/api/update-open", { method: "POST" });
+        if (!response.ok) throw new Error("Cannot open update page");
+        return;
+      }
+      const response = await fetch("/api/update-install", {
+        method: "POST", headers: { "X-VersoCon-Update": "install" },
+      });
+      if (!response.ok) throw new Error("Cannot start Store update");
+      const data = await response.json();
+      const feedback = {
+        completed: ["store.update_done", null],
+        up_to_date: ["store.update_current", null],
+        busy: ["store.update_busy", "install"],
+        cancelled: ["store.update_cancelled", "install"],
+      }[data.status];
+      if (!feedback) throw new Error("Store update unavailable");
+      updateActionFeedback(...feedback);
     } catch (_) {
-      showToast(IC.t("welcome.check_fail"), "err");
+      if (install) updateActionFeedback("store.update_unavailable", "store");
+      else showToast(IC.t("welcome.check_fail"), "err");
+    } finally {
+      updateActionPending = false;
+      welcomeOpenBtn.disabled = updateNoteOpen.disabled = false;
+      welcomeCheck.disabled = false;
+      if (restoreFocus && document.activeElement === document.body) {
+        (button.hidden ? (welcomeDlg.open ? welcomeCheck : btnAboutHead) : button).focus();
+      }
+    }
+  }
+
+  function updateActionFeedback(key, action) {
+    if (welcomeDlg.open) {
+      setUpdateFeedback(key);
+      setUpdateButton(welcomeOpenBtn, action);
+    }
+    if (!updateNote.hidden) {
+      updateNotice = { key, action };
+      updateNoteText.textContent = IC.t(key);
+      setUpdateButton(updateNoteOpen, action);
     }
   }
 
   async function welcomeCheckNow() {
-    if (welcomeState) welcomeState.textContent = IC.t("welcome.checking");
-    if (welcomeOpenBtn) welcomeOpenBtn.hidden = true;
+    const restoreFocus = document.activeElement === welcomeCheck;
+    welcomeCheck.disabled = true;
+    setUpdateFeedback("welcome.checking");
+    setUpdateButton(welcomeOpenBtn, null);
     try {
       const data = await runUpdateCheck();
       if (data.update_available) {
-        showUpdateNote(data.latest);
-        if (welcomeState) welcomeState.textContent = IC.t("update.available", { version: "v" + data.latest });
-        if (welcomeOpenBtn) welcomeOpenBtn.hidden = false;
-      } else if (welcomeState) {
-        welcomeState.textContent = IC.t("welcome.uptodate", { version: "v" + data.current });
+        const message = updateMessage(data);
+        showUpdateNote(data);
+        setUpdateFeedback(message.key, message.params);
+        setUpdateButton(welcomeOpenBtn, message.action);
+      } else if (data.edition === "store" && data.update_available === null) {
+        setUpdateFeedback("store.update_unavailable");
+        setUpdateButton(welcomeOpenBtn, "store");
+      } else {
+        hideUpdateNote();
+        setUpdateFeedback("welcome.uptodate", { version: "v" + data.current });
       }
-    } catch (e) {
-      if (welcomeState) welcomeState.textContent = e.message || IC.t("welcome.check_fail");
+    } catch (_) {
+      setUpdateFeedback("welcome.check_fail");
+    } finally {
+      welcomeCheck.disabled = false;
+      if (restoreFocus && welcomeDlg.open && !welcomeDlg.contains(document.activeElement)) welcomeCheck.focus();
     }
   }
 
@@ -2659,8 +2737,8 @@
     const wt = $("#welcomeTheme");
     if (wt && window.VTheme) wt.value = VTheme.get();
     if (welcomeUpdate) welcomeUpdate.checked = updateCheckEnabled();
-    if (welcomeState) welcomeState.textContent = "";
-    if (welcomeOpenBtn) welcomeOpenBtn.hidden = true;
+    setUpdateFeedback("");
+    setUpdateButton(welcomeOpenBtn, null);
     if (typeof welcomeDlg.showModal === "function") welcomeDlg.showModal();
   }
 
@@ -2675,9 +2753,8 @@
       welcomeUpdate.addEventListener("change", () => setUpdateCheckEnabled(welcomeUpdate.checked));
     }
     if (welcomeOk) welcomeOk.addEventListener("click", () => welcomeDlg.close());
-    const wCheck = $("#welcomeCheckBtn");
-    if (wCheck) wCheck.addEventListener("click", welcomeCheckNow);
-    if (welcomeOpenBtn) welcomeOpenBtn.addEventListener("click", openUpdatePage);
+    if (welcomeCheck) welcomeCheck.addEventListener("click", welcomeCheckNow);
+    if (welcomeOpenBtn) welcomeOpenBtn.addEventListener("click", performUpdateAction);
     const wt = $("#welcomeTheme");
     if (wt) wt.addEventListener("change", () => { if (window.VTheme) VTheme.set(wt.value); });
     document.addEventListener("vscon:theme", () => {
@@ -2689,8 +2766,7 @@
   if (btnAbout) btnAbout.addEventListener("click", () => openWelcome(false));
   const btnAboutHead = $("#btnAboutHead");
   if (btnAboutHead) btnAboutHead.addEventListener("click", () => openWelcome(false));
-  const updateNoteOpen = $("#updateNoteOpen");
-  if (updateNoteOpen) updateNoteOpen.addEventListener("click", openUpdatePage);
+  if (updateNoteOpen) updateNoteOpen.addEventListener("click", performUpdateAction);
   const updateNoteX = $("#updateNoteX");
   if (updateNoteX) updateNoteX.addEventListener("click", hideUpdateNote);
 
@@ -2702,7 +2778,7 @@
     if (welcomeFirstRun) openWelcome(true);
     if (updateCheckEnabled()) {
       runUpdateCheck()
-        .then((data) => { if (data.update_available) showUpdateNote(data.latest); })
+        .then((data) => { if (data.update_available) showUpdateNote(data); })
         .catch(() => { /* controllo silenzioso: nessun avviso se la rete manca */ });
     }
   });
@@ -2715,6 +2791,12 @@
     const welcomeVer = $("#welcomeVer");
     if (welcomeVer && cfg.version) {
       welcomeVer.textContent = IC.t("welcome.ver", { version: "v" + cfg.version });
+    }
+    const updateHint = $("#welcomeUpdateHint");
+    if (updateHint) {
+      const key = cfg.edition === "store" ? "store.update_hint" : "welcome.update_hint";
+      updateHint.dataset.i18n = key;
+      updateHint.textContent = IC.t(key);
     }
     if (cfg.support && cfg.support.kofi_url) kofiUrl = cfg.support.kofi_url;
     if (videoStatus) {
@@ -2784,9 +2866,10 @@
     const welcomeT = $("#welcomeTitle");
     if (welcomeT) welcomeT.textContent = IC.t(welcomeFirstRun ? "welcome.title" : "about.title");
     if (welcomeOk) welcomeOk.textContent = IC.t(welcomeFirstRun ? "welcome.cta_start" : "welcome.cta_close");
-    if (updateNote && !updateNote.hidden && updateLatest) {
-      updateNoteText.textContent = IC.t("update.available", { version: "v" + updateLatest });
+    if (updateNote && !updateNote.hidden && updateNotice) {
+      updateNoteText.textContent = IC.t(updateNotice.key, updateNotice.params);
     }
+    if (welcomeFeedback) setUpdateFeedback(welcomeFeedback.key, welcomeFeedback.params);
     const btn = $("#btnConvert");
     if (btn && !btn.disabled) btn.textContent = IC.t("btn.convert");
     if (renameValueLabel) renameValueLabel.textContent = renameLabelFor(renameMode.value);

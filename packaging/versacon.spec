@@ -14,6 +14,7 @@ packaging/licenses/THIRD-PARTY-NOTICES.txt).
 """
 import sys
 from pathlib import Path
+from PyInstaller.utils.hooks import collect_data_files, copy_metadata
 
 sys.path.insert(0, str(SPECPATH))
 from bundle_engines import engine_datas  # noqa: E402
@@ -23,6 +24,9 @@ STATIC = ROOT / "static"
 FONTS  = ROOT / "assets" / "fonts"
 LICENSES = ROOT / "packaging" / "licenses"
 ICO    = Path(SPECPATH) / "versocon.ico"
+WINRT_DATA = collect_data_files("winrt", includes=["**/_table.pywinrt"])
+for distribution in ("winrt-runtime", "winrt-Windows.Foundation", "winrt-Windows.Foundation.Collections", "winrt-Windows.Services.Store"):
+    WINRT_DATA += copy_metadata(distribution)
 
 a = Analysis(
     [str(ROOT / "run.py")],
@@ -32,7 +36,7 @@ a = Analysis(
         (str(STATIC), "static"),
         (str(FONTS),  "assets/fonts"),
         (str(LICENSES), "licenses"),
-    ] + engine_datas(),
+    ] + engine_datas() + WINRT_DATA,
 
     hiddenimports=[
         "uvicorn.logging",
@@ -52,6 +56,7 @@ a = Analysis(
         "webview.platforms.edgechromium",
         "webview.platforms.winforms",
         "webview.platforms.winforms.gui",
+        "winrt.windows.foundation.collections",
         "fastapi",
         "multipart",
         "PIL",
