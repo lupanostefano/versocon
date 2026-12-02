@@ -233,6 +233,48 @@ def test_drawer_mobile_nav_tastiera(smoke, base_url):
     expect(page.locator("#tabVideo")).to_be_visible()
 
 
+@pytest.mark.parametrize("theme", ["pro", "manga"])
+def test_layout_stretto_e_contrasto_controlli_batch(smoke, base_url, theme):
+    page = smoke.page
+    expect = playwright_sync.expect
+    page.set_viewport_size({"width": 320, "height": 850})
+    page.emulate_media(reduced_motion="reduce")
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    page.evaluate("theme => window.VTheme.set(theme)", theme)
+    page.click("#navToggle")
+    page.click("#tabBtn-compress")
+
+    for language in ["it", "de", "fr", "ja"]:
+        page.evaluate("language => window.IC.setLang(language)", language)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, language)
+
+    contrast = page.evaluate("""() => {
+      const luminance = color => color.match(/\\d+/g).slice(0, 3)
+        .map(n => n / 255)
+        .map(n => n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i], 0);
+      return Object.fromEntries(['#langSel', '#themeToggle', '#btnAboutHead', '#tabCompress .subtab.active'].map(selector => {
+        const style = getComputedStyle(document.querySelector(selector));
+        const a = luminance(style.color), b = luminance(style.backgroundColor);
+        return [selector, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)];
+      }));
+    }""")
+    assert min(contrast.values()) >= 4.5, (theme, contrast)
+    assert page.locator("#cImgMode").evaluate("""select => {
+      const label = select.labels[0].getBoundingClientRect();
+      const control = select.getBoundingClientRect();
+      return control.top - label.bottom >= 0 && control.top - label.bottom <= 8 && label.left === control.left;
+    }""")
+    expect(page.locator("#cImgTargetHint")).to_be_visible()
+    page.select_option("#cImgMode", "quality")
+    expect(page.locator("#cImgTargetHint")).to_be_hidden()
+    expect(page.locator("#cImgQ")).to_be_visible()
+    page.locator('[data-csub="pdf"]').press("Enter")
+    expect(page.locator('[data-csub="pdf"]')).to_have_attribute("aria-pressed", "true")
+    expect(page.locator('[data-csub="image"]')).to_have_attribute("aria-pressed", "false")
+
+
 @pytest.fixture()
 def png_file(tmp_path: Path) -> Path:
     from PIL import Image
@@ -305,6 +347,10 @@ def test_compressione_immagini_batch_con_errore_e_zip(smoke, base_url, png_file,
     expect(panel.locator("[data-batch-results] .ferr")).to_have_count(1, timeout=EXPECT_TIMEOUT)
     expect(panel.locator("[data-batch-results] a[download]")).to_have_count(2)
     expect(panel.locator("[data-batch-results] .fsaved")).to_have_count(0)
+    first_download = panel.locator("[data-batch-results] a[download]").first
+    first_download.focus()
+    page.evaluate("() => window.IC.setLang('en')")
+    expect(first_download).to_be_focused()
 
     with page.expect_download(timeout=EXPECT_TIMEOUT) as event:
         panel.locator("[data-batch-zip]").click()

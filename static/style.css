@@ -169,7 +169,7 @@ h1 {
   appearance: none; -webkit-appearance: none; -moz-appearance: none;
   font-family: var(--font-title);
   font-size: 13px; font-weight: 900;
-  color: var(--ink);
+  color: var(--paper);
   background: var(--gold);
   border: 2px solid var(--ink);
   border-radius: 6px;
@@ -178,13 +178,14 @@ h1 {
   white-space: nowrap;
   cursor: pointer;
   outline: none;
-  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%),
-                    linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+  background-image: linear-gradient(45deg, transparent 50%, var(--paper) 50%),
+                    linear-gradient(135deg, var(--paper) 50%, transparent 50%);
   background-size: 9px 9px, 9px 9px;
   background-position: right 13px top 15px, right 8px top 15px;
   background-repeat: no-repeat;
   transition: box-shadow .12s ease, transform .12s ease;
 }
+.lang-sel option { color: var(--ink); background: var(--paper-2); }
 .lang-sel:hover { box-shadow: 3px 3px 0 var(--red); }
 .lang-sel:focus-visible { box-shadow: 0 0 0 3px var(--red); }
 
@@ -506,6 +507,7 @@ input[type="color"] { padding: 2px 4px; }
 }
 .subtab:hover { background: #332e26; }
 .subtab.active {
+  color: var(--paper);
   background: var(--gold);
   box-shadow: 3px 3px 0 rgba(20, 18, 16, .85);
 }
@@ -531,6 +533,12 @@ input[type="color"] { padding: 2px 4px; }
      la riga va a capo prima di tagliare valore o etichetta */
   flex: 1 0 auto; min-width: fit-content;
 }
+.batch-controls .pair {
+  display: grid; align-content: start; gap: 6px;
+  flex: 1 1 12rem; min-width: 0;
+}
+.batch-controls .pair select { width: 100%; min-width: 0; }
+.ctlrow .hint.batch-field-hint { flex-basis: 100%; margin: 0; }
 .ctlrow label.chk input { accent-color: var(--red); width: 16px; height: 16px; margin: 0; }
 .sep { border: 0; border-top: 2px dashed rgba(20, 18, 16, .25); margin: 18px 0 12px; }
 .grow { flex: 1; }
@@ -965,9 +973,9 @@ html.theme-pro .lang-sel {
   background-repeat: no-repeat;
 }
 html.theme-pro .lang-sel:hover,
-html.theme-pro .theme-btn:hover { border-color: #4a4a4a; box-shadow: none; background: #2b2b2b; }
+html.theme-pro .theme-btn:hover { border-color: #4a4a4a; box-shadow: none; background-color: #2b2b2b; }
 html.theme-pro .lang-sel:focus-visible,
-html.theme-pro .theme-btn:focus-visible { outline: 3px solid rgba(255, 107, 44, .45); outline-offset: 2px; box-shadow: none; }
+html.theme-pro .theme-btn:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; box-shadow: none; }
 
 /* tab e card */
 html.theme-pro .tab {
@@ -1134,7 +1142,7 @@ html.theme-pro #inkPad { background: #ffffff; border: 1px solid #333333; }
   font-family: var(--font-title);
   font-size: 13px; font-weight: 900; font-style: italic;
   letter-spacing: .05em; text-transform: uppercase;
-  color: var(--ink); background: var(--gold);
+  color: var(--paper); background: var(--gold);
   border: 2px solid var(--ink); border-radius: 6px;
   padding: 7px 12px; white-space: nowrap;
 }
@@ -1349,6 +1357,15 @@ html.theme-pro .lang-pick { border-radius: 999px; }
   body.nav-open .nav-scrim { display: block; }
   .shell.wide .app-body .nav-label { display: inline; }
   .shell.wide .app-body .tab { justify-content: flex-start; padding: 0 14px; }
+}
+@media (max-width: 420px) {
+  .masthead .logo { max-width: 100%; gap: 8px; }
+  .masthead .logo > div { min-width: 0; }
+  .masthead .nav-toggle { flex: none; padding-inline: 8px; }
+  html:not(.theme-pro) .logo-mark-img { width: 48px; height: 48px; }
+  html:not(.theme-pro) .logo h1 { font-size: clamp(23px, 7vw, 29px); }
+  .masthead-right { max-width: 100%; }
+  .masthead-right .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html.theme-pro .app-body .tabs,

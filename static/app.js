@@ -423,6 +423,7 @@
       }
     });
     document.addEventListener("vscon:lang", () => {
+      const focusedLink = [...resultList.querySelectorAll("a[download]")].indexOf(document.activeElement);
       if (queueList.contains(document.activeElement)) {
         const i = document.activeElement.dataset.batchRemove;
         renderQueue();
@@ -431,6 +432,7 @@
         renderQueue();
       }
       renderBatchResults();
+      if (focusedLink >= 0) resultList.querySelectorAll("a[download]")[focusedLink]?.focus({ preventScroll: true });
       setStatus(statusKey, statusValues);
     });
   }
@@ -561,8 +563,10 @@
    /* ---------- PDF sub-tabs ---------- */
   document.querySelectorAll("#tabPdf .subtabs .subtab").forEach((b) => {
     b.addEventListener("click", () => {
-      document.querySelectorAll("#tabPdf .subtabs .subtab").forEach((x) => x.classList.remove("active"));
-      b.classList.add("active");
+      for (const tab of b.parentElement.querySelectorAll(".subtab")) {
+        tab.classList.toggle("active", tab === b);
+        tab.setAttribute("aria-pressed", String(tab === b));
+      }
       const s = b.dataset.sub;
       document.querySelectorAll("#tabPdf .subpane").forEach((p) => {
         p.hidden = (p.id !== "sub" + s);
@@ -579,8 +583,10 @@
   };
   document.querySelectorAll("#tabCompress .subtabs .subtab").forEach((b) => {
     b.addEventListener("click", () => {
-      document.querySelectorAll("#tabCompress .subtabs .subtab").forEach((x) => x.classList.remove("active"));
-      b.classList.add("active");
+      for (const tab of b.parentElement.querySelectorAll(".subtab")) {
+        tab.classList.toggle("active", tab === b);
+        tab.setAttribute("aria-pressed", String(tab === b));
+      }
       const s = b.dataset.csub;
       for (const k in cPanes) cPanes[k].hidden = s !== k;
     });
@@ -1057,9 +1063,7 @@
   const cImgModeRowT = $("#cImgTargetRow");
   const cImgModeRowQ = $("#cImgQualityRow");
   const cImgTarget = $("#cImgTarget");
-  const cImgTargetVal = $("#cImgTargetVal");
   const cImgQ = $("#cImgQ");
-  const cImgQVal = $("#cImgQVal");
   const cImgMaxSide = $("#cImgMaxSide");
   const btnCImg = $("#btnCImg");
 
@@ -1070,8 +1074,6 @@
   }
   cImgMode.addEventListener("change", syncCImgMode);
   syncCImgMode();
-  cImgTarget.addEventListener("input", () => (cImgTargetVal.textContent = cImgTarget.value || "500"));
-  cImgQ.addEventListener("input", () => (cImgQVal.textContent = cImgQ.value || "80"));
   bindImageBatch($("#cimg"), $("#cImgIn"), btnCImg, "/api/compress-image", () => {
     const settings = { fmt: $("#cImgFmt").value };
     if (cImgMode.value === "target") {

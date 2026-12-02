@@ -148,13 +148,13 @@
   <section class="card" id="tabPdf" role="tabpanel" aria-labelledby="tabBtn-pdf" tabindex="-1" hidden>
     <h3 class="panel-title" data-i18n="pdf.title">PDF</h3>
     <div class="subtabs">
-      <button class="subtab active" data-sub="pdf-images" data-i18n="pdf.sub.images">PDF → immagini</button>
-      <button class="subtab" data-sub="images-pdf" data-i18n="pdf.sub.impdf">Immagini → PDF</button>
-      <button class="subtab" data-sub="pdf-text" data-i18n="pdf.sub.text">PDF → testo</button>
-      <button class="subtab" data-sub="pdf-merge" data-i18n="pdf.sub.merge">Unisci PDF</button>
-      <button class="subtab" data-sub="pdf-split" data-i18n="pdf.sub.split">Estrai pagine</button>
-      <button class="subtab" data-sub="pdf-edit" data-i18n="pdf.sub.edit">Editor PDF</button>
-      <button class="subtab" data-sub="scan" data-i18n="pdf.sub.scan">Pulizia scansioni</button>
+      <button class="subtab active" data-sub="pdf-images" data-i18n="pdf.sub.images" aria-pressed="true">PDF → immagini</button>
+      <button class="subtab" data-sub="images-pdf" data-i18n="pdf.sub.impdf" aria-pressed="false">Immagini → PDF</button>
+      <button class="subtab" data-sub="pdf-text" data-i18n="pdf.sub.text" aria-pressed="false">PDF → testo</button>
+      <button class="subtab" data-sub="pdf-merge" data-i18n="pdf.sub.merge" aria-pressed="false">Unisci PDF</button>
+      <button class="subtab" data-sub="pdf-split" data-i18n="pdf.sub.split" aria-pressed="false">Estrai pagine</button>
+      <button class="subtab" data-sub="pdf-edit" data-i18n="pdf.sub.edit" aria-pressed="false">Editor PDF</button>
+      <button class="subtab" data-sub="scan" data-i18n="pdf.sub.scan" aria-pressed="false">Pulizia scansioni</button>
     </div>
 
     <div class="subpane" id="subpdf-images">
@@ -238,18 +238,22 @@
         <button class="btn btn-ghost" type="button" data-batch-pick data-i18n="btn.cimg">Aggiungi immagini</button>
         <input type="file" id="txtImgIn" multiple accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden />
         <ul class="filelist" data-batch-files hidden></ul>
-        <div class="ctlrow">
-          <label for="txtImgMode" data-i18n="pdf.img_ocr_mode">Risultato</label>
-          <select id="txtImgMode">
-            <option value="text" selected data-i18n="pdf.img_ocr_text">Testo (.txt)</option>
-            <option value="pdf" data-i18n="pdf.img_ocr_pdf">PDF ricercabile</option>
-          </select>
-          <label for="txtImgLang" data-i18n="pdf.ocr_lang">Lingua</label>
-          <select id="txtImgLang">
-            <option value="ita" selected data-i18n="pdf.ocr_lang_it">Italiano</option>
-            <option value="eng" data-i18n="pdf.ocr_lang_en">Inglese</option>
-            <option value="ita+eng" data-i18n="pdf.ocr_lang_iten">Italiano + Inglese</option>
-          </select>
+        <div class="ctlrow batch-controls">
+          <div class="pair">
+            <label for="txtImgMode" data-i18n="pdf.img_ocr_mode">Risultato</label>
+            <select id="txtImgMode">
+              <option value="text" selected data-i18n="pdf.img_ocr_text">Testo (.txt)</option>
+              <option value="pdf" data-i18n="pdf.img_ocr_pdf">PDF ricercabile</option>
+            </select>
+          </div>
+          <div class="pair">
+            <label for="txtImgLang" data-i18n="pdf.ocr_lang">Lingua</label>
+            <select id="txtImgLang">
+              <option value="ita" selected data-i18n="pdf.ocr_lang_it">Italiano</option>
+              <option value="eng" data-i18n="pdf.ocr_lang_en">Inglese</option>
+              <option value="ita+eng" data-i18n="pdf.ocr_lang_iten">Italiano + Inglese</option>
+            </select>
+          </div>
         </div>
         <div class="outrow">
           <button class="btn btn-primary" id="btnImgOcr" data-i18n="btn.img_ocr" disabled>Riconosci testo</button>
@@ -811,9 +815,9 @@
   <section class="card" id="tabCompress" role="tabpanel" aria-labelledby="tabBtn-compress" tabindex="-1" hidden>
     <h3 class="panel-title" data-i18n="cp.title">Comprimi — riduci peso file</h3>
     <div class="subtabs">
-      <button class="subtab active" data-csub="image" data-i18n="cp.sub.image">Immagine</button>
-      <button class="subtab" data-csub="pdf" data-i18n="cp.sub.pdf">PDF</button>
-      <button class="subtab" data-csub="rename" data-i18n="cp.sub.name">Rinomina batch</button>
+      <button class="subtab active" data-csub="image" data-i18n="cp.sub.image" aria-pressed="true">Immagine</button>
+      <button class="subtab" data-csub="pdf" data-i18n="cp.sub.pdf" aria-pressed="false">PDF</button>
+      <button class="subtab" data-csub="rename" data-i18n="cp.sub.name" aria-pressed="false">Rinomina batch</button>
     </div>
 
     <div class="subpane" id="cimg">
@@ -821,37 +825,41 @@
       <input type="file" id="cImgIn" multiple
              accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden />
       <ul class="filelist" data-batch-files hidden></ul>
-      <div class="ctlrow">
-        <label for="cImgFmt" data-i18n="cp.fmt">Formato</label>
-        <select id="cImgFmt">
-          <option value="jpeg" selected>JPEG</option>
-          <option value="webp">WebP</option>
-          <option value="png">PNG</option>
-        </select>
-        <label for="cImgMode" data-i18n="cp.mode">Modalità</label>
-        <select id="cImgMode">
-          <option value="target" selected data-i18n="cp.mode_target">Target dimensioni</option>
-          <option value="quality" data-i18n="cp.mode_quality">Qualità fissa</option>
-        </select>
+      <div class="ctlrow batch-controls">
+        <div class="pair">
+          <label for="cImgFmt" data-i18n="cp.fmt">Formato</label>
+          <select id="cImgFmt">
+            <option value="jpeg" selected>JPEG</option>
+            <option value="webp">WebP</option>
+            <option value="png">PNG</option>
+          </select>
+        </div>
+        <div class="pair">
+          <label for="cImgMode" data-i18n="cp.mode">Modalità</label>
+          <select id="cImgMode">
+            <option value="target" selected data-i18n="cp.mode_target">Target dimensioni</option>
+            <option value="quality" data-i18n="cp.mode_quality">Qualità fissa</option>
+          </select>
+        </div>
       </div>
       <div class="ctlrow" id="cImgTargetRow">
-        <label for="cImgTarget" data-i18n-text="cp.target">Target (KB) <span id="cImgTargetVal" class="ctl-val">500</span></label>
-        <input type="number" id="cImgTarget" min="1" max="100000" value="500" step="1" required class="numin grow" />
+        <label for="cImgTarget" data-i18n="cp.target">Target (KB)</label>
+        <input type="number" id="cImgTarget" min="1" max="100000" value="500" step="1" required class="numin grow" aria-describedby="cImgTargetHint" />
+        <span class="hint batch-field-hint" id="cImgTargetHint" data-i18n="cp.hint_target">Il peso obiettivo si applica a ogni immagine.</span>
       </div>
       <div class="ctlrow" id="cImgQualityRow" hidden>
-        <label for="cImgQ" data-i18n-text="cp.q">Qualità <span id="cImgQVal" class="ctl-val">80</span></label>
+        <label for="cImgQ" data-i18n="cp.q">Qualità</label>
         <input type="number" id="cImgQ" min="1" max="100" value="80" step="1" required class="numin grow" />
       </div>
       <div class="ctlrow">
         <label for="cImgMaxSide" data-i18n="cp.maxside">Max lato (px)</label>
-        <input type="number" id="cImgMaxSide" min="0" step="1" placeholder="0" class="numin" />
-        <span class="hint" data-i18n="cp.maxside_hint">0 o vuoto = niente ridimensionamento</span>
+        <input type="number" id="cImgMaxSide" min="0" step="1" placeholder="0" class="numin" aria-describedby="cImgMaxSideHint" />
+        <span class="hint batch-field-hint" id="cImgMaxSideHint" data-i18n="cp.maxside_hint">0 o vuoto = niente ridimensionamento</span>
       </div>
       <div class="outrow">
         <button class="btn btn-primary" id="btnCImg" data-i18n="btn.cimg_convert" disabled>Comprimi</button>
         <button class="btn btn-ghost" type="button" data-batch-cancel data-i18n="job.cancel" hidden>Annulla</button>
       </div>
-      <p class="hint" data-i18n="cp.hint_target">Il peso obiettivo si applica a ogni immagine.</p>
       <p class="hint" data-batch-status role="status" aria-atomic="true"></p>
       <ul class="filelist" data-batch-results hidden></ul>
       <button class="btn btn-ghost" type="button" data-batch-zip data-i18n="btn.zip" hidden>Scarica ZIP</button>
