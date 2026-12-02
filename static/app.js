@@ -278,7 +278,7 @@
       <span class="fname" title="${esc(r.name)}">${esc(r.name)}</span>
       ${r.src_size ? `<span class="fsize muted">${fmtBytes(r.src_size)} → </span>` : ""}
       <span class="fsize">${fmtBytes(r.size)}</span>
-      ${r.saved_pct != null ? `<span class="fsaved">-${r.saved_pct}%</span>` : ""}
+      ${r.saved_pct > 0 ? `<span class="fsaved">-${r.saved_pct}%</span>` : ""}
       ${r.reached_target === false ? `<span class="ferr">${esc(IC.t("batch.target_missed"))}</span>` : ""}
       <a href="${esc(r.download)}" aria-label="${esc(IC.t("dyn.download_named", { name: r.name }))}" download>${esc(IC.t("dyn.download"))}</a></li>`;
   }

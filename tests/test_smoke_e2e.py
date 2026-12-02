@@ -193,6 +193,7 @@ def test_compressione_immagini_batch_con_errore_e_zip(smoke, base_url, png_file,
     page.click("#btnCImg")
     expect(panel.locator("[data-batch-results] .ferr")).to_have_count(1, timeout=EXPECT_TIMEOUT)
     expect(panel.locator("[data-batch-results] a[download]")).to_have_count(2)
+    expect(panel.locator("[data-batch-results] .fsaved")).to_have_count(0)
 
     with page.expect_download(timeout=EXPECT_TIMEOUT) as event:
         panel.locator("[data-batch-zip]").click()

@@ -467,6 +467,10 @@ input[type="color"] { padding: 2px 4px; }
 [data-batch-results] .ferr { overflow-wrap: anywhere; }
 [data-batch-zip] { margin-top: 14px; }
 [data-batch-status]:empty { margin: 0; }
+@media (max-width: 550px) {
+  [data-batch-files] .fname, [data-batch-results] .fname { white-space: normal; overflow-wrap: anywhere; }
+  [data-batch-results] .fname { flex-basis: calc(100% - 48px); }
+}
 .file a {
   font-family: var(--font-title); font-style: italic; font-weight: 900;
   color: var(--red-text); text-decoration: none;
