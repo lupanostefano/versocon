@@ -1366,6 +1366,7 @@ html.theme-pro .lang-pick { border-radius: 999px; }
   html:not(.theme-pro) .logo h1 { font-size: clamp(23px, 7vw, 29px); }
   .masthead-right { max-width: 100%; }
   .masthead-right .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; transform: none; }
+  .ctlrow select { min-width: 0; text-overflow: ellipsis; }
 }
 @media (prefers-reduced-motion: reduce) {
   html.theme-pro .app-body .tabs,

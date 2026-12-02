@@ -328,6 +328,13 @@ def test_layout_stretto_e_contrasto_controlli_batch(smoke, base_url, theme):
     expect(page.locator('[data-csub="pdf"]')).to_have_attribute("aria-pressed", "true")
     expect(page.locator('[data-csub="image"]')).to_have_attribute("aria-pressed", "false")
 
+    page.click("#navToggle")
+    page.click("#tabBtn-pdf")
+    page.click('[data-sub="pdf-text"]')
+    for language in ["it", "de", "fr", "ja"]:
+        page.evaluate("language => window.IC.setLang(language)", language)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, language)
+
 
 @pytest.fixture()
 def png_file(tmp_path: Path) -> Path:
