@@ -103,3 +103,77 @@ jobs:
         env:
           VERSOCON_E2E: "1"
         run: python -m pytest tests/test_smoke_e2e.py -q
+
+  release-candidate:
+    name: Build Windows release candidates
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/release-candidate'
+    needs: [tests, smoke-e2e]
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+
+      - name: Read and validate candidate version
+        run: |
+          $version = python -c "from app.version import __version__; print(__version__)"
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$') {
+            throw 'app/version.py must contain a numeric MAJOR.MINOR.PATCH version'
+          }
+          if ($version.Split('.') | Where-Object { [int]$_ -gt 65535 }) {
+            throw 'An MSIX version component exceeds 65535'
+          }
+          "VERSOCON_CANDIDATE_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Install locked build dependencies
+        run: python -m pip install -r requirements-lock.txt
+
+      - name: Fetch pinned engines
+        run: ./packaging/fetch_engines.ps1
+
+      - name: Run tests with the release lock and bundled engines
+        run: |
+          $env:Path = "$env:VERSOCON_FFMPEG_DIR;$env:VERSOCON_TESSERACT_DIR;$env:Path"
+          python -m pytest tests -q
+
+      - name: Build desktop app
+        run: pyinstaller packaging\versacon.spec --noconfirm --clean
+
+      - name: Build Windows installer
+        run: iscc packaging\inno\versocon.iss
+
+      - name: Build unsigned MSIX
+        run: |
+          New-Item -ItemType Directory -Path candidate | Out-Null
+          python packaging/msix/build_msix.py --dist dist/Versocon --version $env:VERSOCON_CANDIDATE_VERSION `
+            --name HikariHasegawa.Versocon --publisher 'CN=5D37776B-7FD8-4952-8F23-6A044902DAFD' `
+            --publisher-display 'Hikari Hasegawa' --display-name VersoCon `
+            --out "candidate/VersoCon-$env:VERSOCON_CANDIDATE_VERSION.msix"
+
+      - name: Record exact artifact checksums
+        run: |
+          $version = $env:VERSOCON_CANDIDATE_VERSION
+          $installer = "versocon-setup-$version.exe"
+          $msix = "VersoCon-$version.msix"
+          Copy-Item -LiteralPath "dist/$installer" -Destination candidate -ErrorAction Stop
+          @($installer, $msix) | ForEach-Object {
+            $hash = (Get-FileHash -LiteralPath "candidate/$_" -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
+            "$hash  $_"
+          } | Set-Content -LiteralPath candidate/SHA256SUMS.txt -Encoding ascii
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-candidates-${{ github.sha }}
+          path: candidate/
+          if-no-files-found: error
