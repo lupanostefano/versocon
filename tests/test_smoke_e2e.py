@@ -387,6 +387,7 @@ def test_selettori_file_raggiungibili_da_tastiera(smoke, base_url, section, subt
     expect = playwright_sync.expect
     smoke.goto(base_url)
     smoke.close_welcome()
+    page.bring_to_front()
     page.click(f"#tabBtn-{section}")
     if subtab:
         page.click(subtab)
@@ -401,7 +402,7 @@ def test_selettori_file_raggiungibili_da_tastiera(smoke, base_url, section, subt
             break
     expect(button).to_be_focused()
     with page.expect_file_chooser(timeout=EXPECT_TIMEOUT) as event:
-        page.keyboard.press("Space" if multiple else "Enter")
+        button.press("Space" if multiple else "Enter")
     assert event.value.element.get_attribute("id") == input_id
     assert event.value.is_multiple() is multiple
 
