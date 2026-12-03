@@ -499,5 +499,15 @@
   "store.update_current": "Microsoft Store non offre altri aggiornamenti per questa versione.",
   "store.update_busy": "Microsoft Store sta già gestendo un aggiornamento.",
   "store.update_cancelled": "Installazione annullata.",
-  "preferences.save_failed": "Impossibile salvare le impostazioni per il prossimo avvio."
+  "preferences.save_failed": "Impossibile salvare le impostazioni per il prossimo avvio.",
+  "pdf.edit.cleanup": "Pulisci dati nascosti",
+  "pdf.edit.cleanup_inspect": "Controlla il PDF",
+  "pdf.edit.cleanup_metadata": "Metadati del documento",
+  "pdf.edit.cleanup_attachments": "Allegati del documento e delle pagine",
+  "pdf.edit.cleanup_annotations": "Commenti e annotazioni di revisione",
+  "pdf.edit.cleanup_hint": "Applica crea una copia con le categorie selezionate rimosse. La riscrittura può invalidare firme digitali esistenti.",
+  "pdf.edit.cleanup_checking": "Controllo del PDF…",
+  "pdf.edit.cleanup_counts": "Blocchi metadati: {metadata} · Allegati: {attachments} · Annotazioni: {annotations}",
+  "api.pdf_cleanup_no_category": "Seleziona almeno una categoria da rimuovere.",
+  "api.pdf_cleanup_unlock": "Rimuovi la protezione del PDF prima di controllare o pulire questi dati."
 }

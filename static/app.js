@@ -1134,6 +1134,9 @@
   const edStatus = $("#edStatus");
   const btnEdApply = $("#btnEdApply");
   const edDownload = $("#edDownload");
+  const edCleanupInspect = $("#edCleanupInspect");
+  const edCleanupStatus = $("#edCleanupStatus");
+  let edCleanupCounts = null;
   const edPreview = document.getElementById("edPreview");
   const edPageEl = document.getElementById("edPage");
   const edCanvas = document.getElementById("edCanvas");
@@ -1627,11 +1630,47 @@
 
   $("input#edPdfIn").addEventListener("change", function () {
     edPdfFile = this.files[0] || null;
+    edDownload.hidden = true;
+    resetEdCleanupStatus();
     edPdfPw = "";
     edSigBox = { x: 50, y: 80, w: 30, rot: 0, op: 100 };
     const formBox = document.getElementById("edFormFields");
     if (formBox) formBox.innerHTML = "";
     loadEdPreview(edPdfFile);
+  });
+  function resetEdCleanupStatus() {
+    edCleanupCounts = null;
+    edCleanupStatus.hidden = true;
+    edCleanupStatus.textContent = "";
+  }
+  edCleanupInspect.addEventListener("click", async () => {
+    if (!edPdfFile) return showToast(IC.t("dyn.pick_pdf_first"), "err");
+    const file = edPdfFile;
+    const restoreFocus = document.activeElement === edCleanupInspect;
+    const fd = new FormData();
+    fd.append("file", file);
+    edCleanupInspect.disabled = true;
+    edCleanupCounts = null;
+    edCleanupStatus.hidden = false;
+    edCleanupStatus.textContent = IC.t("pdf.edit.cleanup_checking");
+    try {
+      const response = await fetch("/api/pdf-cleanup-info", { method: "POST", body: fd });
+      const data = await response.json();
+      if (edPdfFile !== file) return;
+      if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : IC.t("dyn.generic_error"));
+      edCleanupCounts = data;
+      edCleanupStatus.textContent = IC.t("pdf.edit.cleanup_counts", data);
+    } catch (error) {
+      if (edPdfFile !== file) return;
+      edCleanupCounts = null;
+      edCleanupStatus.textContent = error.message || IC.t("dyn.generic_error");
+    } finally {
+      edCleanupInspect.disabled = false;
+      if (restoreFocus && !edBlocks.cleanup.hidden && document.activeElement === document.body) edCleanupInspect.focus();
+    }
+  });
+  document.addEventListener("vscon:lang", () => {
+    if (edCleanupCounts) edCleanupStatus.textContent = IC.t("pdf.edit.cleanup_counts", edCleanupCounts);
   });
   $("input#edSigImg").addEventListener("change", function () {
     const f = this.files[0] || null;
@@ -1647,7 +1686,7 @@
   const ED_ACTIONS = ["rotate", "delete", "reorder", "watermark", "signature",
     "annotate", "note", "ink", "stamp", "text", "redact", "replace",
     "number", "headerfooter", "insertpage", "extract", "form",
-    "protect", "unprotect", "searchable"];
+    "protect", "unprotect", "cleanup", "searchable"];
   const edBlocks = {};
   ED_ACTIONS.forEach((a) => { edBlocks[a] = document.getElementById("edBlock-" + a); });
   let inkPadOpen = false;
@@ -1686,7 +1725,7 @@
     ["pdf.edit.group_text", ["watermark", "text", "redact", "replace"]],
     ["pdf.edit.group_doc", ["signature", "number", "headerfooter"]],
     ["pdf.edit.group_form", ["form"]],
-    ["pdf.edit.group_secure", ["protect", "unprotect", "searchable"]],
+    ["pdf.edit.group_secure", ["protect", "unprotect", "cleanup", "searchable"]],
   ];
   const ED_TOOL_KEY = { watermark: "wm", signature: "sig", headerfooter: "hf" };
   /* Icone monocromatiche della griglia strumenti (solo tema Pro). */
@@ -1710,6 +1749,7 @@
     form: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>',
     protect: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
     unprotect: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/>',
+    cleanup: '<path d="M4 20h16M8 16l7-10 5 4-5 7H9zM11 12l5 4"/>',
     searchable: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
   };
   function edToolLabel(k) {
@@ -2170,6 +2210,14 @@
       fd.append("allow_modify", $("#edAllowModify").checked ? "true" : "false");
     } else if (act === "unprotect") {
       fd.append("pdf_pw", $("#edPwUnlock").value);
+    } else if (act === "cleanup") {
+      const metadata = $("#edCleanupMetadata").checked;
+      const attachments = $("#edCleanupAttachments").checked;
+      const annotations = $("#edCleanupAnnotations").checked;
+      if (!metadata && !attachments && !annotations) throw new Error(IC.t("api.pdf_cleanup_no_category"));
+      fd.append("cleanup_metadata", metadata);
+      fd.append("cleanup_attachments", attachments);
+      fd.append("cleanup_annotations", annotations);
     } else if (act === "searchable") {
       fd.append("ocr_lang", $("#edOcrLang").value);
       const raw = $("#edOcrPages").value.trim();
@@ -2180,9 +2228,9 @@
   /* ---------- FEAT-E2: anteprima live (dry-run server, debounce ~400ms) ---------- */
   /* Azioni con overlay geometrico client: l'anteprima è già istantanea, niente dry-run. */
   const ED_OVERLAY_ACTIONS = ["stamp", "note", "text", "ink", "signature"];
-  function edPreviewIsOverlay() {
+  function edSkipsServerPreview() {
     const act = edAction.value;
-    if (ED_OVERLAY_ACTIONS.includes(act)) return true;
+    if (act === "cleanup" || ED_OVERLAY_ACTIONS.includes(act)) return true;
     const mode = document.getElementById("edRedactMode");
     return act === "redact" && mode && mode.value === "rect";
   }
@@ -2216,11 +2264,11 @@
     if (edPrevCtl) { try { edPrevCtl.abort(); } catch (e) {} edPrevCtl = null; }
     edPrevSeq++;
     if (hideNow) edHidePreview();
-    if (!edPdfFile || !edPdfDoc || edApplyBusy || edPreviewIsOverlay()) { edHidePreview(); return; }
+    if (!edPdfFile || !edPdfDoc || edApplyBusy || edSkipsServerPreview()) { edHidePreview(); return; }
     edPrevTimer = setTimeout(() => { edPrevTimer = null; refreshEdPreview(); }, delay);
   }
   async function refreshEdPreview() {
-    if (!edPdfFile || !edPdfDoc || edApplyBusy || edPreviewIsOverlay()) return;
+    if (!edPdfFile || !edPdfDoc || edApplyBusy || edSkipsServerPreview()) return;
     let fd;
     try {
       fd = buildEdForm();
@@ -2284,6 +2332,7 @@
 
   btnEdApply.addEventListener("click", async () => {
     if (!edPdfFile) return showToast(IC.t("dyn.pick_pdf_first"), "err");
+    const sourceFile = edPdfFile;
     let fd;
     try { fd = buildEdForm(); } catch (e) { return showToast(e.message || String(e), "err"); }
     if (edAppliedSig !== null && edFormSignature(fd) === edAppliedSig) {
@@ -2298,6 +2347,7 @@
     try {
       const r = await fetch("/api/pdf-edit", { method: "POST", body: fd });
       const data = await r.json().catch(() => ({}));
+      if (edPdfFile !== sourceFile) return;
       if (!r.ok) throw new Error((data && data.detail) || IC.t("dyn.generic_error"));
       const res = data.results && data.results[0];
       edDownload.href = res.download;
@@ -2315,7 +2365,9 @@
       }
       try {
         const blob = await (await fetch(res.download)).blob();
+        if (edPdfFile !== sourceFile) return;
         edPdfFile = new File([blob], res.name, { type: "application/pdf" });
+        resetEdCleanupStatus();
         await loadEdPreview(edPdfFile, true);
       } catch (e) {
         // anteprima non aggiornata: restano disponibili download e stato

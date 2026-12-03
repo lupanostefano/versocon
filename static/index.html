@@ -316,6 +316,7 @@
           <option value="form" data-i18n="pdf.edit.form">🧾 Compila modulo</option>
           <option value="protect" data-i18n="pdf.edit.protect">🔒 Proteggi con password</option>
           <option value="unprotect" data-i18n="pdf.edit.unprotect">🔓 Rimuovi password</option>
+          <option value="cleanup" data-i18n="pdf.edit.cleanup">Pulisci dati nascosti</option>
           <option value="searchable" data-i18n="pdf.edit.searchable">🔍 PDF ricercabile (OCR)</option>
         </select>
       </div>
@@ -663,6 +664,16 @@
                  data-i18n-attr="placeholder:pdf.edit.pages_ph" />
         </div>
         <p class="hint" data-i18n="pdf.edit.searchable_hint">Aggiunge il testo invisibile alle scansioni: il PDF diventa selezionabile e ricercabile. Vuoto = solo le pagine senza testo nativo.</p>
+      </div>
+      <div id="edBlock-cleanup" hidden>
+        <button class="btn btn-ghost" type="button" id="edCleanupInspect" data-i18n="pdf.edit.cleanup_inspect">Controlla il PDF</button>
+        <p class="hint" id="edCleanupStatus" role="status" aria-atomic="true" hidden></p>
+        <div class="ctlrow">
+          <label class="chk"><input type="checkbox" id="edCleanupMetadata" checked /><span data-i18n="pdf.edit.cleanup_metadata">Metadati del documento</span></label>
+          <label class="chk"><input type="checkbox" id="edCleanupAttachments" checked /><span data-i18n="pdf.edit.cleanup_attachments">Allegati del documento e delle pagine</span></label>
+          <label class="chk"><input type="checkbox" id="edCleanupAnnotations" /><span data-i18n="pdf.edit.cleanup_annotations">Commenti e annotazioni di revisione</span></label>
+        </div>
+        <p class="hint" data-i18n="pdf.edit.cleanup_hint">Applica crea una copia con le categorie selezionate rimosse. La riscrittura può invalidare firme digitali esistenti.</p>
       </div>
       </div>
 

@@ -478,5 +478,15 @@
   "store.update_current": "Microsoft Store ne propose aucune autre mise à jour pour cette version.",
   "store.update_busy": "Microsoft Store traite déjà une mise à jour.",
   "store.update_cancelled": "Installation annulée.",
-  "preferences.save_failed": "Impossible d’enregistrer les paramètres pour le prochain démarrage."
+  "preferences.save_failed": "Impossible d’enregistrer les paramètres pour le prochain démarrage.",
+  "pdf.edit.cleanup": "Nettoyer les données masquées",
+  "pdf.edit.cleanup_inspect": "Inspecter le PDF",
+  "pdf.edit.cleanup_metadata": "Métadonnées du document",
+  "pdf.edit.cleanup_attachments": "Pièces jointes du document et des pages",
+  "pdf.edit.cleanup_annotations": "Commentaires et annotations de révision",
+  "pdf.edit.cleanup_hint": "Appliquer crée une copie sans les catégories sélectionnées. La réécriture du PDF peut invalider les signatures numériques existantes.",
+  "pdf.edit.cleanup_checking": "Inspection du PDF…",
+  "pdf.edit.cleanup_counts": "Blocs de métadonnées : {metadata} · Pièces jointes : {attachments} · Annotations : {annotations}",
+  "api.pdf_cleanup_no_category": "Sélectionnez au moins une catégorie à supprimer.",
+  "api.pdf_cleanup_unlock": "Déverrouillez le PDF avant d’inspecter ou de supprimer ces données."
 }

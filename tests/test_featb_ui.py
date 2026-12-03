@@ -10,7 +10,7 @@ from pathlib import Path
 STATIC = Path(__file__).resolve().parent.parent / "static"
 I18N = STATIC / "i18n"
 
-SECURE_ACTIONS = ["protect", "unprotect", "searchable"]
+SECURE_ACTIONS = ["protect", "unprotect", "cleanup", "searchable"]
 SECURE_KEYS = [
     "pdf.edit.protect", "pdf.edit.unprotect", "pdf.edit.searchable",
     "pdf.edit.group_secure", "pdf.edit.pw", "pdf.edit.pw_repeat",
@@ -65,7 +65,7 @@ def test_searchable_uses_ocr_lang_and_optional_pages():
 
 def test_secure_group_in_tool_grid():
     js = _js()
-    assert '["pdf.edit.group_secure", ["protect", "unprotect", "searchable"]]' in js
+    assert '["pdf.edit.group_secure", ["protect", "unprotect", "cleanup", "searchable"]]' in js
 
 
 def test_image_ocr_block_and_fetch():

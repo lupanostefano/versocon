@@ -478,5 +478,15 @@
   "store.update_current": "Microsoft Store ではこのバージョンに追加の更新はありません。",
   "store.update_busy": "Microsoft Store で更新を処理しています。",
   "store.update_cancelled": "インストールをキャンセルしました。",
-  "preferences.save_failed": "次回起動時に使う設定を保存できませんでした。"
+  "preferences.save_failed": "次回起動時に使う設定を保存できませんでした。",
+  "pdf.edit.cleanup": "非表示データを削除",
+  "pdf.edit.cleanup_inspect": "PDF を調べる",
+  "pdf.edit.cleanup_metadata": "文書のメタデータ",
+  "pdf.edit.cleanup_attachments": "文書とページの添付ファイル",
+  "pdf.edit.cleanup_annotations": "コメントとレビュー注釈",
+  "pdf.edit.cleanup_hint": "「適用」で選択した種類の情報を削除したコピーを作成します。PDF の再保存により既存の電子署名が無効になる場合があります。",
+  "pdf.edit.cleanup_checking": "PDF を調べています…",
+  "pdf.edit.cleanup_counts": "メタデータ：{metadata} · 添付：{attachments} · 注釈：{annotations}",
+  "api.pdf_cleanup_no_category": "削除する項目を少なくとも 1 つ選択してください。",
+  "api.pdf_cleanup_unlock": "確認や削除を行う前に PDF の保護を解除してください。"
 }

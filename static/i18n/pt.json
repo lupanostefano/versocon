@@ -478,5 +478,15 @@
   "store.update_current": "A Microsoft Store não disponibiliza mais atualizações para esta versão.",
   "store.update_busy": "A Microsoft Store já está a processar uma atualização.",
   "store.update_cancelled": "Instalação cancelada.",
-  "preferences.save_failed": "Não foi possível guardar as definições para o próximo arranque."
+  "preferences.save_failed": "Não foi possível guardar as definições para o próximo arranque.",
+  "pdf.edit.cleanup": "Limpar dados ocultos",
+  "pdf.edit.cleanup_inspect": "Inspecionar PDF",
+  "pdf.edit.cleanup_metadata": "Metadados do documento",
+  "pdf.edit.cleanup_attachments": "Anexos do documento e das páginas",
+  "pdf.edit.cleanup_annotations": "Comentários e anotações de revisão",
+  "pdf.edit.cleanup_hint": "Aplicar cria uma cópia sem as categorias selecionadas. Reescrever o PDF pode invalidar assinaturas digitais existentes.",
+  "pdf.edit.cleanup_checking": "A inspecionar PDF…",
+  "pdf.edit.cleanup_counts": "Blocos de metadados: {metadata} · Anexos: {attachments} · Anotações: {annotations}",
+  "api.pdf_cleanup_no_category": "Selecione pelo menos uma categoria a remover.",
+  "api.pdf_cleanup_unlock": "Desbloqueie o PDF antes de inspecionar ou remover estes dados."
 }

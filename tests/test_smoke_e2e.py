@@ -96,9 +96,10 @@ class SmokePage:
 
     def close_welcome(self) -> None:
         dlg = self.page.locator("#welcomeDlg")
-        if dlg.is_visible():
-            self.page.click("#welcomeOk")
-            dlg.wait_for(state="hidden")
+        # A fresh context opens the dialog after local preferences finish loading.
+        dlg.wait_for(state="visible", timeout=EXPECT_TIMEOUT)
+        self.page.click("#welcomeOk")
+        dlg.wait_for(state="hidden")
 
     def update_calls(self) -> list[str]:
         return [u for u in self.requests if "/api/update" in u]
@@ -545,6 +546,45 @@ def test_ocr_immagini_batch_con_download_reale(smoke, base_url, tmp_path, mode):
         page.click("#btnImgOcr")
         expect(page.locator("#imgOcrTextPreview")).to_contain_text(labels[0], timeout=EXPECT_TIMEOUT)
         expect(page.locator("#imgOcrTextCopy")).to_be_enabled()
+
+
+def test_pulizia_pdf_controlla_e_scarica_copia(smoke, base_url, tmp_path):
+    import pymupdf
+
+    source = tmp_path / "Revisione #3.pdf"
+    with pymupdf.open() as doc:
+        pdf_page = doc.new_page()
+        pdf_page.insert_text((72, 90), "Visible text")
+        pdf_page.insert_text((72, 125), "Searchable OCR", render_mode=3)
+        pdf_page.add_text_annot((100, 145), "PRIVATE_REVIEW_NOTE")
+        doc.embfile_add("private.txt", b"PRIVATE_ATTACHMENT")
+        doc.set_metadata({"author": "PRIVATE_AUTHOR"})
+        doc.save(source)
+
+    page = smoke.page
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    page.evaluate("() => window.IC.setLang('en')")
+    page.click("#tabBtn-pdf")
+    page.click('[data-sub="pdf-edit"]')
+    page.set_input_files("#edPdfIn", str(source))
+    expect(page.locator("#edCanvas")).to_be_visible(timeout=EXPECT_TIMEOUT)
+    page.locator('#edTools [data-tool="cleanup"]').press("Enter")
+    page.locator("#edCleanupInspect").press("Enter")
+    expect(page.locator("#edCleanupStatus")).to_have_text("Metadata blocks: 1 · Attachments: 1 · Annotations: 1")
+    page.check("#edCleanupAnnotations")
+    page.locator("#btnEdApply").press("Enter")
+    expect(page.locator("#edDownload")).to_be_visible(timeout=EXPECT_TIMEOUT)
+    with page.expect_download(timeout=EXPECT_TIMEOUT) as event:
+        page.click("#edDownload")
+    assert event.value.suggested_filename == "Revisione #3_clean.pdf"
+    assert not any(url.endswith("/api/pdf-edit-preview") for url in smoke.requests)
+    with pymupdf.open(event.value.path()) as clean, pymupdf.open(source) as original:
+        assert clean.embfile_count() == 0 and original.embfile_count() == 1
+        assert not clean.metadata["author"] and original.metadata["author"] == "PRIVATE_AUTHOR"
+        assert list(clean[0].annots()) == []
+        assert "Searchable OCR" in clean[0].get_text()
 
 
 def test_editor_pdf_anteprima_e_live(smoke, base_url, tmp_path: Path):

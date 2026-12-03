@@ -63,7 +63,7 @@ def test_azioni_geometriche_restano_overlay_client():
     assert m, "ED_OVERLAY_ACTIONS non trovata"
     listed = re.findall(r'"([a-z]+)"', m.group(1))
     assert listed == OVERLAY_ACTIONS
-    assert "edPreviewIsOverlay()" in js
+    assert "edSkipsServerPreview()" in js and "ED_OVERLAY_ACTIONS.includes(act)" in js
     assert 'mode.value === "rect"' in js
 
 

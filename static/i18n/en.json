@@ -497,5 +497,15 @@
   "store.update_current": "Microsoft Store has no further updates for this version.",
   "store.update_busy": "Microsoft Store is already handling an update.",
   "store.update_cancelled": "Installation cancelled.",
-  "preferences.save_failed": "Could not save settings for the next launch."
+  "preferences.save_failed": "Could not save settings for the next launch.",
+  "pdf.edit.cleanup": "Clean hidden data",
+  "pdf.edit.cleanup_inspect": "Inspect PDF",
+  "pdf.edit.cleanup_metadata": "Document metadata",
+  "pdf.edit.cleanup_attachments": "Document and page attachments",
+  "pdf.edit.cleanup_annotations": "Comments and review annotations",
+  "pdf.edit.cleanup_hint": "Apply creates a copy with the selected categories removed. Rewriting the PDF can invalidate existing digital signatures.",
+  "pdf.edit.cleanup_checking": "Inspecting PDF…",
+  "pdf.edit.cleanup_counts": "Metadata blocks: {metadata} · Attachments: {attachments} · Annotations: {annotations}",
+  "api.pdf_cleanup_no_category": "Select at least one category to remove.",
+  "api.pdf_cleanup_unlock": "Unlock the PDF before inspecting or removing this data."
 }

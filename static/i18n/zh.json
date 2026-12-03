@@ -478,5 +478,15 @@
   "store.update_current": "Microsoft Store 暂无此版本的其他更新。",
   "store.update_busy": "Microsoft Store 已在处理一个更新。",
   "store.update_cancelled": "安装已取消。",
-  "preferences.save_failed": "无法保存设置以供下次启动时使用。"
+  "preferences.save_failed": "无法保存设置以供下次启动时使用。",
+  "pdf.edit.cleanup": "清理隐藏数据",
+  "pdf.edit.cleanup_inspect": "检查 PDF",
+  "pdf.edit.cleanup_metadata": "文档元数据",
+  "pdf.edit.cleanup_attachments": "文档和页面附件",
+  "pdf.edit.cleanup_annotations": "评论和审阅批注",
+  "pdf.edit.cleanup_hint": "应用后会生成一份移除了所选类别的副本。重写 PDF 可能使现有数字签名失效。",
+  "pdf.edit.cleanup_checking": "正在检查 PDF…",
+  "pdf.edit.cleanup_counts": "元数据块：{metadata} · 附件：{attachments} · 批注：{annotations}",
+  "api.pdf_cleanup_no_category": "请至少选择一个要移除的类别。",
+  "api.pdf_cleanup_unlock": "请先解锁 PDF，再检查或移除这些数据。"
 }

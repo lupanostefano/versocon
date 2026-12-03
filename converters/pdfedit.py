@@ -62,13 +62,92 @@ def _open(data: bytes) -> "pymupdf.Document":
     except Exception as e:  # noqa: BLE001
         raise ValueError(f"PDF non valido: {e}")
     if doc.page_count > MAX_PAGES:
-        raise ValueError(f"PDF con {doc.page_count} pagine (max {MAX_PAGES} supportate)")
+        n = doc.page_count
+        doc.close()
+        raise ValueError(f"PDF con {n} pagine (max {MAX_PAGES} supportate)")
     return doc
 
 
 def _save(doc: "pymupdf.Document") -> bytes:
     doc.save(buf := io.BytesIO(), garbage=3, deflate=True)
     return buf.getvalue()
+
+
+_REVIEW_ANNOTATIONS = {"Text", "FreeText", "Line", "Square", "Circle", "Polygon",
+                       "PolyLine", "Highlight", "Underline", "Squiggly", "StrikeOut",
+                       "Stamp", "Caret", "Ink", "Popup"}
+
+
+class CleanupEncryptedError(ValueError):
+    """The cleanup workflow requires a previously unlocked PDF."""
+
+
+def _check_cleanup_document(doc: "pymupdf.Document") -> None:
+    # Owner-only encryption may still report needs_pass=False.
+    if doc.needs_pass or doc.xref_get_key(-1, "Encrypt")[0] != "null":
+        raise CleanupEncryptedError()
+    if not doc.is_pdf or not doc.page_count:
+        raise ValueError("PDF non valido")
+
+
+def _annotation_category(annot: "pymupdf.Annot") -> str | None:
+    kind, name = annot.type[:2]
+    if kind == pymupdf.PDF_ANNOT_FILE_ATTACHMENT:
+        return "attachments"
+    if name in _REVIEW_ANNOTATIONS:
+        return "annotations"
+    return None
+
+
+def _cleanup_inventory(doc: "pymupdf.Document") -> dict[str, int]:
+    info = doc.xref_get_key(-1, "Info")[0] != "null"
+    counts = {
+        "metadata": int(info) + int(bool(doc.xref_xml_metadata())),
+        "attachments": doc.embfile_count(),
+        "annotations": 0,
+    }
+    for page in doc:
+        for annot in page.annots():
+            category = _annotation_category(annot)
+            if category:
+                counts[category] += 1
+    return counts
+
+
+def inspect_cleanup(data: bytes) -> dict[str, int]:
+    """Count document Info/XMP, named/page attachments and review annotations."""
+    with _open(data) as doc:
+        _check_cleanup_document(doc)
+        return _cleanup_inventory(doc)
+
+
+def cleanup_hidden_data(data: bytes, *, metadata: bool, attachments: bool, annotations: bool) -> bytes:
+    """Remove the selected categories from a fully rewritten PDF copy."""
+    selected = {"metadata": metadata, "attachments": attachments, "annotations": annotations}
+    if not any(selected.values()):
+        raise ValueError("Seleziona almeno una categoria")
+    with _open(data) as doc:
+        _check_cleanup_document(doc)
+        if metadata:
+            doc.xref_set_key(-1, "Info", "null")
+            doc.del_xml_metadata()
+        if attachments:
+            for index in reversed(range(doc.embfile_count())):
+                doc.embfile_del(index)
+        if attachments or annotations:
+            for page in doc:
+                annot = page.first_annot
+                while annot:
+                    if selected.get(_annotation_category(annot), False):
+                        annot = page.delete_annot(annot)
+                    else:
+                        annot = annot.next
+        # A full save with garbage collection drops the detached PDF objects.
+        out = _save(doc)
+    counts = inspect_cleanup(out)
+    if any(selected[category] and count for category, count in counts.items()):
+        raise RuntimeError("Selected PDF data remains after cleanup")
+    return out
 
 
 def page_count(data: bytes) -> int:
@@ -1008,8 +1087,7 @@ def protect(
 
 
 def unprotect(data: bytes, password: str = "") -> bytes:
-    """Rimuove la password di apertura. Se il PDF non è protetto ritorna
-    l'input invariato; password errata → PasswordError."""
+    """Rimuove la cifratura dopo aver verificato la password richiesta."""
     if not data:
         raise ValueError("PDF vuoto")
     try:
@@ -1017,9 +1095,11 @@ def unprotect(data: bytes, password: str = "") -> bytes:
     except Exception as e:  # noqa: BLE001
         raise ValueError(f"PDF non valido: {e}")
     try:
-        if not doc.needs_pass:
+        if doc.xref_get_key(-1, "Encrypt")[0] == "null":
             return bytes(data)
-        if not doc.authenticate(password or ""):
+        owner_only = not doc.needs_pass
+        authenticated = doc.authenticate(password or "")
+        if not authenticated or (owner_only and authenticated not in (4, 6)):
             raise PasswordError("password errata")
         if doc.page_count > MAX_PAGES:
             raise ValueError(f"PDF con {doc.page_count} pagine (max {MAX_PAGES} supportate)")

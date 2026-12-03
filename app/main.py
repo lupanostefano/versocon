@@ -811,7 +811,7 @@ def rename_batch(
 # ──────────────────────────────────────────────────────────────────────────────
 # Compressione: immagine + PDF
 # ──────────────────────────────────────────────────────────────────────────────
-def _save_image_output(name: str, suffix: str, ext: str, data: bytes) -> dict:
+def _save_named_output(name: str, suffix: str, ext: str, data: bytes) -> dict:
     """Save a portable output name without overwriting an earlier result."""
     stem = Path(name.replace("\\", "/")).stem
     stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", stem)
@@ -876,7 +876,7 @@ def compress_image(
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.compress_failed", detail=str(e)))
     ext = imgconv.output_ext(meta["format"])
-    entry = _save_image_output(name, "_c", ext, out)
+    entry = _save_named_output(name, "_c", ext, out)
     src_size = len(data)
     saved_pct = round(100 - (len(out) / src_size * 100)) if src_size else 0
     return {
@@ -1046,9 +1046,9 @@ def image_ocr(
         raise HTTPException(500, T(request, "api.extract_text_failed", detail=str(e)))
 
     if m == "text":
-        entry = _save_image_output(name, "", "txt", text.encode("utf-8"))
+        entry = _save_named_output(name, "", "txt", text.encode("utf-8"))
     else:
-        entry = _save_image_output(name, "_ocr", "pdf", out)
+        entry = _save_named_output(name, "_ocr", "pdf", out)
     payload = {
         "ocr_available": True,
         "results": [entry],
@@ -1424,20 +1424,7 @@ def _json_or_none(raw: str, field: str):
 
 def _save_pdf_output(out: bytes, name: str, suffix: str) -> dict:
     """Salva il PDF modificato in OUT_DIR con nome univoco e payload standard."""
-    stem = Path(name).stem or "pdf"
-    dst_name, n = f"{stem}_{suffix}.pdf", 1
-    while (OUT_DIR / dst_name).exists():
-        n += 1
-        dst_name = f"{stem}_{suffix}-{n}.pdf"
-    dst = OUT_DIR / dst_name
-    dst.write_bytes(out)
-    return {
-        "results": [{
-            "name": dst_name, "src": name,
-            "size": len(out), "path": str(dst),
-            "download": f"/api/file/{dst_name}",
-        }],
-    }
+    return {"results": [_save_named_output(name, f"_{suffix}", "pdf", out)]}
 
 
 class PdfEditForm(BaseModel):
@@ -1513,12 +1500,15 @@ class PdfEditForm(BaseModel):
     allow_modify: bool = False
     ocr_lang: str = "it"
     ocr_dpi: int = 200
+    cleanup_metadata: bool = True
+    cleanup_attachments: bool = True
+    cleanup_annotations: bool = False
 
 
 _EDIT_ACTIONS = ("reorder", "delete", "rotate", "watermark", "signature",
                  "annotate", "note", "ink", "stamp", "text", "redact",
                  "replace", "number", "headerfooter", "insertpage",
-                 "extract", "form", "protect", "unprotect", "searchable")
+                 "extract", "form", "protect", "unprotect", "searchable", "cleanup")
 
 
 def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes) -> tuple[str, bytes]:
@@ -1635,6 +1625,13 @@ def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes) -> tuple[str,
                 out = pdfeditconv.unprotect(data, f.pdf_pw)
             except pdfeditconv.PasswordError as e:
                 raise HTTPException(400, T(request, "api.password_wrong")) from e
+        elif act == "cleanup":
+            if not (f.cleanup_metadata or f.cleanup_attachments or f.cleanup_annotations):
+                raise HTTPException(400, T(request, "api.pdf_cleanup_no_category"))
+            out = pdfeditconv.cleanup_hidden_data(
+                data, metadata=f.cleanup_metadata, attachments=f.cleanup_attachments,
+                annotations=f.cleanup_annotations,
+            )
         elif act == "searchable":
             try:
                 pg = _expand_pages(data, f.pages) if (f.pages or "").strip() else None
@@ -1652,6 +1649,8 @@ def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes) -> tuple[str,
             if not isinstance(values, dict):
                 raise ValueError("form_values: atteso oggetto JSON {campo: valore}")
             out = pdfeditconv.fill_form(data, values)
+    except pdfeditconv.CleanupEncryptedError as e:
+        raise HTTPException(400, T(request, "api.pdf_cleanup_unlock")) from e
     except ValueError as e:
         raise HTTPException(400, str(e))
     except HTTPException:
@@ -1661,17 +1660,23 @@ def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes) -> tuple[str,
     return act, out
 
 
-@app.post("/api/pdf-edit")
-def api_pdf_edit(request: Request, form: Annotated[PdfEditForm, Form()]):
-    """Editor PDF. `action` ∈ {reorder,delete,rotate,watermark,signature,
-    annotate,note,ink,stamp,text,redact,replace,number,headerfooter,
-    insertpage,extract,form,protect,unprotect,searchable}."""
+def _read_editor_pdf(request: Request, form: PdfEditForm) -> bytes:
+    if form.action.strip().lower() == "cleanup":
+        return _read_pdf_upload(request, form.file)
     name = Path(form.file.filename or "").name
     if Path(name).suffix.lower() != ".pdf":
         raise HTTPException(400, T(request, "api.file_not_pdf", name=name))
     data = form.file.file.read()
     if not data:
         raise HTTPException(400, T(request, "api.file_empty_named", name=name))
+    return data
+
+
+@app.post("/api/pdf-edit")
+def api_pdf_edit(request: Request, form: Annotated[PdfEditForm, Form()]):
+    """Exécute l'un des outils de l'éditeur et enregistre le PDF résultat."""
+    name = Path(form.file.filename or "").name
+    data = _read_editor_pdf(request, form)
     act, out = _apply_pdf_edit(request, form, data)
 
     suffix = {"reorder": "re", "delete": "del", "rotate": "rot",
@@ -1681,7 +1686,7 @@ def api_pdf_edit(request: Request, form: Annotated[PdfEditForm, Form()]):
               "headerfooter": "hf", "insertpage": "blank",
               "extract": "extract", "form": "form",
               "protect": "prot", "unprotect": "unlock",
-              "searchable": "ocr"}[act]
+              "searchable": "ocr", "cleanup": "clean"}[act]
     payload = _save_pdf_output(out, name, suffix)
     payload["action"] = act
     return payload
@@ -1703,12 +1708,7 @@ def api_pdf_edit_preview(request: Request, form: Annotated[PdfEditPreviewForm, F
     `X-Page`/`X-Pages`. Se l'azione riduce le pagine, la pagina richiesta viene
     limitata all'ultima disponibile. Stessi campi Form di `/api/pdf-edit` più
     `page` e `dpi` (30..300)."""
-    name = Path(form.file.filename or "").name
-    if Path(name).suffix.lower() != ".pdf":
-        raise HTTPException(400, T(request, "api.file_not_pdf", name=name))
-    data = form.file.file.read()
-    if not data:
-        raise HTTPException(400, T(request, "api.file_empty_named", name=name))
+    data = _read_editor_pdf(request, form)
     act, out = _apply_pdf_edit(request, form, data)
     try:
         png, used, total = pdfeditconv.render_page_png(
@@ -1721,6 +1721,18 @@ def api_pdf_edit_preview(request: Request, form: Annotated[PdfEditPreviewForm, F
         "X-Page": str(used), "X-Pages": str(total), "X-Action": act,
         "Cache-Control": "no-store",
     })
+
+
+@app.post("/api/pdf-cleanup-info")
+def api_pdf_cleanup_info(request: Request, file: UploadFile = File(...)):
+    """Inspect document information without returning any sensitive values."""
+    data = _read_pdf_upload(request, file)
+    try:
+        return pdfeditconv.inspect_cleanup(data)
+    except pdfeditconv.CleanupEncryptedError as e:
+        raise HTTPException(400, T(request, "api.pdf_cleanup_unlock")) from e
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
 
 
 @app.post("/api/pdf-form-fields")

@@ -14,7 +14,7 @@ NEW_ACTIONS = [
     "annotate", "note", "ink", "stamp", "text", "redact", "replace",
     "number", "headerfooter", "insertpage", "extract", "form",
 ]
-SECURE_ACTIONS = ["protect", "unprotect", "searchable"]
+SECURE_ACTIONS = ["protect", "unprotect", "cleanup", "searchable"]
 ALL_ACTIONS = ["rotate", "delete", "reorder", "watermark", "signature"] + NEW_ACTIONS + SECURE_ACTIONS
 
 

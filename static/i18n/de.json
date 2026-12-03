@@ -478,5 +478,15 @@
   "store.update_current": "Microsoft Store bietet keine weiteren Updates für diese Version an.",
   "store.update_busy": "Microsoft Store verarbeitet bereits ein Update.",
   "store.update_cancelled": "Installation abgebrochen.",
-  "preferences.save_failed": "Die Einstellungen konnten für den nächsten Start nicht gespeichert werden."
+  "preferences.save_failed": "Die Einstellungen konnten für den nächsten Start nicht gespeichert werden.",
+  "pdf.edit.cleanup": "Verborgene Daten bereinigen",
+  "pdf.edit.cleanup_inspect": "PDF prüfen",
+  "pdf.edit.cleanup_metadata": "Dokumentmetadaten",
+  "pdf.edit.cleanup_attachments": "Anhänge des Dokuments und der Seiten",
+  "pdf.edit.cleanup_annotations": "Kommentare und Prüfvermerke",
+  "pdf.edit.cleanup_hint": "Anwenden erstellt eine Kopie ohne die ausgewählten Kategorien. Das Neuschreiben der PDF kann vorhandene digitale Signaturen ungültig machen.",
+  "pdf.edit.cleanup_checking": "PDF wird geprüft…",
+  "pdf.edit.cleanup_counts": "Metadatenblöcke: {metadata} · Anhänge: {attachments} · Anmerkungen: {annotations}",
+  "api.pdf_cleanup_no_category": "Wähle mindestens eine Kategorie zum Entfernen aus.",
+  "api.pdf_cleanup_unlock": "Entsperre die PDF, bevor du diese Daten prüfst oder entfernst."
 }
