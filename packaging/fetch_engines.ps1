@@ -32,7 +32,7 @@ Set-StrictMode -Version Latest
 $TessVersion = "5.5.3.20260724"
 $ItaUrl      = "https://raw.githubusercontent.com/tesseract-ocr/tessdata/ced78752cc61322fb554c280d13360b35b8684e4/ita.traineddata"
 $ItaSha256   = "4F7476C611312BEB8F8E182888DA08EA642D9824AE4402CC6235F61AB1406406"
-$FfmpegUrl   = "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-8.1.2-essentials_build.zip"
+$FfmpegUrl   = "https://github.com/GyanD/codexffmpeg/releases/download/8.1.2/ffmpeg-8.1.2-essentials_build.zip"
 $FfmpegSha256 = "DB580001CAA24AC104C8CB856CD113A87B0A443F7BDF47D8C12B1D740584A2EC"
 $FfmpegFolder = "ffmpeg-8.1.2-essentials_build"
 
