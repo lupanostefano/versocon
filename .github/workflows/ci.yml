@@ -172,9 +172,14 @@ jobs:
             $hash = (Get-FileHash -LiteralPath "candidate/$_" -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
             "$hash  $_"
           } | Set-Content -LiteralPath candidate/SHA256SUMS.txt -Encoding ascii
+          Get-Content -LiteralPath candidate/SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4
         with:
           name: windows-candidates-${{ github.sha }}
-          path: candidate/
+          path: |
+            candidate/*.exe
+            candidate/*.msix
+            candidate/SHA256SUMS.txt
+          compression-level: 0
           if-no-files-found: error
