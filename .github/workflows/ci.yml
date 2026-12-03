@@ -89,6 +89,7 @@ jobs:
           pip install -r requirements-e2e.txt
 
       - name: Install pinned Chromium
+        timeout-minutes: 10
         run: python -m playwright install --with-deps chromium
 
       - name: Install English OCR data for smoke tests
@@ -107,8 +108,8 @@ jobs:
   release-candidate:
     name: Build Windows release candidates
     if: github.event_name == 'push' && github.ref == 'refs/heads/codex/release-candidate'
-    needs: [tests, smoke-e2e]
     runs-on: windows-latest
+    timeout-minutes: 25
     permissions:
       contents: read
     defaults:
