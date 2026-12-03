@@ -679,6 +679,19 @@ def _read_pdf_upload(request: Request, uf: UploadFile) -> bytes:
     return data
 
 
+@app.post("/api/pdf-compare")
+def compare_pdf_text(request: Request, original: UploadFile = File(...), revised: UploadFile = File(...)):
+    """Compare searchable page text in two local PDFs."""
+    old = _read_pdf_upload(request, original)
+    new = _read_pdf_upload(request, revised)
+    try:
+        return pdfeditconv.compare_text(old, new)
+    except pdfeditconv.PasswordError as e:
+        raise HTTPException(400, T(request, "pdf.compare.unlock")) from e
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+
+
 @app.post("/api/merge-pdfs")
 def merge_pdfs(request: Request, files: list[UploadFile] = File(...)):
     """Unisce più PDF in un unico documento (ordine di upload)."""

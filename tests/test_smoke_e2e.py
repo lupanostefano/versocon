@@ -549,6 +549,36 @@ def test_ocr_immagini_batch_con_download_reale(smoke, base_url, tmp_path, mode):
         expect(page.locator("#imgOcrTextCopy")).to_be_enabled()
 
 
+def test_confronto_pdf_reale_con_pagina_aggiunta_e_testo_modificato(smoke, base_url, tmp_path):
+    import pymupdf
+
+    paths = []
+    for name, texts in [("Originale.pdf", ("Cover", "Old amount", "Ending")),
+                        ("Revisione.pdf", ("Cover", "Added page", "New amount", "Ending"))]:
+        path = tmp_path / name
+        with pymupdf.open() as doc:
+            for value in texts:
+                doc.new_page().insert_text((50, 80), value)
+            doc.save(path)
+        paths.append(path)
+    page = smoke.page
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    page.evaluate("() => window.IC.setLang('en')")
+    page.click("#tabBtn-pdf")
+    page.click('[data-sub="pdf-compare"]')
+    page.set_input_files("#compareOld", paths[0])
+    page.set_input_files("#compareNew", paths[1])
+    page.locator("#compareRun").press("Enter")
+    playwright_sync.expect(page.locator("#compareStatus")).to_contain_text("3 → 4")
+    page.select_option("#comparePage", "0")
+    playwright_sync.expect(page.locator("#compareBefore")).to_have_text("—")
+    playwright_sync.expect(page.locator("#compareAfter")).to_have_text("Added page")
+    page.select_option("#comparePage", "1")
+    playwright_sync.expect(page.locator("#compareBefore")).to_have_text("Old amount")
+    playwright_sync.expect(page.locator("#compareAfter")).to_have_text("New amount")
+
+
 def test_pulizia_pdf_controlla_e_scarica_copia(smoke, base_url, tmp_path):
     import pymupdf
 

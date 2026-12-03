@@ -426,6 +426,10 @@ input[type="color"] { padding: 2px 4px; }
 
 /* ---- File lists ---- */
 .filelist { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+#subpdf-compare .outrow span { overflow-wrap: anywhere; min-width: 0; }
+#compareResult select { max-width: 100%; width: auto; }
+.compare-excerpts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 12px; }
+.compare-excerpts pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .file {
   display: flex; align-items: center; gap: 12px;
   background: var(--paper-2);

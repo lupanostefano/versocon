@@ -488,5 +488,18 @@
   "pdf.edit.cleanup_checking": "A inspecionar PDF…",
   "pdf.edit.cleanup_counts": "Blocos de metadados: {metadata} · Anexos: {attachments} · Anotações: {annotations}",
   "api.pdf_cleanup_no_category": "Selecione pelo menos uma categoria a remover.",
-  "api.pdf_cleanup_unlock": "Desbloqueie o PDF antes de inspecionar ou remover estes dados."
+  "api.pdf_cleanup_unlock": "Desbloqueie o PDF antes de inspecionar ou remover estes dados.",
+  "pdf.compare.title": "Comparar PDFs",
+  "pdf.compare.hint": "Compara texto pesquisável. Aplica primeiro OCR às digitalizações. Pré-visualização até 4.000 caracteres por página.",
+  "pdf.compare.original": "PDF original",
+  "pdf.compare.revised": "PDF revisto",
+  "pdf.compare.run": "Comparar",
+  "pdf.compare.changes": "Diferenças por página",
+  "pdf.compare.summary": "Páginas: {old} → {revised}. Itens a rever: {total}.",
+  "pdf.compare.working": "A comparar…",
+  "pdf.compare.added": "Adicionada",
+  "pdf.compare.removed": "Removida",
+  "pdf.compare.changed": "Texto alterado",
+  "pdf.compare.unassessed": "Comparação indisponível",
+  "pdf.compare.unlock": "Desbloqueia ambos os PDFs antes de os comparar."
 }

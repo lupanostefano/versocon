@@ -39,6 +39,8 @@ su input non validi (PDF vuoto/invalido, pagina fuori range, angolo non valido).
 from __future__ import annotations
 
 import io
+import hashlib
+from difflib import SequenceMatcher
 import math
 import secrets
 from pathlib import Path
@@ -119,6 +121,65 @@ def inspect_cleanup(data: bytes) -> dict[str, int]:
     with _open(data) as doc:
         _check_cleanup_document(doc)
         return _cleanup_inventory(doc)
+
+
+def _comparison_pages(data: bytes, side: str) -> list[tuple[str, str]]:
+    with _open(data) as doc:
+        if doc.needs_pass or doc.xref_get_key(-1, "Encrypt")[0] != "null":
+            raise PasswordError()
+        if not doc.page_count:
+            raise ValueError("PDF non valido")
+        pages = []
+        for i, page in enumerate(doc):
+            text = page.get_text(sort=True).strip()
+            normalized = " ".join(text.split())
+            # Pages without searchable text cannot be matched reliably.
+            key = hashlib.sha256(normalized.encode()).hexdigest() if normalized else f"{side}:{i}"
+            pages.append((key, text[:4000]))
+        return pages
+
+
+def _align_changed_pages(short, long, short_start, short_end, long_start, long_end):
+    words = [set(page[1].casefold().split()) for page in long[long_start:long_end]]
+    cursor = long_start
+    for i in range(short_start, short_end):
+        source = set(short[i][1].casefold().split())
+        last = long_end - (short_end - i)
+        best = max(range(cursor, last + 1), key=lambda j: len(source & words[j - long_start]))
+        for j in range(cursor, best):
+            yield None, j
+        yield i, best
+        cursor = best + 1
+    for j in range(cursor, long_end):
+        yield None, j
+
+
+def compare_text(original: bytes, revised: bytes) -> dict:
+    """Align identical text pages and pair remaining pages in document order."""
+    old = _comparison_pages(original, "old")
+    new = _comparison_pages(revised, "new")
+    rows = []
+    matcher = SequenceMatcher(None, [p[0] for p in old], [p[0] for p in new], autojunk=False)
+    for kind, a, b, c, d in matcher.get_opcodes():
+        if kind == "equal":
+            continue
+        if b - a <= d - c:
+            pairs = _align_changed_pages(old, new, a, b, c, d)
+        else:
+            pairs = ((left, right) for right, left in _align_changed_pages(new, old, c, d, a, b))
+        for left, right in pairs:
+            before = old[left][1] if left is not None else ""
+            after = new[right][1] if right is not None else ""
+            if left is None:
+                status = "added"
+            elif right is None:
+                status = "removed"
+            else:
+                status = "changed" if before and after else "unassessed"
+            rows.append({"status": status, "old_page": None if left is None else left + 1,
+                         "new_page": None if right is None else right + 1,
+                         "before": before, "after": after})
+    return {"old_pages": len(old), "new_pages": len(new), "changes": rows}
 
 
 def cleanup_hidden_data(data: bytes, *, metadata: bool, attachments: bool, annotations: bool) -> bytes:

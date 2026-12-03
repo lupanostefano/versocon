@@ -488,5 +488,18 @@
   "pdf.edit.cleanup_checking": "PDF を調べています…",
   "pdf.edit.cleanup_counts": "メタデータ：{metadata} · 添付：{attachments} · 注釈：{annotations}",
   "api.pdf_cleanup_no_category": "削除する項目を少なくとも 1 つ選択してください。",
-  "api.pdf_cleanup_unlock": "確認や削除を行う前に PDF の保護を解除してください。"
+  "api.pdf_cleanup_unlock": "確認や削除を行う前に PDF の保護を解除してください。",
+  "pdf.compare.title": "PDF を比較",
+  "pdf.compare.hint": "検索可能なテキストを比較します。スキャン文書は先に OCR を実行してください。各ページ最大 4,000 文字を表示します。",
+  "pdf.compare.original": "元の PDF",
+  "pdf.compare.revised": "改訂版 PDF",
+  "pdf.compare.run": "比較",
+  "pdf.compare.changes": "ページごとの差分",
+  "pdf.compare.summary": "ページ数：{old} → {revised}。確認項目：{total} 件。",
+  "pdf.compare.working": "比較中…",
+  "pdf.compare.added": "追加",
+  "pdf.compare.removed": "削除",
+  "pdf.compare.changed": "テキスト変更",
+  "pdf.compare.unassessed": "比較できません",
+  "pdf.compare.unlock": "比較する前に両方の PDF の保護を解除してください。"
 }

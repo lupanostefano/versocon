@@ -151,6 +151,7 @@
       <button class="subtab" data-sub="images-pdf" data-i18n="pdf.sub.impdf" aria-pressed="false">Immagini → PDF</button>
       <button class="subtab" data-sub="pdf-text" data-i18n="pdf.sub.text" aria-pressed="false">PDF → testo</button>
       <button class="subtab" data-sub="pdf-merge" data-i18n="pdf.sub.merge" aria-pressed="false">Unisci PDF</button>
+      <button class="subtab" data-sub="pdf-compare" data-i18n="pdf.compare.title" aria-pressed="false">Confronta PDF</button>
       <button class="subtab" data-sub="pdf-split" data-i18n="pdf.sub.split" aria-pressed="false">Estrai pagine</button>
       <button class="subtab" data-sub="pdf-edit" data-i18n="pdf.sub.edit" aria-pressed="false">Editor PDF</button>
       <button class="subtab" data-sub="scan" data-i18n="pdf.sub.scan" aria-pressed="false">Pulizia scansioni</button>
@@ -257,6 +258,30 @@
         <div id="imgOcrTextResult" class="txtbox" hidden>
           <pre id="imgOcrTextPreview"></pre>
           <button class="btn btn-ghost" id="imgOcrTextCopy" type="button" data-i18n="btn.copy">Copia testo</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="subpane" id="subpdf-compare" hidden>
+      <p class="hint" data-i18n="pdf.compare.hint">Confronta il testo ricercabile. Per le scansioni esegui prima l’OCR. Le anteprime mostrano fino a 4.000 caratteri per pagina.</p>
+      <div class="outrow">
+        <button class="btn btn-ghost" type="button" data-file-picker="compareOld" data-i18n="pdf.compare.original">PDF originale</button>
+        <input type="file" id="compareOld" accept="application/pdf,.pdf" hidden />
+        <span id="compareOldName"></span>
+      </div>
+      <div class="outrow">
+        <button class="btn btn-ghost" type="button" data-file-picker="compareNew" data-i18n="pdf.compare.revised">PDF revisionato</button>
+        <input type="file" id="compareNew" accept="application/pdf,.pdf" hidden />
+        <span id="compareNewName"></span>
+      </div>
+      <div class="outrow"><button class="btn btn-primary" type="button" id="compareRun" data-i18n="pdf.compare.run" disabled>Confronta</button></div>
+      <p id="compareStatus" class="hint" role="status" aria-atomic="true"></p>
+      <div id="compareResult" hidden>
+        <label for="comparePage" data-i18n="pdf.compare.changes">Differenze per pagina</label>
+        <select id="comparePage" class="numin"></select>
+        <div class="compare-excerpts">
+          <div class="txtbox"><strong data-i18n="pdf.compare.original">PDF originale</strong><pre id="compareBefore"></pre></div>
+          <div class="txtbox"><strong data-i18n="pdf.compare.revised">PDF revisionato</strong><pre id="compareAfter"></pre></div>
         </div>
       </div>
     </div>

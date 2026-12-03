@@ -579,6 +579,74 @@
     });
   });
 
+  /* ---------- Confronto testuale PDF ---------- */
+  const compareOld = $("#compareOld");
+  const compareNew = $("#compareNew");
+  const compareRun = $("#compareRun");
+  const compareStatus = $("#compareStatus");
+  const compareResult = $("#compareResult");
+  const comparePage = $("#comparePage");
+  let comparison = null;
+  let comparing = false;
+
+  function showComparisonPage() {
+    const change = comparison?.changes[Number(comparePage.value)];
+    $("#compareBefore").textContent = change?.before || "—";
+    $("#compareAfter").textContent = change?.after || "—";
+  }
+  function renderComparison() {
+    const selected = comparePage.value;
+    compareResult.hidden = !comparison?.changes.length;
+    comparePage.replaceChildren();
+    if (!comparison) return;
+    compareStatus.textContent = IC.t("pdf.compare.summary", {
+      old: comparison.old_pages, revised: comparison.new_pages, total: comparison.changes.length,
+    });
+    comparison.changes.forEach((change, i) => {
+      const state = IC.t("pdf.compare." + change.status);
+      comparePage.add(new Option(`${change.old_page ?? "—"} → ${change.new_page ?? "—"} · ${state}`, i));
+    });
+    if (selected) comparePage.value = selected;
+    showComparisonPage();
+  }
+  for (const input of [compareOld, compareNew]) {
+    input.addEventListener("change", () => {
+      $("#" + input.id + "Name").textContent = input.files[0]?.name || "";
+      comparison = null;
+      compareStatus.textContent = "";
+      renderComparison();
+      compareRun.disabled = comparing || !compareOld.files.length || !compareNew.files.length;
+    });
+  }
+  comparePage.addEventListener("change", showComparisonPage);
+  document.addEventListener("vscon:lang", renderComparison);
+  compareRun.addEventListener("click", async () => {
+    if (comparing || !compareOld.files.length || !compareNew.files.length) return;
+    const original = compareOld.files[0];
+    const revised = compareNew.files[0];
+    const form = new FormData();
+    form.append("original", original);
+    form.append("revised", revised);
+    comparing = compareRun.disabled = true;
+    comparison = null;
+    renderComparison();
+    compareStatus.textContent = IC.t("pdf.compare.working");
+    const current = () => original === compareOld.files[0] && revised === compareNew.files[0];
+    try {
+      const response = await fetch("/api/pdf-compare", { method: "POST", body: form });
+      const data = await response.json();
+      if (!current()) return;
+      if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : IC.t("dyn.generic_error"));
+      comparison = data;
+      renderComparison();
+    } catch (error) {
+      if (current()) compareStatus.textContent = error.message || IC.t("dyn.generic_error");
+    } finally {
+      comparing = false;
+      compareRun.disabled = !compareOld.files.length || !compareNew.files.length;
+    }
+  });
+
   /* ---------- Compress: sub-tabs (Immagine / PDF / Rinomina) ---------- */
   const cPanes = {
     image: $("#cimg"),

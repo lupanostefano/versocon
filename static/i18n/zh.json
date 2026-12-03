@@ -488,5 +488,18 @@
   "pdf.edit.cleanup_checking": "正在检查 PDF…",
   "pdf.edit.cleanup_counts": "元数据块：{metadata} · 附件：{attachments} · 批注：{annotations}",
   "api.pdf_cleanup_no_category": "请至少选择一个要移除的类别。",
-  "api.pdf_cleanup_unlock": "请先解锁 PDF，再检查或移除这些数据。"
+  "api.pdf_cleanup_unlock": "请先解锁 PDF，再检查或移除这些数据。",
+  "pdf.compare.title": "比较 PDF",
+  "pdf.compare.hint": "比较可搜索文本。扫描件请先进行 OCR。预览每页最多显示 4,000 个字符。",
+  "pdf.compare.original": "原始 PDF",
+  "pdf.compare.revised": "修订版 PDF",
+  "pdf.compare.run": "比较",
+  "pdf.compare.changes": "页面差异",
+  "pdf.compare.summary": "页数：{old} → {revised}。待检查：{total} 项。",
+  "pdf.compare.working": "正在比较…",
+  "pdf.compare.added": "新增",
+  "pdf.compare.removed": "删除",
+  "pdf.compare.changed": "文本变更",
+  "pdf.compare.unassessed": "无法比较",
+  "pdf.compare.unlock": "比较前请解锁两个 PDF。"
 }

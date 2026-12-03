@@ -488,5 +488,18 @@
   "pdf.edit.cleanup_checking": "PDF wird geprüft…",
   "pdf.edit.cleanup_counts": "Metadatenblöcke: {metadata} · Anhänge: {attachments} · Anmerkungen: {annotations}",
   "api.pdf_cleanup_no_category": "Wähle mindestens eine Kategorie zum Entfernen aus.",
-  "api.pdf_cleanup_unlock": "Entsperre die PDF, bevor du diese Daten prüfst oder entfernst."
+  "api.pdf_cleanup_unlock": "Entsperre die PDF, bevor du diese Daten prüfst oder entfernst.",
+  "pdf.compare.title": "PDFs vergleichen",
+  "pdf.compare.hint": "Durchsuchbaren Text vergleichen. Scans zuerst mit OCR bearbeiten. Vorschau mit bis zu 4.000 Zeichen pro Seite.",
+  "pdf.compare.original": "Original-PDF",
+  "pdf.compare.revised": "Überarbeitete PDF",
+  "pdf.compare.run": "Vergleichen",
+  "pdf.compare.changes": "Unterschiede je Seite",
+  "pdf.compare.summary": "Seiten: {old} → {revised}. Zu prüfen: {total}.",
+  "pdf.compare.working": "Vergleich läuft…",
+  "pdf.compare.added": "Hinzugefügt",
+  "pdf.compare.removed": "Entfernt",
+  "pdf.compare.changed": "Text geändert",
+  "pdf.compare.unassessed": "Vergleich nicht möglich",
+  "pdf.compare.unlock": "Entsperre beide PDFs vor dem Vergleich."
 }
