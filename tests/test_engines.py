@@ -114,7 +114,7 @@ def test_extract_prefers_bundled_tesseract(monkeypatch):
 
 
 def test_tessdata_prefix_accanto_al_binario(monkeypatch):
-    """TESSDATA_PREFIX = cartella `tessdata` accanto al binario risolto (Tesseract 5)."""
+    """Il processo figlio risolve tessdata in modo relativo alla sua directory."""
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         bundled = _touch(_set_bundle(monkeypatch, root) / "tesseract" / "tesseract.exe")
@@ -126,7 +126,12 @@ def test_tessdata_prefix_accanto_al_binario(monkeypatch):
         monkeypatch.setattr(ex, "_TESS_RESOLVED", False)
         monkeypatch.setattr(ex, "_TESS_CACHE", None)
         assert ex._get_tesseract_cmd() == str(bundled)
-        assert os.environ["TESSDATA_PREFIX"] == str(tessdata)
+        calls = []
+        monkeypatch.setattr(ex.subprocess, "run", lambda *args, **kwargs: calls.append(kwargs))
+        ex._run_tesseract(str(bundled), "--list-langs")
+        assert calls[0]["cwd"] == bundled.parent
+        assert calls[0]["env"]["TESSDATA_PREFIX"] == "tessdata"
+        assert "TESSDATA_PREFIX" not in os.environ
 
 
 def test_tessdata_prefix_assente_senza_cartella(monkeypatch):
@@ -143,14 +148,8 @@ def test_tessdata_prefix_assente_senza_cartella(monkeypatch):
         assert "TESSDATA_PREFIX" not in os.environ
 
 
-def test_reset_ocr_cache_ripristina_ambiente(monkeypatch, tmp_path):
-    """Regressione CI 2026-09-17: `reset_ocr_cache` non deve lasciare TESSDATA_PREFIX.
-
-    Un bundle finto risolto durante i test scrive TESSDATA_PREFIX nel processo;
-    `monkeypatch.delenv(..., raising=False)` su variabile assente non registra
-    l'undo, quindi il valore stantio sopravviveva ai test successivi e l'OCR
-    reale falliva su Linux (niente `tessdata` accanto al binario di sistema).
-    """
+def test_reset_ocr_cache_rilegge_configurazione(monkeypatch, tmp_path):
+    """Ricontrolla rilegge l'override del binario senza riscrivere l'ambiente."""
     bundled = tmp_path / "bundle" / "tesseract"
     exe = bundled / "tesseract.exe"
     exe.parent.mkdir(parents=True)
@@ -163,9 +162,12 @@ def test_reset_ocr_cache_ripristina_ambiente(monkeypatch, tmp_path):
     ex.reset_ocr_cache()
 
     assert ex._get_tesseract_cmd() == str(exe)
-    assert os.environ["TESSDATA_PREFIX"] == str(bundled / "tessdata")
+    override = _touch(tmp_path / "override" / "tesseract.exe")
+    monkeypatch.setenv("TESSERACT_CMD", str(override))
+    assert ex._get_tesseract_cmd() == str(exe)
 
     ex.reset_ocr_cache()
+    assert ex._get_tesseract_cmd() == str(override)
     assert "TESSDATA_PREFIX" not in os.environ
 
 

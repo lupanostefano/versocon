@@ -46,11 +46,6 @@ if (Find-Tesseract) {
     }
 }
 
-# 4) pytesseract — SI installa SEMPRE (pacchetto Python puro, piccolo):
-#    così anche Tesseract installato dopo (o fuori PATH, es. C:\Program Files
-#    \Tesseract-OCR) è rilevato via path noti e OCR funziona senza ri-installare.
-Say "=== Python: OCR (pytesseract) ==="
-python -m pip install -r requirements-ocr.txt
 if (Get-Command tesseract -ErrorAction SilentlyContinue -or `
     (Test-Path "C:\Program Files\Tesseract-OCR\tesseract.exe") -or `
     (Test-Path "C:\Program Files (x86)\Tesseract-OCR\tesseract.exe")) {

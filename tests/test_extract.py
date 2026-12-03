@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-# Assicura che pytesseract trovi il binary anche se non è nel PATH della shell.
+# Assicura che il test trovi Tesseract anche se non è nel PATH della shell.
 _tess = shutil.which("tesseract") or r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 if _tess and os.path.isfile(_tess) and not os.environ.get("TESSERACT_CMD"):
     os.environ["TESSERACT_CMD"] = _tess
@@ -27,6 +27,34 @@ from app.main import app  # noqa: E402
 
 CLIENT = TestClient(app)
 ENABLED = ex.ocr_enabled()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="regressione Tesseract per Windows")
+def test_ocr_engine_under_unicode_windows_path(tmp_path, monkeypatch):
+    from PIL import ImageDraw, ImageFont
+
+    detected = ex._get_tesseract_cmd()
+    if not detected:
+        pytest.skip("Tesseract non disponibile")
+    source = Path(detected)
+    if not all((source.parent / "tessdata" / f"{lang}.traineddata").is_file() for lang in ("ita", "eng")):
+        pytest.skip("Servono i due modelli OCR accanto al binario")
+    unicode_dir = tmp_path / "VersoCon qualità 日本語"
+    shutil.copytree(source.parent, unicode_dir)
+    monkeypatch.setenv("TESSERACT_CMD", str(unicode_dir / source.name))
+    monkeypatch.setenv("TESSDATA_PREFIX", "original-test-value")
+    ex.reset_ocr_cache()
+
+    image = Image.new("RGB", (700, 180), "white")
+    ImageDraw.Draw(image).text((40, 35), "DOCUMENTO DI PROVA", fill="black", font=ImageFont.load_default(size=48))
+    data = io.BytesIO()
+    image.save(data, format="PNG")
+
+    assert {"ita", "eng"} <= set(ex.ocr_info()["languages"])
+    assert "DOCUMENTO DI PROVA" in ex.ocr_image_file(data.getvalue(), lang="ita")
+    with pymupdf.open(stream=ex.image_to_searchable_pdf(data.getvalue(), lang="eng"), filetype="pdf") as pdf:
+        assert "DOCUMENTO DI PROVA" in pdf[0].get_text()
+    assert os.environ["TESSDATA_PREFIX"] == "original-test-value"
 
 
 def _png(color=(200, 30, 30), size=(120, 80)) -> bytes:

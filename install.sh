@@ -41,10 +41,6 @@ else
   fi
 fi
 
-# 4) pytesseract
-say "=== Python: OCR (pytesseract) ==="
-"$PY" -m pip install -r requirements-ocr.txt
-
 say "=== Fatto ==="
 echo "Avvia:  $PY -m uvicorn app.main:app --host 127.0.0.1 --port 8321"
 echo "Poi apri: http://127.0.0.1:8321"

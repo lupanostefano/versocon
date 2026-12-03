@@ -78,7 +78,6 @@ a = Analysis(
         "PIL.ImageFont",
         "heif",
         "fitz",
-        "pytesseract",
         "cv2",
         "numpy",
     ],

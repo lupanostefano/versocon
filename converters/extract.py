@@ -6,12 +6,13 @@ componente incluso manca o è danneggiato l'app funziona comunque (solo testo
 nativo) e lo segnala: non serve — e non viene chiesto — installare nulla a
 parte. Zero dipendenze online, tutto locale e offline.
 
-La cartella `tessdata` accanto al binario viene passata a Tesseract via
-`TESSDATA_PREFIX` (Tesseract 5 vuole la cartella `tessdata` stessa), così le
-lingue incluse (ita/eng) si trovano anche quando il binario non è nel PATH.
+Le immagini passano via stdin e gli output via stdout. Le lingue incluse
+sono risolte dal processo figlio con un percorso relativo, anche quando
+VersoCon è installato in una cartella Windows con caratteri Unicode.
 """
 from __future__ import annotations
 
+import csv
 import io
 import os
 import re
@@ -43,7 +44,7 @@ def _resolve_tesseract_cmd() -> str | None:
     if os.environ.get("TESSERACT_CMD"):
         v = os.environ["TESSERACT_CMD"]
         if os.path.exists(v):
-            return v
+            return str(Path(v).resolve())
     return engines.find_binary(("tesseract", "tesseract.exe"))
 
 
@@ -58,89 +59,37 @@ class OcrEngineMissingError(Exception):
         )
 
 
-def _tessdata_dir(tess_cmd: str) -> str | None:
-    """Cartella `tessdata` accanto al binario Tesseract, se esiste.
-
-    Tesseract 5 vuole `TESSDATA_PREFIX` = la cartella `tessdata` stessa (non la
-    sua cartella padre): verificato con `tesseract --list-langs` (v5.5.3).
-    """
-    d = Path(tess_cmd).parent / "tessdata"
-    return str(d) if d.is_dir() else None
-
-
 _TESS_CACHE: str | None = None
 _TESS_RESOLVED = False
-# Valori originali delle variabili d'ambiente dei motori, salvati prima della
-# prima risoluzione: `reset_ocr_cache` li ripristina, così il «Ricontrolla» non
-# riparte con i valori scritti dalla risoluzione precedente.
-_TESS_ENV_SAVED: dict[str, str | None] | None = None
-_TESS_ENV_VARS = ("TESSERACT_CMD", "TESSDATA_PREFIX")
-
-
-def _save_engine_env() -> None:
-    """Memorizza (una sola volta) i valori originali delle variabili dei motori."""
-    global _TESS_ENV_SAVED
-    if _TESS_ENV_SAVED is None:
-        _TESS_ENV_SAVED = {k: os.environ.get(k) for k in _TESS_ENV_VARS}
+_PROBE: dict | None = None
+_PROBE_LOCK = threading.RLock()
 
 
 def _get_tesseract_cmd() -> str | None:
-    """Cache del percorso tesseract (una sola risoluzione per processo)."""
+    """Risolvi il binario una sola volta, fino al prossimo ricontrollo."""
     global _TESS_CACHE, _TESS_RESOLVED
-    if _TESS_RESOLVED:
+    with _PROBE_LOCK:
+        if not _TESS_RESOLVED:
+            _TESS_CACHE = _resolve_tesseract_cmd()
+            _TESS_RESOLVED = True
         return _TESS_CACHE
-    _TESS_CACHE = _resolve_tesseract_cmd()
-    _TESS_RESOLVED = True
-    # Se abbiamo trovato un binario ma non è nel PATH, glielo diciamo a pytesseract.
-    if _TESS_CACHE:
-        _save_engine_env()
-        os.environ["TESSERACT_CMD"] = _TESS_CACHE
-        data = _tessdata_dir(_TESS_CACHE)
-        if data:
-            # Lingue accanto al binario (bundle o installazione): Tesseract 5 le
-            # cerca in TESSDATA_PREFIX, che deve puntare alla cartella `tessdata`.
-            os.environ["TESSDATA_PREFIX"] = data
-    return _TESS_CACHE
 
 
-def _try_import_pytesseract():
-    """Importa pytesseract; gli passa il percorso del binary risolto.
-
-    pytesseract usa la variabile module-level `tesseract_cmd` (default
-    "tesseract"), NON l'env `TESSERACT_CMD`; qui la impostiamo esplicitamente
-    al path risolto così da non dipendere dal PATH di sistema.
-    """
-    tess = _get_tesseract_cmd()
-    if not tess:
-        return None
-    try:
-        import pytesseract  # type: ignore
-        import pytesseract.pytesseract as _pte  # type: ignore  # il binario vive qui
-
-        _pte.tesseract_cmd = tess
-        pytesseract.tesseract_cmd = tess
-        return pytesseract
-    except Exception:  # noqa: BLE001
-        return None
-
-
-_PROBE: dict | None = None
-_PROBE_LOCK = threading.Lock()
-
-
-def _run_quiet(cmd: list[str]) -> str:
-    """Esegue un comando senza finestra console; restituisce stdout + stderr."""
-    r = subprocess.run(cmd, capture_output=True, timeout=20, **NO_WINDOW)
-    return (r.stdout + r.stderr).decode("utf-8", "replace")
+def _run_tesseract(tess: str, *args: str, image: bytes | None = None) -> subprocess.CompletedProcess:
+    directory = Path(tess).parent
+    options = {}
+    if Path(tess).is_absolute() and (directory / "tessdata").is_dir():
+        # Il binario Windows usa un percorso multibyte per le lingue.
+        # "tessdata" evita di affidargli i caratteri Unicode della directory padre.
+        options = {"cwd": directory, "env": {**os.environ, "TESSDATA_PREFIX": "tessdata"}}
+    return subprocess.run(
+        [tess, *args], input=image, capture_output=True,
+        timeout=120 if image is not None else 20, **options, **NO_WINDOW,
+    )
 
 
 def _tesseract_probe() -> dict:
-    """Versione e lingue di Tesseract, lette una volta sola per processo.
-
-    Sostituisce get_tesseract_version()/get_languages() di pytesseract: lanciano
-    tesseract senza nascondere la console e senza memorizzare il risultato, così
-    nell'exe comparivano finestre cmd all'avvio e a ogni estrazione.
-    """
+    """Versione e lingue di Tesseract, lette una volta sola per processo."""
     global _PROBE
     with _PROBE_LOCK:
         if _PROBE is None:
@@ -148,54 +97,43 @@ def _tesseract_probe() -> dict:
             tess = _get_tesseract_cmd()
             if tess:
                 try:
-                    m = re.search(r"tesseract\s+v?(\d+(?:\.\d+)*)", _run_quiet([tess, "--version"]), re.I)
-                    version = m.group(1) if m else None
+                    check = _run_tesseract(tess, "--version")
+                    banner = (check.stdout + check.stderr).decode("utf-8", "replace")
+                    match = re.search(r"tesseract\s+v?(\d+(?:\.\d+)*)", banner, re.I)
+                    version = match.group(1) if match and not check.returncode else None
                     if version:
-                        for ln in _run_quiet([tess, "--list-langs"]).splitlines():
-                            ln = ln.strip()
-                            if ln and " " not in ln and not ln.endswith(":") and ln not in langs:
-                                langs.append(ln)
+                        check = _run_tesseract(tess, "--list-langs")
+                        if not check.returncode:
+                            langs = list(dict.fromkeys(
+                                line for line in check.stdout.decode("utf-8", "replace").splitlines()
+                                if re.fullmatch(r"[\w/.-]+", line)
+                            ))
                 except (OSError, subprocess.SubprocessError):
-                    version, langs = None, []
+                    pass
             _PROBE = {"version": version, "languages": langs}
         return _PROBE
 
 
 def ocr_enabled() -> bool:
     """True se Tesseract risponde e ha almeno una delle lingue usate (eng/ita)."""
-    if _try_import_pytesseract() is None:
-        return False
     info = _tesseract_probe()
     return bool(info["version"]) and bool(set(info["languages"]) & set(FALLBACK_LANGS))
 
 
 def ocr_info() -> dict:
     """Stato OCR per /api/config e CLI: { available, version, languages }."""
-    if _try_import_pytesseract() is None:
-        return {"available": False, "version": None, "languages": []}
     info = _tesseract_probe()
-    if not info["version"]:
-        return {"available": False, "version": None, "languages": []}
-    return {"available": True, "version": info["version"], "languages": list(info["languages"])}
+    return {"available": bool(info["version"] and info["languages"]),
+            "version": info["version"], "languages": list(info["languages"])}
 
 
 def reset_ocr_cache() -> None:
-    """Dimentica percorso, versione e lingue di Tesseract (bottone «Ricontrolla»).
-
-    Ripristina anche le variabili d'ambiente scritte dalla risoluzione
-    precedente, così la ricerca successiva parte dall'ambiente reale.
-    """
-    global _TESS_CACHE, _TESS_RESOLVED, _PROBE, _TESS_ENV_SAVED
-    _TESS_CACHE = None
-    _TESS_RESOLVED = False
-    _PROBE = None
-    if _TESS_ENV_SAVED is not None:
-        for k, v in _TESS_ENV_SAVED.items():
-            if v is None:
-                os.environ.pop(k, None)
-            else:
-                os.environ[k] = v
-        _TESS_ENV_SAVED = None
+    """Dimentica percorso, versione e lingue di Tesseract (bottone «Ricontrolla»)."""
+    global _TESS_CACHE, _TESS_RESOLVED, _PROBE
+    with _PROBE_LOCK:
+        _TESS_CACHE = None
+        _TESS_RESOLVED = False
+        _PROBE = None
 
 
 def _render_pixmap(doc: "pymupdf.Document", page_no: int, dpi: int) -> bytes:
@@ -310,22 +248,32 @@ def page_image_png(data: bytes, page_no: int, dpi: int | None = None) -> bytes:
         doc.close()
 
 
-def ocr_image_bytes(img: bytes, lang: str = "eng") -> str:
-    """Esegue Tesseract su un PNG e restituisce il testo.
-    Lancia OcrEngineMissingError se il motore non è disponibile.
-
-    `lang` può essere una stringa singola ("it") o "it+eng".
-    """
-    pyt = _try_import_pytesseract()
-    if pyt is None:
+def _require_tesseract(lang: str) -> str:
+    tess = _get_tesseract_cmd()
+    if not tess:
         raise OcrEngineMissingError(lang)
-    img_obj = Image.open(io.BytesIO(img))
+    return tess
+
+
+def _recognize(tess: str, image: bytes, lang: str, output: str) -> bytes:
+    args = ("stdin", "stdout", "-l", lang)
+    if output != "txt":
+        args += (output,)
     try:
-        return pyt.image_to_string(img_obj, lang=lang)
-    except pyt.TesseractError as e:
-        raise OcrEngineMissingError(lang) from e
-    except Exception as e:  # noqa: BLE001 - tesseract non raggiungibile
-        raise OcrEngineMissingError(lang) from e
+        result = _run_tesseract(tess, *args, image=image)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise OcrEngineMissingError(lang) from error
+    if result.returncode:
+        stderr = result.stderr.decode("utf-8", "replace")
+        if "traineddata" in stderr or "Failed loading language" in stderr:
+            raise ValueError(f"Lingua OCR non disponibile: {lang}")
+        raise OcrEngineMissingError(lang)
+    return result.stdout
+
+
+def ocr_image_bytes(img: bytes, lang: str = "eng") -> str:
+    """Riconosci il testo di una pagina già rasterizzata in PNG."""
+    return _recognize(_require_tesseract(lang), img, lang, "txt").decode("utf-8")
 
 
 def extract_text(
@@ -378,61 +326,47 @@ def _open_image(img: bytes) -> Image.Image:
         raise ValueError(f"Immagine non valida: {e}") from e
 
 
-def _ocr_error(e: Exception, lang: str) -> Exception:
-    """Distingue lingua Tesseract mancante (ValueError) da motore assente."""
-    import pytesseract  # type: ignore
-
-    if isinstance(e, pytesseract.TesseractError) and (
-        "traineddata" in str(e) or "Failed loading language" in str(e)
-    ):
-        return ValueError(f"Lingua OCR non disponibile: {lang}")
-    return OcrEngineMissingError(lang)
+def _image_png(img: bytes) -> bytes:
+    with _open_image(img) as im:
+        if "A" in im.getbands() or "transparency" in im.info:
+            rgba = im.convert("RGBA")
+            clean = Image.new("RGB", rgba.size, "white")
+            clean.paste(rgba, mask=rgba.getchannel("A"))
+        else:
+            clean = im.convert("RGB")
+        with io.BytesIO() as data:
+            options = {"dpi": im.info["dpi"]} if im.info.get("dpi") else {}
+            clean.save(data, format="PNG", **options)
+            return data.getvalue()
 
 
 def ocr_image_file(img: bytes, lang: str = "it") -> str:
     """OCR di un file immagine (foto/scansione) → testo; rispetta l'EXIF."""
-    pyt = _try_import_pytesseract()
-    if pyt is None:
-        raise OcrEngineMissingError(lang)
-    im = _open_image(img)
-    try:
-        return pyt.image_to_string(im, lang=lang)
-    except Exception as e:  # noqa: BLE001
-        raise _ocr_error(e, lang) from e
+    tess = _require_tesseract(lang)
+    return _recognize(tess, _image_png(img), lang, "txt").decode("utf-8")
 
 
 def image_to_searchable_pdf(img: bytes, lang: str = "it") -> bytes:
-    """OCR di un'immagine → PDF con l'immagine + layer di testo invisibile
-    (generato da Tesseract). Richiede il motore OCR."""
-    pyt = _try_import_pytesseract()
-    if pyt is None:
-        raise OcrEngineMissingError(lang)
-    im = _open_image(img)
-    try:
-        return bytes(pyt.image_to_pdf_or_hocr(im, lang=lang, extension="pdf"))
-    except Exception as e:  # noqa: BLE001
-        raise _ocr_error(e, lang) from e
+    """OCR di un'immagine → PDF con l'immagine e un layer di testo invisibile."""
+    tess = _require_tesseract(lang)
+    return _recognize(tess, _image_png(img), lang, "pdf")
 
 
-def _page_ocr_layer(page: "pymupdf.Page", pyt, lang: str, dpi: int) -> int:
-    """OCR della pagina renderizzata e inserimento del testo INVISIBILE
-    (render_mode=3) raggruppato per riga. Ritorna il numero di parole inserite."""
+def _page_ocr_layer(page: "pymupdf.Page", tess: str, lang: str, dpi: int) -> int:
+    """OCR della pagina renderizzata e inserimento di righe di testo invisibile."""
     raw = _render_pixmap(doc=page.parent, page_no=page.number, dpi=dpi)
-    img = Image.open(io.BytesIO(raw))
-    try:
-        d = pyt.image_to_data(img, lang=lang, output_type=pyt.Output.DICT)
-    except Exception as e:  # noqa: BLE001
-        raise _ocr_error(e, lang) from e
-    sx = page.rect.width / img.width
-    sy = page.rect.height / img.height
+    with Image.open(io.BytesIO(raw)) as img:
+        sx = page.rect.width / img.width
+        sy = page.rect.height / img.height
+    tsv = _recognize(tess, raw, lang, "tsv").decode("utf-8")
     lines: dict[tuple[int, int, int], list[tuple[int, int, int, int, str]]] = {}
-    for j, txt in enumerate(d["text"]):
-        word = (txt or "").strip()
-        if d["level"][j] != 5 or not word or int(d["conf"][j]) < OCR_MIN_CONF:
+    for row in csv.DictReader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE):
+        word = (row["text"] or "").strip()
+        if row["level"] != "5" or not word or float(row["conf"]) < OCR_MIN_CONF:
             continue
-        key = (d["block_num"][j], d["par_num"][j], d["line_num"][j])
+        key = (int(row["block_num"]), int(row["par_num"]), int(row["line_num"]))
         lines.setdefault(key, []).append(
-            (d["left"][j], d["top"][j], d["width"][j], d["height"][j], word)
+            (int(row["left"]), int(row["top"]), int(row["width"]), int(row["height"]), word)
         )
     count = 0
     for words in lines.values():
@@ -460,9 +394,7 @@ def searchable_pdf(
     - `pages=None` → solo le pagine senza testo nativo (auto).
     - `pages=[...]` (1-based) → esattamente quelle pagine.
     Richiede Tesseract (OcrEngineMissingError se assente)."""
-    pyt = _try_import_pytesseract()
-    if pyt is None:
-        raise OcrEngineMissingError(lang)
+    tess = _require_tesseract(lang)
     if not data:
         raise ValueError("PDF vuoto")
     try:
@@ -485,7 +417,7 @@ def searchable_pdf(
                     continue
             elif _native_text(doc[i]).strip():
                 continue
-            _page_ocr_layer(doc[i], pyt, lang, dpi_c)
+            _page_ocr_layer(doc[i], tess, lang, dpi_c)
         buf = io.BytesIO()
         doc.save(buf, garbage=3, deflate=True)
         return buf.getvalue()

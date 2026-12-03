@@ -192,9 +192,9 @@ def test_searchable_pdf_skips_native_pages(monkeypatch):
     calls: list[int] = []
     real = ex._page_ocr_layer
 
-    def spy(page, pyt, lang, dpi):
+    def spy(page, tess, lang, dpi):
         calls.append(page.number)
-        return real(page, pyt, lang, dpi)
+        return real(page, tess, lang, dpi)
 
     monkeypatch.setattr(ex, "_page_ocr_layer", spy)
     out = ex.searchable_pdf(_make_pdf(2), lang="ita")
@@ -207,9 +207,9 @@ def test_searchable_pdf_explicit_pages_and_range(monkeypatch):
     calls: list[int] = []
     real = ex._page_ocr_layer
 
-    def spy(page, pyt, lang, dpi):
+    def spy(page, tess, lang, dpi):
         calls.append(page.number)
-        return real(page, pyt, lang, dpi)
+        return real(page, tess, lang, dpi)
 
     monkeypatch.setattr(ex, "_page_ocr_layer", spy)
     ex.searchable_pdf(_make_pdf(2), lang="ita", pages=[2])
@@ -219,7 +219,7 @@ def test_searchable_pdf_explicit_pages_and_range(monkeypatch):
 
 
 def test_searchable_pdf_without_engine(monkeypatch):
-    monkeypatch.setattr(ex, "_try_import_pytesseract", lambda: None)
+    monkeypatch.setattr(ex, "_get_tesseract_cmd", lambda: None)
     with pytest.raises(ex.OcrEngineMissingError):
         ex.searchable_pdf(_scan_pdf())
 
@@ -279,7 +279,7 @@ def test_api_unprotect_plain_noop_200(client):
 
 
 def test_api_searchable_without_engine_501(client, monkeypatch):
-    monkeypatch.setattr(ex, "_try_import_pytesseract", lambda: None)
+    monkeypatch.setattr(ex, "_get_tesseract_cmd", lambda: None)
     res = _post_edit(client, _scan_pdf(), action="searchable")
     assert res.status_code == 501
 
@@ -306,7 +306,7 @@ def test_api_image_ocr_non_image_400(client):
 
 
 def test_api_image_ocr_without_engine_501(client, monkeypatch):
-    monkeypatch.setattr(ex, "_try_import_pytesseract", lambda: None)
+    monkeypatch.setattr(ex, "_get_tesseract_cmd", lambda: None)
     res = client.post("/api/image-ocr", data={"mode": "text"},
                       files=[("file", ("img.png", _scan_png(), "image/png"))])
     assert res.status_code == 501
