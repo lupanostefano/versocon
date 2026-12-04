@@ -10,6 +10,7 @@ from pathlib import Path
 STATIC = Path(__file__).resolve().parent.parent / "static"
 I18N = STATIC / "i18n"
 LANGS = ("it", "en", "es", "fr", "de", "pt", "zh", "ja")
+MAIN_TABS = ("photos", "pdf", "compress", "tables", "video")
 MIN_RATIO = 4.5
 
 
@@ -65,9 +66,9 @@ def test_rail_structure_and_wrappers():
     assert 'data-i18n-attr="aria-label:nav.aria"' in html
     assert 'aria-expanded="false"' in html
     # tab = icone + etichetta separata (la traduzione non cancella l'icona)
-    assert html.count('<span class="nav-label" data-i18n="nav.') == 4
-    assert html.count('<svg class="nav-ic"') == 4
-    assert html.count('role="tab"') == 4
+    assert html.count('<span class="nav-label" data-i18n="nav.') == len(MAIN_TABS)
+    assert html.count('<svg class="nav-ic"') == len(MAIN_TABS)
+    assert html.count('role="tab"') == len(MAIN_TABS)
 
 
 def test_css_rail_drawer_and_pills():
@@ -113,13 +114,12 @@ def test_tablist_aria_contratto():
     """Contratto tablist verticale: ruoli, orientamento, roving tabindex."""
     html = _html()
     assert 'role="tablist" aria-orientation="vertical"' in html
-    for i, (tid, tab) in enumerate([("photos", "photos"), ("pdf", "pdf"),
-                                    ("compress", "compress"), ("video", "video")]):
+    for tid in MAIN_TABS:
         assert f'id="tabBtn-{tid}"' in html, f"manca id tabBtn-{tid}"
         assert f'aria-labelledby="tabBtn-{tid}"' in html, f"manca aria-labelledby per {tid}"
-    assert html.count('role="tabpanel"') == 4
+    assert html.count('role="tabpanel"') == len(MAIN_TABS)
     assert 'id="tabBtn-photos" role="tab" aria-selected="true" tabindex="0"' in html
-    assert html.count('aria-selected="false" tabindex="-1"') == 3
+    assert html.count('aria-selected="false" tabindex="-1"') == len(MAIN_TABS) - 1
 
 
 def test_navigazione_da_tastiera():

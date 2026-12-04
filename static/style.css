@@ -1380,3 +1380,18 @@ html.theme-pro .jobbar { box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 }
 
 
+.table-preview {
+  overflow: auto;
+  max-block-size: 24rem;
+  margin-block: 0.75rem;
+  border: var(--border);
+  border-radius: var(--radius);
+}
+.table-preview table { width: 100%; border-collapse: collapse; }
+.table-preview caption { text-align: start; font-weight: 700; }
+.table-preview caption,
+.table-preview th,
+.table-preview td { padding: 0.5rem 0.75rem; }
+.table-preview th,
+.table-preview td { border: var(--border); text-align: start; vertical-align: top; }
+.table-preview td { min-inline-size: 6rem; white-space: pre-wrap; overflow-wrap: anywhere; }

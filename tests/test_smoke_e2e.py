@@ -115,6 +115,37 @@ def smoke(browser):
     assert smoke.errors == [], f"errori console/browser: {smoke.errors}"
 
 
+def test_tabular_preview_batch_and_zip(smoke, base_url):
+    from openpyxl import load_workbook
+
+    page = smoke.page
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    page.click("#tabBtn-tables")
+    page.set_input_files("#tableInput", [
+        {"name": "clienti – Roma.csv", "mimeType": "text/csv", "buffer": b'id;name\n00123;Ada'},
+        {"name": "ordini.csv", "mimeType": "text/csv", "buffer": b'id;total\n00009;10'},
+    ])
+    page.select_option("#tableDelimiter", "semicolon")
+    page.click("#tablePreviewButton")
+    expect(page.locator("#tablePreview td").get_by_text("00123")).to_be_visible(timeout=EXPECT_TIMEOUT)
+    page.click("#tableConvert")
+    results = page.locator("#tabTables [data-batch-results] a[download]")
+    expect(results).to_have_count(2, timeout=EXPECT_TIMEOUT)
+    with page.expect_download() as downloaded:
+        page.click("#tabTables [data-batch-zip]")
+    with zipfile.ZipFile(downloaded.value.path()) as archive:
+        assert sorted(archive.namelist()) == ["clienti – Roma.xlsx", "ordini.xlsx"]
+        for name, identifier in [("clienti – Roma.xlsx", "00123"), ("ordini.xlsx", "00009")]:
+            book = load_workbook(io.BytesIO(archive.read(name)))
+            try:
+                assert book.active["A2"].value == identifier
+            finally:
+                book.close()
+    assert not smoke.update_calls()
+
+
 def test_primo_avvio_benvenuto_lingua_e_optin_off(smoke, base_url):
     page = smoke.page
     smoke.goto(base_url)

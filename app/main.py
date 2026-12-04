@@ -28,6 +28,7 @@ from converters import extract as exconv
 from converters import images as imgconv
 from converters import scan as scanconv
 from converters import sign as sconv
+from converters import tabular as tabconv
 from converters import tools as toolconv
 from converters import video as vidconv
 from converters.report import OperationCancelled, check_cancelled, report
@@ -850,6 +851,40 @@ def _save_named_output(name: str, suffix: str, ext: str, data: bytes) -> dict:
             "name": dst.name, "src": name, "size": len(data), "path": str(dst),
             "download": f"/api/file/{urllib.parse.quote(dst.name, safe='')}",
         }
+
+
+@app.post("/api/convert-table")
+def convert_table(
+    request: Request,
+    file: UploadFile = File(...),
+    delimiter: str = Form("comma"),
+    encoding: str = Form("utf8"),
+    sheet: int = Form(1, ge=1),
+    page: int = Form(1, ge=1),
+    preview_only: bool = Form(False),
+):
+    name = Path((file.filename or "").replace("\\", "/")).name
+    source = Path(name).suffix.lower().removeprefix(".")
+    if source not in {"csv", "xlsx", "pdf"}:
+        raise HTTPException(400, T(request, "api.file_type_unsupported", name=name))
+    if delimiter not in tabconv.DELIMITERS or encoding not in tabconv.ENCODINGS:
+        raise HTTPException(400, T(request, "table.invalid_options"))
+    data = _read_capped(file, tabconv.MAX_BYTES)
+    if not data:
+        raise HTTPException(400, T(request, "api.file_empty_named", name=name))
+    if len(data) > tabconv.MAX_BYTES:
+        raise HTTPException(413, T(request, "table.input_limit"))
+    try:
+        if preview_only:
+            return tabconv.preview(data, source, delimiter, encoding, sheet, page)
+        output, ext = tabconv.convert(data, source, delimiter, encoding, sheet, page)
+    except tabconv.TabularError as error:
+        raise HTTPException(400, T(request, str(error))) from error
+    except Exception as error:  # Parsing libraries expose different errors for invalid input.
+        raise HTTPException(400, T(request, "table.invalid")) from error
+    result = _save_named_output(name, "", ext, output)
+    result.pop("path")
+    return {"results": [result]}
 
 
 @app.post("/api/compress-image")

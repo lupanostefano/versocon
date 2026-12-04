@@ -9,6 +9,8 @@ pytest
 httpx<0.28
 opencv-python-headless==4.14.0.94
 numpy
+openpyxl==3.1.5
+defusedxml==0.7.1
 winrt-Windows.Services.Store==4!10.0.28000.2957; sys_platform == "win32"
 winrt-Windows.Foundation==4!10.0.28000.2957; sys_platform == "win32"
 winrt-Windows.Foundation.Collections==4!10.0.28000.2957; sys_platform == "win32"

@@ -292,7 +292,7 @@
   btnZip.addEventListener("click", downloadResultsZip);
   btnResultsZip.addEventListener("click", downloadResultsZip);
 
-  function bindImageBatch(root, input, start, endpoint, getOptions, showText = () => {}) {
+  function bindFileBatch(root, input, start, endpoint, getOptions, showText = () => {}, preview = null) {
     const pick = root.querySelector("[data-batch-pick]");
     const queueList = root.querySelector("[data-batch-files]");
     const resultList = root.querySelector("[data-batch-results]");
@@ -307,6 +307,7 @@
     let stopping = false;
     let statusKey = "";
     let statusValues;
+    let previewRequest;
 
     function setStatus(key, values) {
       statusKey = key;
@@ -322,6 +323,7 @@
           <button type="button" class="rm" data-batch-remove="${i}" ${busy ? "disabled" : ""}
             aria-label="${esc(IC.t("batch.remove", { name: file.name }))}">✕</button></li>`).join("");
       start.disabled = busy || queue.length === 0;
+      if (preview) preview.button.disabled = busy || queue.length === 0 || !!previewRequest;
     }
 
     function renderBatchResults() {
@@ -331,25 +333,83 @@
     }
 
     pick.addEventListener("click", () => input.click());
-    input.addEventListener("change", () => {
-      if (queue.length + input.files.length > maxFiles) {
-        setStatus("api.too_many_files", { max: maxFiles, n: queue.length + input.files.length });
+    function clearPreview() {
+      previewRequest?.abort();
+      previewRequest = null;
+      preview?.render(null);
+    }
+    function enqueue(files) {
+      if (busy || !files.length) return;
+      if (queue.length + files.length > maxFiles) {
+        setStatus("api.too_many_files", { max: maxFiles, n: queue.length + files.length });
       } else {
-        queue.push(...input.files);
+        clearPreview();
+        queue.push(...files);
         setStatus("", undefined);
         renderQueue();
       }
+    }
+    input.addEventListener("change", () => {
+      enqueue(input.files);
       input.value = "";
     });
+    if (root.hasAttribute("data-batch-drop")) {
+      root.addEventListener("dragover", (event) => {
+        if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+      });
+      root.addEventListener("drop", (event) => {
+        event.preventDefault();
+        enqueue(event.dataTransfer.files);
+      });
+    }
     queueList.addEventListener("click", (event) => {
       const remove = event.target.closest("[data-batch-remove]");
       if (!remove || busy) return;
       const i = Number(remove.dataset.batchRemove);
       queue.splice(i, 1);
+      clearPreview();
       renderQueue();
       const next = queueList.querySelector(`[data-batch-remove="${Math.min(i, queue.length - 1)}"]`);
       (next || pick).focus();
     });
+    if (preview) {
+      for (const option of options) option.addEventListener("change", () => {
+        clearPreview();
+        renderQueue();
+      });
+      preview.button.addEventListener("click", async () => {
+        if (busy || !queue.length || previewRequest) return;
+        const settings = getOptions();
+        if (!settings) return;
+        clearPreview();
+        const controller = new AbortController();
+        previewRequest = controller;
+        renderQueue();
+        setStatus("table.preview_working");
+        try {
+          const form = new FormData();
+          form.append("file", queue[0]);
+          form.append("preview_only", "true");
+          for (const [name, value] of Object.entries(settings)) form.append(name, value);
+          const response = await fetch(endpoint, { method: "POST", body: form, signal: controller.signal });
+          const data = await response.json().catch(() => ({}));
+          if (previewRequest !== controller) return;
+          if (response.ok) {
+            preview.render(data);
+            setStatus(data.rows.length ? "table.preview_ready" : "table.preview_empty");
+          } else {
+            setStatus("table.preview_error", { error: typeof data.detail === "string" ? data.detail : IC.t("dyn.generic_error") });
+          }
+        } catch (error) {
+          if (previewRequest === controller) setStatus("table.preview_error", { error: error.message });
+        } finally {
+          if (previewRequest === controller) {
+            previewRequest = null;
+            renderQueue();
+          }
+        }
+      });
+    }
     cancel.addEventListener("click", () => {
       stopping = true;
       cancel.disabled = true;
@@ -375,6 +435,7 @@
       if (busy || !queue.length) return;
       const settings = getOptions();
       if (!settings) return;
+      clearPreview();
       const restoreFocus = document.activeElement === start;
       busy = true;
       stopping = false;
@@ -513,7 +574,7 @@
   const tabPdf = $("#tabPdf");
   const tabCompress = $("#tabCompress");
   const tabVideo = $("#tabVideo");
-  const TABS = { photos: tabPhotos, pdf: tabPdf, compress: tabCompress, video: tabVideo };
+  const TABS = { photos: tabPhotos, pdf: tabPdf, compress: tabCompress, tables: $("#tabTables"), video: tabVideo };
   const shellEl = document.querySelector(".shell");
   /* La shell si allarga solo mentre si usa l'editor PDF: ricalcolata a ogni
      cambio di sezione/subtab, altrimenti il rail resta collassato. */
@@ -563,6 +624,35 @@
     selectTab(tabButtons[j], true);
   });
   selectTab(tabButtons.find((b) => b.classList.contains("active")) || tabButtons[0]);
+
+  const tablePreview = $("#tablePreview");
+  bindFileBatch(TABS.tables, $("#tableInput"), $("#tableConvert"), "/api/convert-table", () => {
+    if (!$("#tableSheet").reportValidity() || !$("#tablePage").reportValidity()) return null;
+    return { delimiter: $("#tableDelimiter").value, encoding: $("#tableEncoding").value,
+      sheet: $("#tableSheet").value, page: $("#tablePage").value };
+  }, undefined, {
+    button: $("#tablePreviewButton"),
+    render(data) {
+      tablePreview.hidden = !data?.rows.length;
+      if (tablePreview.hidden) {
+        tablePreview.replaceChildren();
+        return;
+      }
+      const columns = Math.max(...data.rows.map((row) => row.length));
+      tablePreview.innerHTML = `<table><caption>${esc(data.sheet || IC.t("table.preview"))}</caption><thead><tr>${
+        Array.from({ length: columns }, (_, i) => `<th scope="col">${i + 1}</th>`).join("")
+      }</tr></thead><tbody>${data.rows.map((row) => `<tr>${
+        Array.from({ length: columns }, (_, i) => `<td>${esc(row[i] ?? "")}</td>`).join("")
+      }</tr>`).join("")}</tbody></table>`;
+      if (data.truncated) {
+        const note = document.createElement("p");
+        note.className = "muted";
+        note.dataset.i18n = "table.preview_truncated";
+        note.textContent = IC.t("table.preview_truncated");
+        tablePreview.append(note);
+      }
+    },
+  });
 
    /* ---------- PDF sub-tabs ---------- */
   document.querySelectorAll("#tabPdf .subtabs .subtab").forEach((b) => {
@@ -876,7 +966,7 @@
   }
   imgOcrTextCopy.addEventListener("click", () => copyRecognizedText(imgOcrText));
   document.addEventListener("vscon:lang", () => showImageOcrText(imgOcrText));
-  bindImageBatch($("#ocrImageBatch"), txtImgIn, btnImgOcr, "/api/image-ocr",
+  bindFileBatch($("#ocrImageBatch"), txtImgIn, btnImgOcr, "/api/image-ocr",
     () => ({ mode: txtImgMode.value, lang: txtImgLang.value }), showImageOcrText);
 
   /* ---------- Video -> mp4/webm, audio (mp3/m4a), GIF ---------- */
@@ -1146,7 +1236,7 @@
   }
   cImgMode.addEventListener("change", syncCImgMode);
   syncCImgMode();
-  bindImageBatch($("#cimg"), $("#cImgIn"), btnCImg, "/api/compress-image", () => {
+  bindFileBatch($("#cimg"), $("#cImgIn"), btnCImg, "/api/compress-image", () => {
     const settings = { fmt: $("#cImgFmt").value };
     if (cImgMode.value === "target") {
       if (!cImgTarget.reportValidity()) return null;

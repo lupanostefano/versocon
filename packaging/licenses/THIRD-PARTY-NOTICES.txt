@@ -29,6 +29,18 @@ Le rispettive licenze valgono per quei componenti, non per VersoCon.
    and, for three years from distribution, on request through the project
    repository: https://github.com/lupanostefano/versocon
 
+4) openpyxl 3.1.5 — MIT / Expat License
+   License: licenses/openpyxl-LICENSE.txt
+   Source:  https://foss.heptapod.net/openpyxl/openpyxl
+
+5) et_xmlfile 2.0.0 — MIT and Python license notices
+   Licenses: licenses/et_xmlfile-LICENSE-rst.txt and licenses/et_xmlfile-LICENSE-python.txt
+   Source:   https://foss.heptapod.net/openpyxl/et_xmlfile
+
+6) defusedxml 0.7.1 — Python Software Foundation License
+   License: licenses/defusedxml-LICENSE.txt
+   Source:  https://github.com/tiran/defusedxml
+
 Il codice sorgente corrispondente dei binari ffmpeg qui distribuiti è
 disponibile presso il fornitore della build (pagina sopra) e, per tre anni
 dalla distribuzione, su richiesta tramite il repository del progetto.
