@@ -1,4 +1,6 @@
-# VersoCon 変
+# VersoCon
+
+<img src="static/logo.png" alt="VersoCon origami dragon" width="112" height="112">
 
 **Convert photos, PDFs and videos — 100% on your own machine.**
 

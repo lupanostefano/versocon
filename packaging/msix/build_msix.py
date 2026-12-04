@@ -32,14 +32,13 @@ ASSETS = {
 
 
 def make_assets(dst: Path) -> None:
-    ico = Image.open(ROOT / "packaging" / "versocon.ico")
-    ico.size = max(ico.info["sizes"])  # frame piu' grande (256x256)
-    src = ico.convert("RGBA")
+    with Image.open(ROOT / "static" / "logo.png") as source:
+        src = source.convert("RGBA")
     for name, (w, h) in ASSETS.items():
         side = min(w, h)
         icon = src.resize((side, side), Image.LANCZOS)
         canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-        canvas.paste(icon, ((w - side) // 2, (h - side) // 2), icon)
+        canvas.paste(icon, ((w - side) // 2, (h - side) // 2))
         canvas.save(dst / name)
 
 
