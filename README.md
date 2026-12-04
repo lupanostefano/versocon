@@ -22,7 +22,9 @@ PDFs to edit and sign, scans to clean, videos to convert. Everything runs on
 </p>
 
 <p align="center">
-  <img src="packaging/store/screenshots/en/01-pdf-editor.png" alt="VersoCon PDF editor showing a live watermark preview" width="900">
+  <img src="assets/demo/versocon-demo-0.3.6.gif" alt="VersoCon 0.3.6 demo showing live PDF editing, PDF comparison, batch image compression and visual signatures" width="900" height="547">
+  <br>
+  <a href="https://github.com/lupanostefano/versocon/releases/download/v0.3.6/versocon-demo-0.3.6.mp4">Download the full-resolution demo (MP4)</a>
 </p>
 
 ## Why VersoCon
