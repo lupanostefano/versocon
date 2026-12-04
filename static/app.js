@@ -264,12 +264,12 @@
       return;
     }
     resultsCard.hidden = false;
-    resultsList.innerHTML = results.map(resultRow).join("");
+    resultsList.innerHTML = results.map((entry) => resultRow(entry)).join("");
     btnZip.hidden = ok.length < 2;
     btnResultsZip.hidden = ok.length < 2;
   }
 
-  function resultRow(r) {
+  function resultRow(r, index, showPreview = false) {
     if (r.error) {
       return `<li class="file"><span class="ficon" aria-hidden="true">⚠</span>
         <span class="fname" title="${esc(r.name)}">${esc(r.name)}</span><span class="ferr">${esc(r.error)}</span></li>`;
@@ -280,6 +280,7 @@
       <span class="fsize">${fmtBytes(r.size)}</span>
       ${r.saved_pct > 0 ? `<span class="fsaved">-${r.saved_pct}%</span>` : ""}
       ${r.reached_target === false ? `<span class="ferr">${esc(IC.t("batch.target_missed"))}</span>` : ""}
+      ${showPreview ? `<button type="button" class="btn btn-ghost office-result-preview" data-batch-preview="${index}" aria-label="${esc(IC.t("office.preview_named", { name: r.name }))}">${esc(IC.t("table.preview"))}</button>` : ""}
       <a href="${esc(r.download)}" aria-label="${esc(IC.t("dyn.download_named", { name: r.name }))}" download>${esc(IC.t("dyn.download"))}</a></li>`;
   }
 
@@ -292,7 +293,7 @@
   btnZip.addEventListener("click", downloadResultsZip);
   btnResultsZip.addEventListener("click", downloadResultsZip);
 
-  function bindFileBatch(root, input, start, endpoint, getOptions, showText = () => {}, preview = null) {
+  function bindFileBatch(root, input, start, endpoint, getOptions, showText = () => {}, preview = null, resultPreview = null) {
     const pick = root.querySelector("[data-batch-pick]");
     const queueList = root.querySelector("[data-batch-files]");
     const resultList = root.querySelector("[data-batch-results]");
@@ -342,15 +343,22 @@
     }
 
     function renderBatchResults() {
-      const focused = resultList.contains(document.activeElement)
-        ? document.activeElement.getAttribute("href") : null;
+      const active = resultList.contains(document.activeElement) ? document.activeElement : null;
+      const href = active?.getAttribute("href");
+      const index = active?.dataset.batchPreview;
       if (output) output.hidden = entries.length === 0;
       resultList.hidden = entries.length === 0;
-      resultList.innerHTML = entries.map(resultRow).join("");
-      if (focused) [...resultList.querySelectorAll("a[download]")]
-        .find((link) => link.getAttribute("href") === focused)?.focus({ preventScroll: true });
+      resultList.innerHTML = entries.map((entry, i) => resultRow(entry, i, !!resultPreview)).join("");
+      if (href) [...resultList.querySelectorAll("a[download]")]
+        .find((link) => link.getAttribute("href") === href)?.focus({ preventScroll: true });
+      if (index !== undefined) resultList.querySelector(`[data-batch-preview="${index}"]`)?.focus({ preventScroll: true });
       zip.hidden = busy || entries.filter((entry) => !entry.error).length < 2;
     }
+
+    if (resultPreview) resultList.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-batch-preview]");
+      if (button) resultPreview.open(entries[Number(button.dataset.batchPreview)], true);
+    });
 
     pick.addEventListener("click", () => input.click());
     function clearPreview() {
@@ -476,6 +484,7 @@
       if (!settings) return;
       previewEnabled = false;
       clearPreview();
+      resultPreview?.clear();
       const restoreFocus = document.activeElement === start;
       busy = true;
       stopping = false;
@@ -502,7 +511,10 @@
               if (response.status === 501) stopping = true;
               throw new Error(typeof data.detail === "string" ? data.detail : IC.t("dyn.generic_error"));
             }
-            entries.push(data.results[0]);
+            const result = data.results[0];
+            const first = !entries.some((entry) => !entry.error);
+            entries.push(result);
+            if (first) resultPreview?.complete(result);
             if (queue.length === 1 && typeof data.text === "string") showText(data.text);
           } catch (error) {
             entries.push({ name: file.name, error: error.message || IC.t("dyn.generic_error") });
@@ -726,6 +738,139 @@
       if (protectedCells.size) showTableNote("table.protected_note");
       if (data.table_count > 1) showTableNote("table.first_detected");
       if (data.truncated) showTableNote("table.preview_truncated");
+    },
+  });
+
+  const officeRoot = $("#suboffice-pdf");
+  const officeNotice = $("#officeEngineNotice");
+  const officePreview = $("#officePreview");
+  const officeName = $("#officePreviewName");
+  const officeStatus = $("#officePreviewStatus");
+  const officePaper = $("#officePaper");
+  const officeCanvas = officePaper.querySelector("canvas");
+  const officeText = $("#officePageText");
+  const officePage = $("#officePreviewPage");
+  const officePrevious = $("#officePrevPage");
+  const officeNext = $("#officeNextPage");
+  const officeFit = $("#officeFit");
+  let officeLoading;
+  let officeDocument;
+  let officeRendering;
+  let officePageNumber = 1;
+  let officeStatusKey = "";
+
+  function setOfficeStatus(key) {
+    officeStatusKey = key;
+    officeStatus.textContent = key ? IC.t(key) : "";
+  }
+
+  function syncOfficePages() {
+    const total = officeDocument?.numPages || 0;
+    officePage.textContent = total ? IC.t("office.page", { page: officePageNumber, total }) : "";
+    officePrevious.setAttribute("aria-disabled", String(!!officeStatusKey || officePageNumber <= 1));
+    officeNext.setAttribute("aria-disabled", String(!!officeStatusKey || officePageNumber >= total));
+  }
+
+  function clearOfficePreview() {
+    officeRendering?.cancel();
+    officeLoading?.destroy().catch(() => {});
+    officeLoading = null;
+    officeDocument = null;
+    officeRendering = null;
+    officePaper.hidden = true;
+    officeText.hidden = true;
+    officeText.open = false;
+    officePreview.hidden = true;
+    setOfficeStatus("");
+    syncOfficePages();
+  }
+
+  async function renderOfficePage(number) {
+    const doc = officeDocument;
+    setOfficeStatus("office.previewing");
+    syncOfficePages();
+    officePaper.hidden = true;
+    officeText.hidden = true;
+    try {
+      const page = await doc.getPage(number);
+      if (officeDocument !== doc) return;
+      const original = page.getViewport({ scale: 1 });
+      const scale = Math.min(1400 / original.width, 1600 / original.height);
+      const viewport = page.getViewport({ scale });
+      officeCanvas.width = Math.ceil(viewport.width);
+      officeCanvas.height = Math.ceil(viewport.height);
+      officeRendering = page.render({ canvasContext: officeCanvas.getContext("2d"), viewport });
+      const [contents] = await Promise.all([page.getTextContent(), officeRendering.promise]);
+      if (officeDocument !== doc) return;
+      officePageNumber = number;
+      const text = contents.items.map((item) => item.str + (item.hasEOL ? "\n" : " ")).join("").trim();
+      officeText.querySelector("p").textContent = text;
+      officeText.hidden = !text;
+      officePaper.hidden = false;
+      setOfficeStatus("");
+    } catch (error) {
+      if (officeDocument === doc) setOfficeStatus("office.preview_failed");
+    } finally {
+      if (officeDocument === doc) {
+        officeRendering = null;
+        syncOfficePages();
+      }
+    }
+  }
+
+  async function openOfficePreview(entry, focus = false) {
+    clearOfficePreview();
+    officePageNumber = 1;
+    officePreview.hidden = false;
+    officeName.textContent = entry.name;
+    if (focus) officeName.focus();
+    if (!window.pdfjsLib) return setOfficeStatus("dyn.pdfjs_missing");
+    const task = window.pdfjsLib.getDocument({ url: entry.download, isEvalSupported: false });
+    officeLoading = task;
+    setOfficeStatus("office.previewing");
+    try {
+      const doc = await task.promise;
+      if (officeLoading !== task) return;
+      officeDocument = doc;
+      await renderOfficePage(1);
+    } catch (error) {
+      if (officeLoading === task) setOfficeStatus("office.preview_failed");
+    }
+  }
+
+  for (const [button, step] of [[officePrevious, -1], [officeNext, 1]]) {
+    button.disabled = false;
+    button.addEventListener("click", () => {
+      if (button.getAttribute("aria-disabled") !== "true") renderOfficePage(officePageNumber + step);
+    });
+  }
+  syncOfficePages();
+  officeFit.addEventListener("click", () => {
+    const fitWidth = officeFit.getAttribute("aria-pressed") !== "true";
+    officeFit.setAttribute("aria-pressed", String(fitWidth));
+    officePaper.classList.toggle("office-fit-width", fitWidth);
+    officePaper.tabIndex = fitWidth ? 0 : -1;
+  });
+  document.addEventListener("vscon:lang", () => {
+    if (!officeNotice.hidden) officeNotice.textContent = IC.t("office.engine");
+    setOfficeStatus(officeStatusKey);
+    syncOfficePages();
+  });
+  document.querySelector('[data-sub="office-pdf"]').addEventListener("click", async () => {
+    try {
+      const response = await fetch("/api/office-engine");
+      if (!response.ok) return;
+      officeNotice.hidden = (await response.json()).available;
+      officeNotice.textContent = officeNotice.hidden ? "" : IC.t("office.engine");
+    } catch (_) {
+      // The upload endpoint reports engine and connection errors independently.
+    }
+  });
+  bindFileBatch(officeRoot, $("#officeInput"), $("#officeConvert"), "/api/office-to-pdf", () => ({}), undefined, null, {
+    open: openOfficePreview,
+    clear: clearOfficePreview,
+    complete(entry) {
+      if (officePreview.hidden) openOfficePreview(entry);
     },
   });
 

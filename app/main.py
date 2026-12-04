@@ -26,6 +26,7 @@ from converters import documents as docconv
 from converters import pdfedit as pdfeditconv
 from converters import extract as exconv
 from converters import images as imgconv
+from converters import office as officeconv
 from converters import scan as scanconv
 from converters import sign as sconv
 from converters import tabular as tabconv
@@ -883,6 +884,27 @@ def convert_table(
     except Exception as error:  # Parsing libraries expose different errors for invalid input.
         raise HTTPException(400, T(request, "table.invalid")) from error
     result = _save_named_output(name, "", ext, output)
+    result.pop("path")
+    return {"results": [result]}
+
+
+@app.get("/api/office-engine")
+def office_engine():
+    return {"available": officeconv.engine_path() is not None}
+
+
+@app.post("/api/office-to-pdf")
+def office_to_pdf(request: Request, file: UploadFile = File(...)):
+    name = Path((file.filename or "").replace("\\", "/")).name
+    data = _read_capped(file, officeconv.MAX_BYTES)
+    if len(data) > officeconv.MAX_BYTES:
+        raise HTTPException(413, T(request, "office.limit"))
+    try:
+        output = officeconv.convert(data, Path(name).suffix.lower())
+    except officeconv.OfficeError as error:
+        status = {"office.engine": 501, "office.busy": 429, "office.timeout": 504, "office.failed": 422}
+        raise HTTPException(status.get(str(error), 400), T(request, str(error))) from error
+    result = _save_named_output(name, "", "pdf", output)
     result.pop("path")
     return {"results": [result]}
 

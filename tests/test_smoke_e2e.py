@@ -115,6 +115,63 @@ def smoke(browser):
     assert smoke.errors == [], f"errori console/browser: {smoke.errors}"
 
 
+def test_office_batch_previews_the_downloaded_pdf(smoke, base_url, office_docx, monkeypatch, tmp_path):
+    import pymupdf
+    from converters import office
+
+    if office.engine_path() is None:
+        # CI exercises the browser, API and actual PDF viewer without installing LibreOffice.
+        with pymupdf.open() as pdf:
+            for label in ("first", "second"):
+                pdf.new_page().insert_text((54, 72), f"Office {label} page")
+            output = pdf.tobytes()
+        monkeypatch.setattr(office, "engine_path", lambda: office_docx)
+        monkeypatch.setattr(office, "_run", lambda _, work: (work / "document.pdf").write_bytes(output))
+
+    bad = tmp_path / "Errato.docx"
+    bad.write_text("not an Office document", encoding="utf-8")
+    page = smoke.page
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    page.click("#tabBtn-pdf")
+    page.click('[data-sub="office-pdf"]')
+    smoke.expected_http_errors.add((base_url + "/api/office-to-pdf", 400))
+    page.set_input_files("#officeInput", [office_docx, bad])
+    page.locator("#officeConvert").press("Enter")
+    expect = playwright_sync.expect
+    expect(page.locator("#officePaper")).to_be_visible(timeout=EXPECT_TIMEOUT)
+    expect(page.locator(".office-results li")).to_have_count(2)
+    expect(page.locator(".office-results li").nth(1)).to_contain_text(bad.name)
+    page.locator("#officeNextPage").press("Enter")
+    expect(page.locator("#officeNextPage")).to_have_attribute("aria-disabled", "true")
+    page.locator("#officePageText summary").press("Enter")
+    expect(page.locator("#officePageText p")).to_contain_text("Office second page")
+    download = page.locator(".office-results a[download]")
+    with page.expect_download() as save:
+        download.click()
+    with pymupdf.open(save.value.path()) as downloaded:
+        assert downloaded[0].get_text().strip() == "Office first page"
+        assert downloaded[1].get_text().strip() == "Office second page"
+    page.locator(".office-result-preview").press("Enter")
+    expect(page.locator("#officePreviewName")).to_be_focused()
+    expect(page.locator("#officePaper")).to_be_visible(timeout=EXPECT_TIMEOUT)
+    page.locator("#officeFit").press("Space")
+    expect(page.locator("#officeFit")).to_have_attribute("aria-pressed", "true")
+    assert page.locator("#officePaper").evaluate("(paper) => paper.scrollHeight > paper.clientHeight")
+    page.locator("#officeFit").press("Space")
+    if evidence := os.environ.get("VERSOCON_OFFICE_EVIDENCE"):
+        page.screenshot(path=str(Path(evidence) / "office-desktop.png"), full_page=True)
+    page.emulate_media(reduced_motion="reduce")
+    page.set_viewport_size({"width": 320, "height": 780})
+    page.click("#themeToggle")
+    expect(page.locator("html")).to_have_attribute("data-theme", "manga")
+    expect(page.locator("#mainTabs")).to_have_attribute("inert", "")
+    expect(page.locator("#mainTabs")).not_to_be_in_viewport()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    if evidence:
+        page.screenshot(path=str(Path(evidence) / "office-mobile.png"), full_page=True)
+
+
 def test_pdf_reading_mode_previews_mixed_book_and_downloads_text(smoke, base_url, tmp_path):
     import pymupdf
 
