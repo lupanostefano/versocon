@@ -22,7 +22,7 @@ PDFs to edit and sign, scans to clean, videos to convert. Everything runs on
 </p>
 
 <p align="center">
-  <img src="assets/demo/versocon-demo.gif" alt="VersoCon demo: HEIC photo conversion, live PDF editor preview, PDF compression, Pro and Manga themes" width="900">
+  <img src="packaging/store/screenshots/en/01-pdf-editor.png" alt="VersoCon PDF editor showing a live watermark preview" width="900">
 </p>
 
 ## Why VersoCon
@@ -31,9 +31,9 @@ PDFs to edit and sign, scans to clean, videos to convert. Everything runs on
   No account, no cloud, no telemetry. The session folder is removed when the app closes.
 - **One app instead of five.** Photos, PDFs and video live in the same window:
   convert, edit, compress, OCR, clean scans — no subscription, no watermark, no paywall.
-- **A PDF editor, not a toy.** 20 tools — watermark, redact, sign, forms, passwords,
-  searchable OCR — with **live preview**: every change is shown before you apply it,
-  and each result becomes the next working copy.
+- **PDF editing and review.** Preview supported edits, fill forms, apply a visual
+  signature, compare searchable text across two revisions and remove selected hidden
+  data from a copy.
 - **8 languages, two themes.** Switch between the Pro dashboard and the Manga theme,
   or between Italian, English, Spanish, French, German, Portuguese, Chinese and Japanese,
   without restarting.
@@ -44,6 +44,7 @@ PDFs to edit and sign, scans to clean, videos to convert. Everything runs on
 |------|------------|
 | **Photos** | HEIC / HEIF / JPG / PNG / WebP / BMP / TIFF / GIF → JPEG, PNG, WebP, GIF. Batch up to 500 files, quality slider, max-side resize, animated GIFs preserved. One-click **EXIF/GPS removal** before saving. Download single files or a ZIP. |
 | **PDF** | PDF → images · images → PDF · merge · split / extract pages · batch rename · compress (Low / Medium / High) · text extraction and OCR. |
+| **Batch compression and OCR** | Set a target size per image or recognize Italian and English text across multiple images. Save individual results or a ZIP. OCR exports text and searchable PDF. |
 | **PDF editor** | Pages: rotate, delete, reorder, insert blank, extract. Review: highlight, sticky notes, freehand ink, text, stamps. Privacy: redaction, find & replace (background and rotated text preserved). Document: watermark, Bates numbering, header/footer, PDF forms. Sign: 8 styles generated from your name (script fonts or your initials), or draw your own. Security: password protect/unprotect, searchable PDF. |
 | **Scan cleanup** | Straighten tilted scans, remove shadows, adaptive black & white, 4-corner perspective crop — for both photos and scanned PDFs. |
 | **Video** | Transcode to MP4 / WebM, extract audio (MP3 / M4A), export animated GIFs. Long jobs show a real progress bar with a cancel button. |
@@ -53,8 +54,9 @@ PDFs to edit and sign, scans to clean, videos to convert. Everything runs on
 
 ### Windows (recommended)
 
-1. Download `versocon-setup-X.Y.Z.exe` from [Releases](https://github.com/lupanostefano/versocon/releases/latest) and run it.
-2. Or use a package manager:
+1. Install from [Microsoft Store](https://apps.microsoft.com/detail/9ngcr80nk3kc) to receive updates through the Store.
+2. Download `versocon-setup-0.3.6.exe` from [GitHub Releases](https://github.com/lupanostefano/versocon/releases/latest).
+3. Or use a package manager:
 
 ```powershell
 winget install HikariHasegawa.VersoCon     # official Windows package manager (live)
@@ -65,15 +67,9 @@ scoop install versocon                      # Scoop, from the author's bucket (l
 <details>
 <summary><b>Windows shows "Windows protected your PC" — why, and what to check</b></summary>
 
-The installer is not code-signed yet, so SmartScreen warns about any unsigned
-open-source build. That is a generic caution, not a malware report.
-
-Before you run it:
-1. Verify the **SHA-256** of the downloaded file against the one on the
-   [Releases page](https://github.com/lupanostefano/versocon/releases/latest)
-   (v0.3.4: `658C314CC440F1AAC226DA1932EAA7C2BBAA59C8FA51965B017A8C6CECEDC1D2`).
-2. Optional: upload your copy to [VirusTotal](https://www.virustotal.com/gui/home/url).
-3. If everything checks out: **More info → Run anyway / Esegui comunque**.
+Windows may display a SmartScreen warning for the unsigned GitHub installer.
+Verify the SHA-256 against the [Releases page](https://github.com/lupanostefano/versocon/releases/latest).
+The v0.3.6 installer SHA-256 is `632db4e5276e02c3b162f939f8150f7bdc78eb5305b39a3da2608c698ac5445a`.
 
 The full guide is in [docs/security.md](docs/security.md) (English / Italiano).
 
