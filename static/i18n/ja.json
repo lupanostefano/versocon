@@ -1,4 +1,8 @@
 {
+  "pdf.text_layout": "テキスト形式",
+  "pdf.text_by_page": "文書の行",
+  "pdf.text_reading": "連続した文章",
+  "pdf.text_layout_hint": "書籍や報告書の行を段落にまとめます。ダウンロード前にテキストを確認できます。",
   "app_title": "VersoCon — 変換ツール",
   "tagline": "何でも変換 · Convert everything",
   "nav.aria": "変換の種類",

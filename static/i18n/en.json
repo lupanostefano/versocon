@@ -1,4 +1,8 @@
 {
+  "pdf.text_layout": "Text format",
+  "pdf.text_by_page": "Document lines",
+  "pdf.text_reading": "Continuous reading",
+  "pdf.text_layout_hint": "For books and reports, continuous reading rejoins lines into paragraphs. Review the text before downloading.",
   "app_title": "VersoCon — Converter",
   "tagline": "Convert everything · 何でも変換",
   "nav.aria": "Conversion type",

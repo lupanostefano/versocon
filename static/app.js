@@ -975,6 +975,7 @@
     fd.append("file", txtFile);
     fd.append("ocr", txtOcrSel.value);
     fd.append("lang", txtLang.value);
+    fd.append("layout", $("#txtLayout").value);
 
     btnTxtExtract.disabled = true;
     btnTxtExtract.textContent = IC.t("btn.extracing");

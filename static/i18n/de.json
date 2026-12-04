@@ -1,4 +1,8 @@
 {
+  "pdf.text_layout": "Textformat",
+  "pdf.text_by_page": "Dokumentzeilen",
+  "pdf.text_reading": "Fortlaufender Text",
+  "pdf.text_layout_hint": "Für Bücher und Berichte werden Zeilen zu Absätzen zusammengefügt. Prüfe den Text vor dem Download.",
   "app_title": "VersoCon — Konverter",
   "tagline": "Convert everything · 何でも変換",
   "nav.aria": "Konvertierungsart",

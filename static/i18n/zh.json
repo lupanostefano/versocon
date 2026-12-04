@@ -1,4 +1,8 @@
 {
+  "pdf.text_layout": "文本格式",
+  "pdf.text_by_page": "保留文档行",
+  "pdf.text_reading": "连续阅读",
+  "pdf.text_layout_hint": "将书籍和报告中的多行文字合并为段落。下载前可预览文本。",
   "app_title": "VersoCon — 转换器",
   "tagline": "转换一切 · 何でも変換",
   "nav.aria": "转换类型",

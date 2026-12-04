@@ -1,4 +1,8 @@
 {
+  "pdf.text_layout": "Formato del testo",
+  "pdf.text_by_page": "Righe del documento",
+  "pdf.text_reading": "Lettura continua",
+  "pdf.text_layout_hint": "Per libri e relazioni, Lettura continua ricompone le righe in paragrafi. Puoi controllare il testo prima di scaricarlo.",
   "app_title": "VersoCon — Convertitore",
   "tagline": "Convert everything · 何でも変換",
   "nav.aria": "Tipo di conversione",

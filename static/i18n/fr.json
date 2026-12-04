@@ -1,4 +1,8 @@
 {
+  "pdf.text_layout": "Format du texte",
+  "pdf.text_by_page": "Lignes du document",
+  "pdf.text_reading": "Lecture continue",
+  "pdf.text_layout_hint": "Pour les livres et rapports, la lecture continue réunit les lignes en paragraphes. Vérifiez le texte avant de le télécharger.",
   "app_title": "VersoCon — Convertisseur",
   "tagline": "Convert everything · 何でも変換",
   "nav.aria": "Type de conversion",

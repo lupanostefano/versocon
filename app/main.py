@@ -984,7 +984,8 @@ def pdf_to_text(
     request: Request,
     file: UploadFile = File(...),
     ocr: str = Form("auto"),
-    lang: str = Form("it"),
+    lang: str = Form("ita"),
+    layout: str = Form("page"),
 ):
     """Estrae il testo da un PDF. `ocr` ∈ {auto, on, off} (default auto).
 
@@ -1000,7 +1001,7 @@ def pdf_to_text(
     mode = (ocr or "auto").lower()
     if mode not in ("auto", "on", "off"):
         raise HTTPException(400, T(request, "api.ocr_mode_invalid", mode=ocr))
-    lang = (lang or "it").strip() or "eng"
+    lang = (lang or "").strip() or exconv.DEFAULT_OCR_LANG
     ocr_available = exconv.ocr_enabled()
     warning = None
     if mode in ("on", "auto") and not ocr_available:
@@ -1008,11 +1009,11 @@ def pdf_to_text(
     if mode == "on" and not ocr_available:
         raise HTTPException(501, T(request, "api.ocr_not_installed"))
     try:
-        pages_text = exconv.extract_text(data, mode=mode, lang=lang)
+        pages_text = exconv.extract_text(data, mode=mode, lang=lang, layout=layout)
     except exconv.OcrEngineMissingError as e:
         # in auto con motore assente: degrada a solo nativo (già segnalato in warning)
         if mode == "auto":
-            pages_text = exconv.extract_text(data, mode="off", lang=lang)
+            pages_text = exconv.extract_text(data, mode="off", lang=lang, layout=layout)
         else:
             raise HTTPException(501, T(request, "api.ocr_not_installed")) from e
     except ValueError as e:
@@ -1031,7 +1032,8 @@ def pdf_to_text(
         n += 1
         dst_name = f"{stem}-{n}.txt"
     dst = OUT_DIR / dst_name
-    dst.write_text("\n\n".join(t if t else "(senza testo)" for t in pages_text), encoding="utf-8")
+    text = "\n\n".join(t.strip("\n") for t in pages_text if t.strip())
+    dst.write_text(text, encoding="utf-8", newline="\n")
 
     pages_out = [
         {
@@ -1043,7 +1045,7 @@ def pdf_to_text(
     ]
     payload = {
         "pages": pages_out,
-        "text": "\n\n".join(pages_text),
+        "text": text,
         "results": [{
             "name": dst_name, "src": name,
             "size": dst.stat().st_size,

@@ -206,19 +206,27 @@
       <button class="btn btn-ghost" type="button" data-file-picker="txtPdfIn" data-i18n="btn.pdf">Scegli PDF</button>
       <input type="file" id="txtPdfIn" accept="application/pdf,.pdf" hidden />
       <div class="ctlrow">
-        <label data-i18n="pdf.ocr">OCR</label>
+        <label for="txtOcr" data-i18n="pdf.ocr">OCR</label>
         <select id="txtOcr">
           <option value="auto" selected data-i18n="pdf.ocr_auto">Automatico (solo pagine senza testo)</option>
           <option value="on" data-i18n="pdf.ocr_on">Forza OCR su tutte le pagine</option>
           <option value="off" data-i18n="pdf.ocr_off">Niente OCR (solo testo nativo)</option>
         </select>
-        <label data-i18n="pdf.ocr_lang">Lingua</label>
+        <label for="txtLang" data-i18n="pdf.ocr_lang">Lingua</label>
         <select id="txtLang">
           <option value="ita" selected data-i18n="pdf.ocr_lang_it">Italiano</option>
           <option value="eng" data-i18n="pdf.ocr_lang_en">Inglese</option>
           <option value="ita+eng" data-i18n="pdf.ocr_lang_iten">Italiano + Inglese</option>
         </select>
       </div>
+      <div class="ctlrow">
+        <label for="txtLayout" data-i18n="pdf.text_layout">Formato del testo</label>
+        <select id="txtLayout" aria-describedby="txtLayoutHint">
+          <option value="page" data-i18n="pdf.text_by_page">Righe del documento</option>
+          <option value="reading" data-i18n="pdf.text_reading">Lettura continua</option>
+        </select>
+      </div>
+      <p class="hint" id="txtLayoutHint" data-i18n="pdf.text_layout_hint">Per libri e relazioni, Lettura continua ricompone le righe in paragrafi. Puoi controllare il testo prima di scaricarlo.</p>
       <div class="outrow">
         <p class="hint" id="txtOcrStatus" hidden style="margin:0"></p>
         <button class="btn btn-ghost" id="btnOcrRecheck" type="button" data-recheck data-i18n="btn.recheck">↻ Ricontrolla</button>

@@ -19,9 +19,10 @@ import re
 import subprocess
 import threading
 from pathlib import Path
+from statistics import median
 
 import pymupdf
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageStat
 
 from . import engines
 from .proc import NO_WINDOW
@@ -166,7 +167,7 @@ def _same_row(a: dict, b: dict) -> bool:
     return horizontal and overlap > 0.5 * min(ay1 - ay0, by1 - by0) and bx0 >= ax1 - 1
 
 
-def _native_text(page: "pymupdf.Page") -> str:
+def _native_blocks(page: "pymupdf.Page"):
     """Testo nativo di una pagina, con le righe spezzate ricomposte.
 
     Nei PDF con testo giustificato ogni parola può essere scritta da sola e
@@ -175,10 +176,10 @@ def _native_text(page: "pymupdf.Page") -> str:
     l'altra da sinistra a destra, vengono riunite; ordine e caratteri restano
     quelli di get_text("text").
     """
-    rows: list[str] = []
     for block in page.get_text("dict", flags=pymupdf.TEXTFLAGS_TEXT)["blocks"]:
         if block.get("type") != 0:
             continue
+        rows: list[str] = []
         prev, row = None, ""
         for line in block["lines"]:
             text = "".join(span["text"] for span in line["spans"])
@@ -195,7 +196,39 @@ def _native_text(page: "pymupdf.Page") -> str:
             prev = line
         if prev is not None:
             rows.append(row)
-    return "".join(r + "\n" for r in rows)
+        yield block["bbox"], rows
+
+
+def _native_text(page: "pymupdf.Page") -> str:
+    return "".join(row + "\n" for _, rows in _native_blocks(page) for row in rows)
+
+
+_LIST_LINE = re.compile(r"^(?:[•▪◦‣]|[-–—]\s|\d+[.)]\s)")
+
+
+def _reading_paragraph(lines: list[str]) -> str:
+    result: list[str] = []
+    for line in (line.strip() for line in lines):
+        if not line:
+            continue
+        if not result or _LIST_LINE.match(line):
+            result.append(line)
+        elif result[-1].endswith("\u00ad"):
+            result[-1] = result[-1][:-1] + line
+        else:
+            result[-1] += " " + line
+    return "\n".join(result)
+
+
+def _reading_native(page: "pymupdf.Page") -> str:
+    blocks = []
+    for bbox, lines in _native_blocks(page):
+        paragraph = _reading_paragraph(lines)
+        if bbox[1] > 0.9 * page.rect.height and paragraph.isdecimal():
+            continue
+        if paragraph:
+            blocks.append(paragraph)
+    return "\n\n".join(blocks)
 
 
 def page_texts(data: bytes, max_pages: int | None = None) -> list[str]:
@@ -255,8 +288,8 @@ def _require_tesseract(lang: str) -> str:
     return tess
 
 
-def _recognize(tess: str, image: bytes, lang: str, output: str) -> bytes:
-    args = ("stdin", "stdout", "-l", lang)
+def _recognize(tess: str, image: bytes, lang: str, output: str, *options: str) -> bytes:
+    args = ("stdin", "stdout", "-l", lang, *options)
     if output != "txt":
         args += (output,)
     try:
@@ -276,11 +309,83 @@ def ocr_image_bytes(img: bytes, lang: str = "eng") -> str:
     return _recognize(_require_tesseract(lang), img, lang, "txt").decode("utf-8")
 
 
+def _dark_scan(page: "pymupdf.Page") -> "pymupdf.Rect | None":
+    """Detect a large, dark screenshot, including screenshots split into raster strips."""
+    bounds = pymupdf.Rect()
+    area = 0.0
+    for image in page.get_image_info():
+        rect = pymupdf.Rect(image["bbox"]) & page.rect
+        bounds |= rect
+        area += rect.get_area()
+    bounds_area = bounds.get_area()
+    if page.rotation or bounds_area < 0.25 * page.rect.get_area():
+        return None
+    if not 0.95 * bounds_area <= area <= 1.05 * bounds_area:
+        return None
+    sample = page.get_pixmap(dpi=24, clip=bounds, colorspace=pymupdf.csGRAY)
+    if not sample.width or not sample.height:
+        return None
+    gray = Image.frombytes("L", (sample.width, sample.height), sample.samples)
+    return bounds if ImageStat.Stat(gray).median[0] < 64 else None
+
+
+def _screenshot_rows(tsv: str) -> str:
+    """Recombine text across the columns of a screenshot using visual rows."""
+    words = []
+    for row in csv.DictReader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE):
+        word = (row["text"] or "").strip()
+        if row["level"] != "5" or not word:
+            continue
+        x, y, width, height = (int(row[key]) for key in ("left", "top", "width", "height"))
+        words.append((y + height / 2, x, x + width, height, word))
+    if not words:
+        return ""
+    typical_height = median(word[3] for word in words)
+    lines: list[list[tuple]] = []
+    for word in sorted(words):
+        if not lines or word[0] - lines[-1][0][0] > 0.55 * typical_height:
+            lines.append([])
+        lines[-1].append(word)
+    result = []
+    for line in lines:
+        fields = []
+        right = None
+        for _, left, end, _, word in sorted(line, key=lambda item: item[1]):
+            if right is not None:
+                fields.append("\t" if left - right > 2 * typical_height else " ")
+            fields.append(word)
+            right = end
+        result.append("".join(fields))
+    return "\n".join(result) + "\n"
+
+
+def _recognize_pdf_page(page: "pymupdf.Page", lang: str, dpi: int, scanned: bool) -> str:
+    bounds = _dark_scan(page) if scanned else None
+    region = page.rect if bounds is None else bounds
+    long_side = OCR_MAX_SIDE - (62 if bounds is not None else 2)
+    effective_dpi = max(1, min(dpi, int(72 * long_side / max(region.width, region.height))))
+    pix = page.get_pixmap(dpi=effective_dpi, clip=region, colorspace=pymupdf.csGRAY)
+    gray = Image.frombytes("L", (pix.width, pix.height), pix.samples)
+    if bounds is not None:
+        gray = ImageOps.expand(ImageOps.invert(gray), border=30, fill=255)
+    with io.BytesIO() as data:
+        gray.save(data, format="PNG", dpi=(effective_dpi, effective_dpi))
+        png = data.getvalue()
+    tess = _require_tesseract(lang)
+    if bounds is not None:
+        tsv = _recognize(tess, png, lang, "tsv", "--psm", "11").decode("utf-8")
+        rows = _screenshot_rows(tsv)
+        if rows:
+            return rows
+    return _recognize(tess, png, lang, "txt").decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+
+
 def extract_text(
     data: bytes,
     mode: str = "auto",
-    lang: str = "it",
-    ocr_dpi: int = 200,
+    lang: str = DEFAULT_OCR_LANG,
+    ocr_dpi: int = 300,
+    layout: str = "page",
 ) -> list[str]:
     """Orchestrazione: ritorna una lista di `str` una per pagina.
     mode ∈ {"auto", "on", "off"} (default "auto").
@@ -292,6 +397,8 @@ def extract_text(
     """
     if mode not in ("auto", "on", "off"):
         raise ValueError(f"Modalità OCR non valida: {mode!r}")
+    if layout not in ("page", "reading"):
+        raise ValueError(f"Formato testo non valido: {layout!r}")
     if not data:
         raise ValueError("PDF vuoto")
     try:
@@ -308,7 +415,12 @@ def extract_text(
             txt = _native_text(doc[i])
             use_ocr = mode == "on" or (mode == "auto" and not txt.strip())
             if use_ocr:
-                txt = ocr_image_bytes(_page_png(doc, i, dpi), lang=lang)
+                txt = _recognize_pdf_page(doc[i], lang, dpi, scanned=not txt.strip())
+                if layout == "reading" and "\t" not in txt:
+                    paragraphs = (_reading_paragraph(part.splitlines()) for part in re.split(r"\n[ \t]*\n", txt))
+                    txt = "\n\n".join(part for part in paragraphs if part)
+            elif layout == "reading":
+                txt = _reading_native(doc[i])
             out.append(txt)
         return out
     finally:

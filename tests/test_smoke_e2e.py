@@ -115,6 +115,43 @@ def smoke(browser):
     assert smoke.errors == [], f"errori console/browser: {smoke.errors}"
 
 
+def test_pdf_reading_mode_previews_mixed_book_and_downloads_text(smoke, base_url, tmp_path):
+    import pymupdf
+
+    with pymupdf.open() as book, pymupdf.open() as scan_source:
+        page = book.new_page()
+        page.insert_text((55, 60), "Chapter one", fontsize=24)
+        page.insert_text((55, 140), "The first line starts here.\nThe paragraph continues here.", fontsize=14)
+        scan = scan_source.new_page()
+        scan.insert_text((55, 60), "Chapter two", fontsize=24)
+        scan.insert_text((55, 145), "A bridge crosses the river.\nThe path leads back to town.", fontsize=14)
+        for size in (20, 34, 48, 62):
+            scan.draw_circle((225, 325), size, color=(0.2, 0.4, 0.7), width=2)
+        book.new_page().insert_image(scan.rect, pixmap=scan.get_pixmap(dpi=200))
+        pdf = tmp_path / "Book – sample.pdf"
+        book.save(pdf, deflate=True)
+
+    page = smoke.page
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    if not page.request.get(base_url + "/api/config").json()["ocr"]["available"]:
+        pytest.skip("Tesseract is required for the scanned book page")
+    page.click("#tabBtn-pdf")
+    page.click('[data-sub="pdf-text"]')
+    page.set_input_files("#txtPdfIn", pdf)
+    page.select_option("#txtLang", "eng")
+    page.select_option("#txtLayout", "reading")
+    page.locator("#btnTxtExtract").press("Enter")
+    preview = page.locator("#txtPreview")
+    playwright_sync.expect(preview).to_contain_text("The path leads back to town.", timeout=EXPECT_TIMEOUT)
+    result = preview.text_content()
+    assert "Chapter one\n\nThe first line starts here. The paragraph continues here." in result
+    assert "A bridge crosses the river. The path leads back to town." in result
+    with page.expect_download() as downloaded:
+        page.click("#txtDownload")
+    assert downloaded.value.path().read_text(encoding="utf-8") == result
+
+
 def test_tabular_preview_batch_and_zip(smoke, base_url):
     from openpyxl import load_workbook
 

@@ -202,6 +202,44 @@ def test_api_pdf_to_text_off(client):
     assert len(data["pages"]) == 1
 
 
+def test_reading_layout_returns_document_paragraphs_and_matching_download(client):
+    with pymupdf.open() as doc:
+        for chapter in ("First", "Second"):
+            page = doc.new_page()
+            page.insert_text((55, 55), f"{chapter} chapter", fontsize=20)
+            page.draw_rect(pymupdf.Rect(55, 78, 340, 140), fill=(0.2, 0.4, 0.7))
+            page.insert_text((55, 190), "This is the first line.\nThis line continues the paragraph.")
+            page.insert_text((55, 260), "A distinct paragraph.")
+            page.insert_text((280, 825), str(page.number + 1))
+        pdf = doc.tobytes()
+    res = client.post(
+        "/api/pdf-to-text",
+        data={"ocr": "auto", "layout": "reading"},
+        files={"file": ("sample-book.pdf", pdf, "application/pdf")},
+    )
+    assert res.status_code == 200, res.text
+    expected = "\n\n".join(
+        f"{chapter} chapter\n\nThis is the first line. This line continues the paragraph.\n\nA distinct paragraph."
+        for chapter in ("First", "Second")
+    )
+    payload = res.json()
+    assert payload["text"] == expected
+    assert client.get(payload["results"][0]["download"]).content == expected.encode()
+
+
+def test_pdf_ocr_normalizes_windows_line_endings(monkeypatch):
+    monkeypatch.setattr(ex, "_require_tesseract", lambda lang: "tesseract")
+    monkeypatch.setattr(ex, "_recognize", lambda *args: b"first line\r\nsecond line\r\n")
+    assert ex.extract_text(_text_pdf(), mode="on") == ["first line\nsecond line\n"]
+
+
+def test_screenshot_recognition_rejoins_label_and_comment_in_visual_order():
+    header = "level\tleft\ttop\twidth\theight\ttext"
+    tsv = "\n".join((header, "5\t130\t52\t70\t18\tSecond", "5\t30\t53\t32\t20\t002",
+                     "5\t130\t21\t70\t18\tFirst", "5\t30\t20\t32\t20\t001"))
+    assert ex._screenshot_rows(tsv) == "001\tFirst\n002\tSecond\n"
+
+
 def test_api_pdf_to_text_rejects_non_pdf(client):
     res = client.post(
         "/api/pdf-to-text",
