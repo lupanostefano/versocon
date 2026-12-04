@@ -240,6 +240,18 @@ def test_screenshot_recognition_rejoins_label_and_comment_in_visual_order():
     assert ex._screenshot_rows(tsv) == "001\tFirst\n002\tSecond\n"
 
 
+def test_screenshot_removes_repeated_icon_gutter_but_keeps_currency_and_paths():
+    rows = ["level\tleft\ttop\twidth\theight\ttext"]
+    for index, icon in enumerate(("£", "£", "£", "£", "&", "M"), 1):
+        y = 40 * index
+        rows.extend((f"5\t20\t{y}\t27\t27\t{icon}", f"5\t60\t{y+4}\t40\t19\tA{index}",
+                     f"5\t200\t{y+4}\t75\t19\t£25"))
+    rows.extend(("5\t3\t320\t1\t28\t\\", "5\t60\t324\t120\t19\tC:\\Books"))
+    assert ex._screenshot_rows("\n".join(rows)).splitlines() == [
+        *(f"A{index}\t£25" for index in range(1, 7)), "C:\\Books",
+    ]
+
+
 def test_api_pdf_to_text_rejects_non_pdf(client):
     res = client.post(
         "/api/pdf-to-text",

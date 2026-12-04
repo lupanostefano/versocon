@@ -337,6 +337,9 @@ def _screenshot_rows(tsv: str) -> str:
         if row["level"] != "5" or not word:
             continue
         x, y, width, height = (int(row[key]) for key in ("left", "top", "width", "height"))
+        # A one-pixel vertical rule can be recognized as a slash or pipe.
+        if width <= 2 and height >= 8 and word in ("\\", "|"):
+            continue
         words.append((y + height / 2, x, x + width, height, word))
     if not words:
         return ""
@@ -346,11 +349,31 @@ def _screenshot_rows(tsv: str) -> str:
         if not lines or word[0] - lines[-1][0][0] > 0.55 * typical_height:
             lines.append([])
         lines[-1].append(word)
+    lines = [sorted(line, key=lambda item: item[1]) for line in lines]
+    # Explorer-style screenshots often have an aligned column of square
+    # icons. Tesseract repeatedly reads these as tall pound signs. Require
+    # a repeated geometrical pattern before suppressing any leading glyph.
+    anchors = [
+        line[0][1] for line in lines
+        if len(line) > 1 and line[0][4].endswith("£")
+        and line[0][3] >= 1.1 * typical_height
+        and line[0][2] - line[0][1] <= 2 * typical_height
+    ]
+    icon_x = median(anchors) if anchors else None
+    if icon_x is not None and sum(abs(x - icon_x) <= 0.55 * typical_height for x in anchors) < 4:
+        icon_x = None
     result = []
     for line in lines:
+        _, start, finish, height, first = line[0]
+        if (icon_x is not None and len(line) > 1
+                and abs(start - icon_x) <= 0.55 * typical_height
+                and finish - start <= 2.2 * typical_height
+                and height >= 1.1 * typical_height and len(first) <= 3
+                and not any(char.isdecimal() for char in first)):
+            line = line[1:]
         fields = []
         right = None
-        for _, left, end, _, word in sorted(line, key=lambda item: item[1]):
+        for _, left, end, _, word in line:
             if right is not None:
                 fields.append("\t" if left - right > 2 * typical_height else " ")
             fields.append(word)
