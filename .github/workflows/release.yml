@@ -1,8 +1,6 @@
-name: Release (Windows installer)
+name: Build Windows installer for validation
 
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       version:
@@ -13,7 +11,7 @@ jobs:
   build-installer:
     runs-on: windows-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -33,13 +31,16 @@ jobs:
         shell: pwsh
         run: ./packaging/fetch_engines.ps1
 
-      - name: Set app + installer version from tag/manual input
+      - name: Set app and installer version from manual input
         id: ver
         shell: pwsh
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
         run: |
-          $raw = "${{ github.event.inputs.version }}"
-          if (-not $raw) { $raw = "${{ github.ref_name }}" }
-          $v = ($raw -replace '^v','').Trim()
+          $v = ($env:REQUESTED_VERSION -replace '^v','').Trim()
+          if ($v -notmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
+            throw 'Expected a version in MAJOR.MINOR.PATCH format.'
+          }
           Write-Host "Versione: $v"
           $iss = "packaging/inno/versocon.iss"
           $c = [IO.File]::ReadAllText($iss)
@@ -62,18 +63,14 @@ jobs:
         run: |
           $exe = Get-ChildItem "dist" -Filter "*.exe" | Select-Object -First 1
           if (-not $exe) { throw "setup .exe non trovato in dist/" }
-          "name=${$exe.Name.Replace('.exe','')}" >> $env:GITHUB_OUTPUT
+          "name=$($exe.BaseName)" >> $env:GITHUB_OUTPUT
           "size=${$exe.Length}" >> $env:GITHUB_OUTPUT
           Write-Output "Installer: $($exe.FullName) ($(($exe.Length/1MB).ToString('F0')) MB)"
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+      # Public releases use the exact installer that passed the Windows release gate.
+      - name: Upload installer for validation
+        uses: actions/upload-artifact@v7
         with:
-          draft: false
-          prerelease: false
-          body_path: docs/security.md
-          tag_name: ${{ github.event.inputs.version || github.ref_name }}
-          fail_on_unmatched_files: true
-          files: |
-            dist/*.exe
-            assets/demo/versocon-demo.gif
+          name: ${{ steps.artifact.outputs.name }}
+          path: dist/*.exe
+          if-no-files-found: error
