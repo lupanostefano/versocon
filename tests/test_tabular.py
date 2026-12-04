@@ -51,7 +51,10 @@ def test_xlsx_selected_sheet_and_formula_safe_csv(client):
 
     args = (client, "bilancio.xlsx", source.getvalue())
     preview = post(*args, sheet=2, preview_only="true")
-    assert preview.json() == {"sheet": "Budget", "rows": [["=1+1", "plain", "-45"]], "truncated": False}
+    assert preview.json() == {
+        "sheet": "Budget", "rows": [["'=1+1", "plain", "-45"]], "truncated": False,
+        "protected_cells": [{"row": 0, "column": 0, "before": "=1+1"}],
+    }
     result = post(*args, sheet=2, delimiter="tab").json()["results"][0]
     csv_payload = client.get(result["download"]).content.decode("utf-8-sig")
     assert list(csv.reader(io.StringIO(csv_payload), delimiter="\t")) == [["'=1+1", "plain", "-45"]]
@@ -92,6 +95,7 @@ def test_pdf_exports_tables_from_selected_page(client):
     assert post(client, "table.pdf", data, page=1).status_code == 400
     preview = post(client, "table.pdf", data, page=2, preview_only="true")
     assert preview.status_code == 200 and preview.json()["rows"][1] == ["00123", "Notebook"]
+    assert preview.json()["table_count"] == 2
     response = post(client, "table.pdf", data, page=2)
     assert response.status_code == 200
     result = response.json()["results"][0]

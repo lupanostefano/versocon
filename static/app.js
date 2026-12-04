@@ -299,7 +299,8 @@
     const status = root.querySelector("[data-batch-status]");
     const cancel = root.querySelector("[data-batch-cancel]");
     const zip = root.querySelector("[data-batch-zip]");
-    const options = [...root.querySelectorAll("select, input[type=number]")];
+    const output = root.querySelector("[data-batch-output]");
+    const options = [...root.querySelectorAll("select, input[type=number]")].filter((option) => option !== preview?.select);
     const queue = [];
     const maxFiles = 500;
     let entries = [];
@@ -308,6 +309,8 @@
     let statusKey = "";
     let statusValues;
     let previewRequest;
+    let previewFile;
+    let previewEnabled = false;
 
     function setStatus(key, values) {
       statusKey = key;
@@ -319,16 +322,33 @@
       queueList.hidden = queue.length === 0;
       queueList.innerHTML = queue.map((file, i) => `
         <li class="file"><span class="fname" title="${esc(file.name)}">${esc(file.name)}</span>
+          ${preview ? `<span class="table-route">${esc(preview.route(file))}</span>` : ""}
           <span class="fsize">${fmtBytes(file.size)}</span>
           <button type="button" class="rm" data-batch-remove="${i}" ${busy ? "disabled" : ""}
             aria-label="${esc(IC.t("batch.remove", { name: file.name }))}">✕</button></li>`).join("");
       start.disabled = busy || queue.length === 0;
-      if (preview) preview.button.disabled = busy || queue.length === 0 || !!previewRequest;
+      if (preview) {
+        preview.sync(queue);
+        preview.button.disabled = busy || queue.length === 0;
+        preview.button.setAttribute("aria-disabled", String(busy || queue.length === 0 || !!previewRequest));
+        const selected = Math.max(0, queue.indexOf(previewFile));
+        previewFile = queue[selected];
+        if (preview.select.options.length !== queue.length || [...preview.select.options].some((option, i) => option.text !== queue[i]?.name)) {
+          preview.select.replaceChildren(...queue.map((file, i) => new Option(file.name, String(i))));
+        }
+        preview.select.value = String(selected);
+        preview.select.disabled = busy;
+      }
     }
 
     function renderBatchResults() {
+      const focused = resultList.contains(document.activeElement)
+        ? document.activeElement.getAttribute("href") : null;
+      if (output) output.hidden = entries.length === 0;
       resultList.hidden = entries.length === 0;
       resultList.innerHTML = entries.map(resultRow).join("");
+      if (focused) [...resultList.querySelectorAll("a[download]")]
+        .find((link) => link.getAttribute("href") === focused)?.focus({ preventScroll: true });
       zip.hidden = busy || entries.filter((entry) => !entry.error).length < 2;
     }
 
@@ -337,6 +357,7 @@
       previewRequest?.abort();
       previewRequest = null;
       preview?.render(null);
+      if (statusKey.startsWith("table.preview_")) setStatus("");
     }
     function enqueue(files) {
       if (busy || !files.length) return;
@@ -354,11 +375,18 @@
       input.value = "";
     });
     if (root.hasAttribute("data-batch-drop")) {
+      const zone = root.querySelector("[data-batch-drop-zone]");
       root.addEventListener("dragover", (event) => {
-        if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        if (zone) zone.classList.toggle("is-dragging", !busy);
+      });
+      root.addEventListener("dragleave", (event) => {
+        if (!root.contains(event.relatedTarget)) zone?.classList.remove("is-dragging");
       });
       root.addEventListener("drop", (event) => {
         event.preventDefault();
+        zone?.classList.remove("is-dragging");
         enqueue(event.dataTransfer.files);
       });
     }
@@ -373,13 +401,24 @@
       (next || pick).focus();
     });
     if (preview) {
-      for (const option of options) option.addEventListener("change", () => {
+      function refreshPreview() {
         clearPreview();
         renderQueue();
+        if (previewEnabled) requestPreview(true);
+      }
+      preview.select.addEventListener("change", () => {
+        previewFile = queue[Number(preview.select.value)];
+        refreshPreview();
       });
-      preview.button.addEventListener("click", async () => {
-        if (busy || !queue.length || previewRequest) return;
-        const settings = getOptions();
+      for (const option of options) option.addEventListener("change", refreshPreview);
+      preview.button.addEventListener("click", () => {
+        previewEnabled = true;
+        requestPreview();
+      });
+      async function requestPreview(quiet = false) {
+        if (busy || !previewFile || previewRequest) return;
+        const file = previewFile;
+        const settings = getOptions([file], quiet);
         if (!settings) return;
         clearPreview();
         const controller = new AbortController();
@@ -388,14 +427,14 @@
         setStatus("table.preview_working");
         try {
           const form = new FormData();
-          form.append("file", queue[0]);
+          form.append("file", file);
           form.append("preview_only", "true");
           for (const [name, value] of Object.entries(settings)) form.append(name, value);
           const response = await fetch(endpoint, { method: "POST", body: form, signal: controller.signal });
           const data = await response.json().catch(() => ({}));
           if (previewRequest !== controller) return;
           if (response.ok) {
-            preview.render(data);
+            preview.render(data, file);
             setStatus(data.rows.length ? "table.preview_ready" : "table.preview_empty");
           } else {
             setStatus("table.preview_error", { error: typeof data.detail === "string" ? data.detail : IC.t("dyn.generic_error") });
@@ -408,7 +447,7 @@
             renderQueue();
           }
         }
-      });
+      }
     }
     cancel.addEventListener("click", () => {
       stopping = true;
@@ -433,8 +472,9 @@
     });
     start.addEventListener("click", async () => {
       if (busy || !queue.length) return;
-      const settings = getOptions();
+      const settings = getOptions(queue);
       if (!settings) return;
+      previewEnabled = false;
       clearPreview();
       const restoreFocus = document.activeElement === start;
       busy = true;
@@ -467,6 +507,7 @@
           } catch (error) {
             entries.push({ name: file.name, error: error.message || IC.t("dyn.generic_error") });
           }
+          if (output) renderBatchResults();
         }
       } finally {
         const failed = entries.filter((entry) => entry.error).length;
@@ -484,7 +525,6 @@
       }
     });
     document.addEventListener("vscon:lang", () => {
-      const focusedLink = [...resultList.querySelectorAll("a[download]")].indexOf(document.activeElement);
       if (queueList.contains(document.activeElement)) {
         const i = document.activeElement.dataset.batchRemove;
         renderQueue();
@@ -493,7 +533,6 @@
         renderQueue();
       }
       renderBatchResults();
-      if (focusedLink >= 0) resultList.querySelectorAll("a[download]")[focusedLink]?.focus({ preventScroll: true });
       setStatus(statusKey, statusValues);
     });
   }
@@ -626,31 +665,67 @@
   selectTab(tabButtons.find((b) => b.classList.contains("active")) || tabButtons[0]);
 
   const tablePreview = $("#tablePreview");
-  bindFileBatch(TABS.tables, $("#tableInput"), $("#tableConvert"), "/api/convert-table", () => {
-    if (!$("#tableSheet").reportValidity() || !$("#tablePage").reportValidity()) return null;
-    return { delimiter: $("#tableDelimiter").value, encoding: $("#tableEncoding").value,
-      sheet: $("#tableSheet").value, page: $("#tablePage").value };
+  const tableSheet = $("#tableSheet");
+  const tablePage = $("#tablePage");
+  const tableFormats = { csv: "CSV → XLSX", xlsx: "XLSX → CSV", pdf: "PDF → XLSX" };
+  function tableType(file) {
+    const dot = file.name.lastIndexOf(".");
+    return dot > 0 ? file.name.slice(dot + 1).toLowerCase() : "";
+  }
+  function tableRoute(file) {
+    const type = tableType(file);
+    return Object.hasOwn(tableFormats, type) ? tableFormats[type] : IC.t("table.unsupported");
+  }
+  function showTableNote(key) {
+    const note = document.createElement("p");
+    note.className = "table-preview-note muted";
+    note.dataset.i18n = key;
+    note.textContent = IC.t(key);
+    tablePreview.append(note);
+  }
+  bindFileBatch(TABS.tables, $("#tableInput"), $("#tableConvert"), "/api/convert-table", (files, quiet) => {
+    const types = new Set(files.map(tableType));
+    const validity = quiet ? "checkValidity" : "reportValidity";
+    if (types.has("xlsx") && !tableSheet[validity]()) return null;
+    if (types.has("pdf") && !tablePage[validity]()) return null;
+    return {
+      delimiter: $("#tableDelimiter").value, encoding: $("#tableEncoding").value,
+      sheet: types.has("xlsx") ? tableSheet.value : 1, page: types.has("pdf") ? tablePage.value : 1,
+    };
   }, undefined, {
     button: $("#tablePreviewButton"),
-    render(data) {
+    select: $("#tablePreviewFile"),
+    route: tableRoute,
+    sync(files) {
+      const types = new Set(files.map(tableType));
+      $("#tableOptions").hidden = !Object.keys(tableFormats).some((type) => types.has(type));
+      $("#tableActions").hidden = files.length === 0;
+      $("#tableConvertActions").hidden = files.length === 0;
+      for (const element of TABS.tables.querySelectorAll("[data-table-for]")) {
+        element.hidden = !element.dataset.tableFor.split(" ").some((type) => types.has(type));
+      }
+    },
+    render(data, file) {
       tablePreview.hidden = !data?.rows.length;
       if (tablePreview.hidden) {
         tablePreview.replaceChildren();
         return;
       }
       const columns = Math.max(...data.rows.map((row) => row.length));
-      tablePreview.innerHTML = `<table><caption>${esc(data.sheet || IC.t("table.preview"))}</caption><thead><tr>${
+      const protectedCells = new Map((data.protected_cells || []).map((cell) => [`${cell.row}:${cell.column}`, cell.before]));
+      const heading = [file.name, data.sheet].filter(Boolean).join(" · ");
+      tablePreview.innerHTML = `<table><caption id="tablePreviewCaption"><span>${esc(heading)}</span><span class="table-route">${esc(tableRoute(file))}</span></caption><thead><tr>${
         Array.from({ length: columns }, (_, i) => `<th scope="col">${i + 1}</th>`).join("")
-      }</tr></thead><tbody>${data.rows.map((row) => `<tr>${
-        Array.from({ length: columns }, (_, i) => `<td>${esc(row[i] ?? "")}</td>`).join("")
+      }</tr></thead><tbody>${data.rows.map((row, index) => `<tr>${
+        Array.from({ length: columns }, (_, i) => {
+          const before = protectedCells.get(`${index}:${i}`);
+          if (before === undefined) return `<td>${esc(row[i] ?? "")}</td>`;
+          return `<td class="table-cell-change"><del>${esc(before)}</del><ins>${esc(row[i])}</ins></td>`;
+        }).join("")
       }</tr>`).join("")}</tbody></table>`;
-      if (data.truncated) {
-        const note = document.createElement("p");
-        note.className = "muted";
-        note.dataset.i18n = "table.preview_truncated";
-        note.textContent = IC.t("table.preview_truncated");
-        tablePreview.append(note);
-      }
+      if (protectedCells.size) showTableNote("table.protected_note");
+      if (data.table_count > 1) showTableNote("table.first_detected");
+      if (data.truncated) showTableNote("table.preview_truncated");
     },
   });
 

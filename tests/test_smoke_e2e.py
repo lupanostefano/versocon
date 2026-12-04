@@ -146,6 +146,68 @@ def test_tabular_preview_batch_and_zip(smoke, base_url):
     assert not smoke.update_calls()
 
 
+def test_tabular_preview_selection_and_visible_changes(smoke, base_url):
+    from openpyxl import Workbook
+
+    book = Workbook()
+    book.active.title = "Sales"
+    book.active.append(["Identifier"])
+    cell = book.active.cell(2, 1, "=literal")
+    cell.data_type = "s"
+    source = io.BytesIO()
+    book.save(source)
+    book.close()
+
+    page = smoke.page
+    expect = playwright_sync.expect
+    page.set_viewport_size({"width": 390, "height": 840})
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    page.click("#navToggle")
+    page.click("#tabBtn-tables")
+    expect(page.locator("#tableOptions")).to_be_hidden()
+    transfer = page.evaluate_handle("""() => {
+      const data = new DataTransfer();
+      data.items.add(new File(['id\\n00123'], 'first.csv', {type:'text/csv'}));
+      return data;
+    }""")
+    page.dispatch_event("#tabTables", "dragover", {"dataTransfer": transfer})
+    expect(page.locator("#tabTables .table-drop")).to_have_class("table-drop is-dragging")
+    page.dispatch_event("#tabTables", "drop", {"dataTransfer": transfer})
+    expect(page.locator("#tabTables .table-drop")).to_have_class("table-drop")
+    page.set_input_files("#tableInput", {
+        "name": "sales.xlsx", "mimeType": "application/octet-stream", "buffer": source.getvalue(),
+    })
+    expect(page.locator("#tabTables .table-queue")).to_contain_text("CSV → XLSX")
+    expect(page.locator("#tabTables .table-queue")).to_contain_text("XLSX → CSV")
+    expect(page.locator("#tableEncoding")).to_be_visible()
+    expect(page.locator("#tableSheet")).to_be_visible()
+    expect(page.locator("#tablePage")).to_be_hidden()
+    page.select_option("#tablePreviewFile", "1")
+    page.locator("#tablePreviewButton").focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#tablePreview caption")).to_contain_text("sales.xlsx · Sales", timeout=EXPECT_TIMEOUT)
+    expect(page.locator("#tablePreview del")).to_have_text("=literal")
+    expect(page.locator("#tablePreview ins")).to_have_text("'=literal")
+    expect(page.locator("#tablePreviewButton")).to_be_focused()
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    page.select_option("#tablePreviewFile", "0")
+    expect(page.locator("#tablePreview caption")).to_contain_text("first.csv", timeout=EXPECT_TIMEOUT)
+    expect(page.locator("#tablePreview td").get_by_text("00123")).to_be_visible()
+    page.select_option("#tablePreviewFile", "1")
+    expect(page.locator("#tablePreview ins")).to_have_text("'=literal", timeout=EXPECT_TIMEOUT)
+
+    page.click('#tabTables [data-batch-remove="0"]')
+    expect(page.locator("#tableEncoding")).to_be_hidden()
+    expect(page.locator("#tableSheet")).to_be_visible()
+    page.click("#tableConvert")
+    link = page.locator("#tabTables [data-batch-results] a[download]")
+    expect(link).to_be_visible(timeout=EXPECT_TIMEOUT)
+    with page.expect_download() as downloaded:
+        link.click()
+    assert Path(downloaded.value.path()).read_text(encoding="utf-8-sig").splitlines() == ["Identifier", "'=literal"]
+
+
 def test_primo_avvio_benvenuto_lingua_e_optin_off(smoke, base_url):
     page = smoke.page
     smoke.goto(base_url)

@@ -84,16 +84,27 @@ def _csv_value(value):
     return value
 
 
-def _preview_rows(rows, label=None):
+def _preview_rows(rows, label=None, *, csv_export=False):
     sample = list(islice(_bounded_rows(rows), PREVIEW_ROWS + 1))
-    display = [[str(value) if value is not None else "" for value in row[:PREVIEW_COLUMNS]]
-               for row in sample[:PREVIEW_ROWS]]
-    return {
+    raw = [row[:PREVIEW_COLUMNS] for row in sample[:PREVIEW_ROWS]]
+    display = [[str(value) if value is not None else "" for value in row] for row in raw]
+    result = {
         "sheet": label,
         "rows": [[value[:240] for value in row] for row in display],
         "truncated": (len(sample) > PREVIEW_ROWS or any(len(row) > PREVIEW_COLUMNS for row in sample)
                       or any(len(value) > 240 for row in display for value in row)),
     }
+    if csv_export:
+        protected = []
+        for i, row in enumerate(raw):
+            for j, value in enumerate(row):
+                exported = _csv_value(value)
+                if exported != value:
+                    protected.append({"row": i, "column": j, "before": display[i][j][:240]})
+                    result["rows"][i][j] = exported[:240]
+        if protected:
+            result["protected_cells"] = protected
+    return result
 
 
 def _pdf_tables(data, number):
@@ -122,9 +133,10 @@ def _pdf_tables(data, number):
 
 def preview(data, source, delimiter, encoding, sheet, page):
     if source == "pdf":
-        return _preview_rows(_pdf_tables(data, page)[0])
+        tables = _pdf_tables(data, page)
+        return {**_preview_rows(tables[0]), "table_count": len(tables)}
     with source_rows(data, source, delimiter, encoding, sheet) as (rows, label):
-        return _preview_rows(rows, label)
+        return _preview_rows(rows, label, csv_export=source == "xlsx")
 
 
 def _write_xlsx(sheets):

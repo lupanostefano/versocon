@@ -942,39 +942,63 @@
 
   <section class="card" id="tabTables" role="tabpanel" aria-labelledby="tabBtn-tables" tabindex="-1" data-batch-drop hidden>
     <h3 class="panel-title" data-i18n="table.title">Converti tabelle</h3>
-    <p class="muted" data-i18n="table.hint">Trascina o scegli file CSV, XLSX e PDF.</p>
-    <input id="tableInput" type="file" accept=".csv,.xlsx,.pdf" multiple hidden>
-    <button type="button" class="btn btn-ghost" data-batch-pick data-i18n="drop.pick">Scegli file</button>
-    <ul class="filelist" data-batch-files hidden></ul>
-    <div class="controls">
-      <label data-i18n-text="table.delimiter">Separatore CSV
+    <div class="table-drop" data-batch-drop-zone>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/>
+      </svg>
+      <div>
+        <p data-i18n="table.hint">Trascina o scegli file CSV, XLSX e PDF.</p>
+        <p class="table-formats" aria-hidden="true">CSV ↔ XLSX · PDF → XLSX</p>
+      </div>
+      <input id="tableInput" type="file" accept=".csv,.xlsx,.pdf" multiple hidden>
+      <button type="button" class="btn btn-ghost" data-batch-pick data-i18n="drop.pick">Scegli file</button>
+    </div>
+    <ul class="filelist table-queue" data-batch-files hidden></ul>
+    <fieldset id="tableOptions" class="table-options" hidden>
+      <legend data-i18n="table.options">Opzioni di conversione</legend>
+      <div class="table-options-grid">
+      <label data-table-for="csv xlsx" data-i18n-text="table.delimiter">Separatore CSV
         <select id="tableDelimiter">
           <option value="comma" data-i18n="table.comma">Virgola</option>
           <option value="semicolon" data-i18n="table.semicolon">Punto e virgola</option>
           <option value="tab" data-i18n="table.tab">Tabulazione</option>
         </select>
       </label>
-      <label data-i18n-text="table.encoding">Codifica CSV in ingresso
+      <label data-table-for="csv" data-i18n-text="table.encoding">Codifica CSV in ingresso
         <select id="tableEncoding"><option value="utf8">UTF-8</option><option value="windows1252">Windows-1252</option></select>
       </label>
-      <label data-i18n-text="table.sheet">Foglio XLSX (numero)
-        <input id="tableSheet" type="number" min="1" max="1000" value="1" step="1">
+      <label data-table-for="xlsx" data-i18n-text="table.sheet">Foglio XLSX (numero)
+        <input id="tableSheet" type="number" min="1" max="1000" value="1" step="1" required>
       </label>
-      <label data-i18n-text="table.page">Pagina PDF (numero)
-        <input id="tablePage" type="number" min="1" value="1" step="1">
+      <label data-table-for="pdf" data-i18n-text="table.page">Pagina PDF (numero)
+        <input id="tablePage" type="number" min="1" value="1" step="1" required>
       </label>
+      </div>
+      <p class="muted" data-table-for="csv" data-i18n="table.csv_hint">XLSX conserva i campi del CSV come testo, compresi gli zeri iniziali.</p>
+      <p class="muted" data-table-for="xlsx" data-i18n="table.values">Il CSV esporta i valori salvati del foglio XLSX scelto.</p>
+      <p class="muted" data-table-for="pdf" data-i18n="table.pdf_hint">Dal PDF esporta in XLSX le tabelle con bordi e testo selezionabile della pagina scelta.</p>
+    </fieldset>
+    <div id="tableActions" class="table-actions" hidden>
+      <div class="table-preview-tools">
+        <label data-i18n-text="table.preview_file">File da vedere in anteprima
+          <select id="tablePreviewFile"></select>
+        </label>
+        <button type="button" class="btn btn-ghost" id="tablePreviewButton" data-i18n="table.preview">Mostra anteprima</button>
+      </div>
     </div>
-    <p class="muted" data-i18n="table.values">Il CSV esporta i valori salvati del foglio scelto. I campi importati dal CSV sono testo.</p>
-    <p class="muted" data-i18n="table.pdf_hint">Dal PDF esporta in XLSX le tabelle con bordi e testo selezionabile della pagina scelta.</p>
-    <div class="actions">
-      <button type="button" class="btn btn-ghost" id="tablePreviewButton" disabled data-i18n="table.preview">Anteprima del primo file</button>
+    <p class="table-status" role="status" aria-live="polite" data-batch-status></p>
+    <div id="tablePreview" class="table-preview" role="region" tabindex="0" aria-labelledby="tablePreviewCaption" hidden></div>
+    <div id="tableConvertActions" class="table-convert-actions" hidden>
       <button type="button" class="btn btn-primary" id="tableConvert" disabled data-i18n="btn.convert">Converti</button>
       <button type="button" class="btn btn-ghost" data-batch-cancel hidden data-i18n="job.cancel">Annulla</button>
-      <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">Scarica ZIP</button>
     </div>
-    <p role="status" aria-live="polite" data-batch-status></p>
-    <div id="tablePreview" class="table-preview" role="region" tabindex="0" data-i18n-attr="aria-label:table.preview" hidden></div>
-    <ul class="filelist" data-batch-results hidden></ul>
+    <section class="table-results" data-batch-output hidden aria-labelledby="tableResultsHeading">
+      <div class="table-results-header">
+        <h4 id="tableResultsHeading" data-i18n="table.results">File convertiti</h4>
+        <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">Scarica ZIP</button>
+      </div>
+      <ul class="filelist" data-batch-results hidden></ul>
+    </section>
   </section>
 
   <section class="card" id="tabVideo" role="tabpanel" aria-labelledby="tabBtn-video" tabindex="-1" hidden>

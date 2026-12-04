@@ -1380,6 +1380,80 @@ html.theme-pro .jobbar { box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 }
 
 
+#tabTables { container: table-workspace / inline-size; }
+html:not(.theme-pro) #tabBtn-tables .nav-ic { display: inline-block; inline-size: 1rem; block-size: 1rem; }
+
+.table-drop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: clamp(0.75rem, 2.5vw, 1.25rem);
+  background: var(--paper);
+  border: var(--border);
+  border-style: dashed;
+  border-radius: var(--radius);
+}
+.table-drop:focus-within,
+.table-drop.is-dragging { border-color: var(--red); }
+.table-drop svg { width: 1.8rem; height: 1.8rem; color: var(--red-text); }
+.table-drop p { margin: 0; }
+.table-drop .table-formats {
+  margin-block-start: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+.table-route {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.table-options {
+  min-inline-size: 0;
+  margin: 1.25rem 0 0;
+  padding: 0.65rem 1rem 1rem;
+  border: var(--border);
+  border-radius: var(--radius);
+}
+.table-options legend { padding-inline: 0.4rem; font-weight: 700; }
+.table-options-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+}
+.table-options label,
+.table-preview-tools label { display: grid; min-width: 0; gap: 0.35rem; }
+.table-options label select,
+.table-options label input,
+.table-preview-tools select {
+  width: 100%;
+  min-inline-size: 0;
+  min-block-size: 40px;
+  padding-inline: 0.65rem;
+  border: var(--border);
+  border-radius: 0.5rem;
+  background-color: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.table-options p { margin: 0.65rem 0 0; font-size: 0.875rem; }
+.table-actions,
+.table-preview-tools,
+.table-convert-actions,
+.table-results-header { display: flex; align-items: end; gap: 0.75rem; }
+.table-actions { justify-content: space-between; margin-block-start: 1rem; }
+.table-preview-tools { flex: 1 1 20rem; min-inline-size: 0; }
+.table-preview-tools label { flex: 1; max-inline-size: 22rem; }
+.table-actions button, .table-convert-actions button { min-block-size: 40px; }
+.table-convert-actions { justify-content: end; margin-block-start: 0.75rem; }
+.table-status { margin-block: 0.85rem 0.4rem; }
+.table-status:empty { display: none; }
+.table-results { margin-block-start: 1rem; }
+.table-results-header { justify-content: space-between; align-items: center; }
+.table-results-header h4 { margin: 0; }
 .table-preview {
   overflow: auto;
   max-block-size: 24rem;
@@ -1389,9 +1463,33 @@ html.theme-pro .jobbar { box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 }
 .table-preview table { width: 100%; border-collapse: collapse; }
 .table-preview caption { text-align: start; font-weight: 700; }
+.table-preview caption .table-route { display: inline-block; margin-inline-start: 0.75rem; }
+.table-preview caption span { overflow-wrap: anywhere; }
 .table-preview caption,
 .table-preview th,
 .table-preview td { padding: 0.5rem 0.75rem; }
 .table-preview th,
 .table-preview td { border: var(--border); text-align: start; vertical-align: top; }
 .table-preview td { min-inline-size: 6rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.table-preview th { background: var(--paper); }
+.table-preview-note { padding-inline: 0.75rem; font-size: 0.875rem; }
+.table-cell-change del, .table-cell-change ins { display: block; }
+.table-cell-change ins { margin-block-start: 0.25rem; font-weight: 700; }
+
+@container table-workspace (max-width: 580px) {
+  .table-actions { align-items: stretch; flex-direction: column; }
+  .table-preview-tools { flex: auto; }
+  .table-preview-tools label { max-inline-size: none; }
+  .table-convert-actions button { flex: 1; }
+}
+
+@container table-workspace (max-width: 385px) {
+  .table-drop { grid-template-columns: auto minmax(0, 1fr); }
+  .table-drop button { grid-column: 1 / -1; }
+  .table-preview-tools { align-items: stretch; flex-direction: column; }
+  .table-preview-tools label { flex: auto; }
+  .table-queue .file { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+  .table-queue .file .fname { grid-column: 1 / 3; }
+  .table-queue .file .rm { grid-column: 3; grid-row: 1 / 3; align-self: center; }
+  .table-queue .file .fsize { grid-column: 2; grid-row: 2; }
+}
