@@ -158,7 +158,7 @@ jobs:
           New-Item -ItemType Directory -Path candidate | Out-Null
           python packaging/msix/build_msix.py --dist dist/Versocon --version $env:VERSOCON_CANDIDATE_VERSION `
             --name HikariHasegawa.Versocon --publisher 'CN=5D37776B-7FD8-4952-8F23-6A044902DAFD' `
-            --publisher-display 'Hikari Hasegawa' --display-name VersoCon `
+            --publisher-display 'Stefano Lupano' --display-name VersoCon `
             --out "candidate/VersoCon-$env:VERSOCON_CANDIDATE_VERSION.msix"
 
       - name: Record exact artifact checksums

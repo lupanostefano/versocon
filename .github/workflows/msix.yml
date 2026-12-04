@@ -16,7 +16,7 @@ on:
 env:
   MSIX_NAME: HikariHasegawa.Versocon
   MSIX_PUBLISHER: CN=5D37776B-7FD8-4952-8F23-6A044902DAFD
-  MSIX_PUBLISHER_DISPLAY: Hikari Hasegawa
+  MSIX_PUBLISHER_DISPLAY: Stefano Lupano
 
 jobs:
   msix:

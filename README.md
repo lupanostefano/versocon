@@ -57,12 +57,12 @@ PDFs to edit and sign, scans to clean, videos to convert. Everything runs on
 ### Windows (recommended)
 
 1. Install from [Microsoft Store](https://apps.microsoft.com/detail/9ngcr80nk3kc) to receive updates through the Store.
-2. Download `versocon-setup-0.3.6.exe` from [GitHub Releases](https://github.com/lupanostefano/versocon/releases/latest).
+2. Download `versocon-setup-0.3.7.exe` from [GitHub Releases](https://github.com/lupanostefano/versocon/releases/latest).
 3. Or use a package manager:
 
 ```powershell
 winget install HikariHasegawa.VersoCon     # official Windows package manager (live)
-scoop bucket add HikariHasegawa https://github.com/lupanostefano/bucket
+scoop bucket add versocon https://github.com/lupanostefano/bucket
 scoop install versocon                      # Scoop, from the author's bucket (live)
 ```
 
@@ -71,7 +71,7 @@ scoop install versocon                      # Scoop, from the author's bucket (l
 
 Windows may display a SmartScreen warning for the unsigned GitHub installer.
 Verify the SHA-256 against the [Releases page](https://github.com/lupanostefano/versocon/releases/latest).
-The v0.3.6 installer SHA-256 is `632db4e5276e02c3b162f939f8150f7bdc78eb5305b39a3da2608c698ac5445a`.
+The v0.3.7 installer SHA-256 is `f7ff28c4a0c8ced5da08cfd5dcd5d422522e54f250fe71d00ebbf95bb9c93edd`.
 
 The full guide is in [docs/security.md](docs/security.md) (English / Italiano).
 
