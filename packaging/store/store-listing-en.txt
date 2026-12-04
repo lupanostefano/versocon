@@ -1,13 +1,9 @@
-Convert and edit photos, PDFs and videos — 100% on your own PC.
-Free, fully offline, no account and no telemetry: your files never leave your computer.
+VersoCon brings PDF, photo, and video tools together in one free, open-source app. Compare two revisions of a document, shrink a whole batch of images, or make a scan searchable. Files are processed on your PC, with no VersoCon account, subscription, or telemetry.
 
-• Photos: HEIC/HEIF, JPG, PNG, WebP, BMP, TIFF and GIF → JPEG, PNG or WebP. Up to 500 files at once, adjustable quality, resize, ZIP download and one-click EXIF/GPS removal.
-• PDF: to and from images, merge, split/extract pages, batch rename, compression (low/medium/high) and text extraction with OCR.
-• PDF editor (20 tools): rotate, delete, reorder, insert and extract pages; watermark, text, stamps, sticky notes, highlight and underline, freehand ink; redaction, find & replace, Bates numbering, header and footer; fill PDF forms; sign with 8 styles or draw your own; password protect/unprotect and make a PDF searchable. Every change has a live preview before you apply it, and results chain together.
-• Scan cleanup: straighten tilted scans, remove shadows, adaptive black & white, 4-corner perspective crop — for photos and scanned PDFs.
-• Video: convert to MP4 or WebM, extract audio (MP3/M4A), export animated GIFs. Long jobs show a real progress bar with a cancel button.
-• Private by design: everything runs locally on 127.0.0.1; no uploads, no account, no ads and no telemetry. The session folder is removed when the app closes.
-• Comfort: 8 languages (Italian, English, Spanish, French, German, Portuguese, Chinese, Japanese), Pro or Manga theme, accessible contrast, keyboard navigation and reduced-motion support.
-• Genuinely free: no subscription, no watermark, no "Pro" paywall.
+• Work with PDFs. Merge, split, and reorder pages. Add text, watermarks, notes, highlights, and visual signatures, or fill out forms. Preview supported edits before applying them.
+• Check what changed and what you share. Compare searchable text side by side in two PDFs. Before sending a copy, inspect and remove selected types of metadata, attachments, and annotations.
+• Recover text from scans. Straighten pages, correct shadows, and crop in perspective. Run OCR in English or Italian on multiple images and save text files or searchable PDFs.
+• Prepare images in batches. Convert files including HEIC and HEIF, resize images, or remove EXIF and GPS data. Set a target size for each image in the queue and download results individually or as a ZIP.
+• Convert video and audio. Create MP4 or WebM files, extract MP3 or M4A audio, or export an animated GIF.
 
-Bundled engines: OCR (Tesseract, Italian and English) and video (ffmpeg) ship inside the installer — they work on first run, with no separate installs and no downloads.
+OCR and video engines are included. The interface offers eight languages, two themes, and keyboard navigation. File processing works offline. Checking for updates requires an internet connection.

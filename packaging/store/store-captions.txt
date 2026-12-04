@@ -1,42 +1,23 @@
-VersoCon — Microsoft Store screenshots (1366×768) — captions
-=============================================================
+# Microsoft Store screenshots
 
-IT (italiano)
--------------
-01-foto-heic.png
-  Foto: converti HEIC, JPG, PNG e altri formati in blocco — fino a 500 file, qualità regolabile e rimozione di EXIF/GPS con un clic.
+Seven 1920 × 1080 screenshots from VersoCon 0.3.6 per language.
 
-02-editor-watermark.png
-  Editor PDF: ogni modifica (qui una filigrana) è visibile in anteprima live prima di applicarla.
+## it-it
 
-03-editor-firma.png
-  Firma calligrafica: 8 stili, posizione e dimensioni libere, oppure disegnala a mano.
+- `screenshots/it/01-pdf-editor.png` — Aggiungi una filigrana nel documento e controlla l’anteprima prima di applicarla.
+- `screenshots/it/02-pdf-compare.png` — Confronta il testo ricercabile di due revisioni e individua cosa è cambiato.
+- `screenshots/it/03-image-compression.png` — Comprimi più immagini con un peso obiettivo per file e scarica i risultati in un unico ZIP.
+- `screenshots/it/04-batch-ocr.png` — Trasforma più immagini scansionate in PDF ricercabili con l’OCR in italiano e inglese.
+- `screenshots/it/05-visual-signature.png` — Posiziona una firma grafica sulla pagina e verifica come apparirà.
+- `screenshots/it/06-scan-cleanup.png` — Raddrizza e ripulisci una scansione e confronta l’originale con il risultato.
+- `screenshots/it/07-media-conversion.png` — Estrai l’audio di un video in MP3. VersoCon converte anche video e crea GIF.
 
-04-pulizia-scansioni.png
-  Pulizia scansioni: raddrizza, correggi ombre, bianco/nero adattivo e ritaglio prospettico a 4 angoli.
+## en-us
 
-05-compressione-pdf.png
-  Comprimi PDF senza cambiare il contenuto: nel test il livello alto è passato da 4,72 MB a 1,19 MB (−75%).
-
-06-video-progresso.png
-  Video: converti in MP4/WebM, estrai audio o crea GIF; ogni operazione lunga ha avanzamento reale e Annulla.
-
-EN (English)
-------------
-01-foto-heic.png
-  Photos: batch-convert HEIC, JPG, PNG and more — up to 500 files, adjustable quality and one-click EXIF/GPS removal.
-
-02-editor-watermark.png
-  PDF editor: every change (here a watermark) shows a live preview before you apply it.
-
-03-editor-firma.png
-  Handwritten signatures: 8 calligraphic styles, free position and size — or draw your own.
-
-04-pulizia-scansioni.png
-  Scan cleanup: deskew, fix shadows, adaptive black & white and 4-corner perspective crop.
-
-05-compressione-pdf.png
-  Compress PDFs without changing content: in our test the high level went from 4.72 MB to 1.19 MB (−75%).
-
-06-video-progresso.png
-  Video: convert to MP4/WebM, extract audio or create GIFs — long jobs show real progress and can be cancelled.
+- `screenshots/en/01-pdf-editor.png` — Add a watermark and preview it in the document before applying it.
+- `screenshots/en/02-pdf-compare.png` — Compare searchable text across two revisions to see what changed.
+- `screenshots/en/03-image-compression.png` — Compress multiple images using a target size per file, then download the results as one ZIP.
+- `screenshots/en/04-batch-ocr.png` — Turn several scanned images into searchable PDFs with English or Italian OCR.
+- `screenshots/en/05-visual-signature.png` — Position a visual signature on the page and check how it will look.
+- `screenshots/en/06-scan-cleanup.png` — Straighten and clean up a scan, then compare it with the original.
+- `screenshots/en/07-media-conversion.png` — Extract MP3 audio from a video. VersoCon also converts video and creates GIFs.

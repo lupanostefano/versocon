@@ -1,1 +1,1 @@
-v0.3.4 — Sicurezza: anteprima PDF protetta contro la vulnerabilità CVE-2024-4367 (pdf.js): il percorso di codice vulnerabile è ora disattivato. Nessun altro cambiamento: anteprime, PDF protetti, pulizia scansioni, firme e tutti gli altri flussi funzionano come nella v0.3.3.
+Comprimi più immagini in coda o riconoscine il testo ed esporta i risultati come ZIP. Confronta il testo ricercabile di due PDF e ripulisci categorie selezionate di dati nascosti. Nell’edizione Store, Cerca aggiornamenti usa Microsoft Store.

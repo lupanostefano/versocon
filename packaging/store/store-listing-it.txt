@@ -1,13 +1,9 @@
-Converti ed edita foto, PDF e video — tutto sul tuo PC.
-Gratis, 100% offline, senza account e senza telemetria: i tuoi file non lasciano mai il computer.
+VersoCon riunisce in un'app gratuita e open source gli strumenti per lavorare su PDF, foto e video. Confronta due revisioni di un documento, alleggerisci un'intera cartella di immagini o cerca nel testo di una scansione. I file vengono elaborati sul tuo PC, senza account, abbonamenti o telemetria di VersoCon.
 
-• Foto: HEIC/HEIF, JPG, PNG, WebP, BMP, TIFF e GIF → JPEG, PNG o WebP. Fino a 500 file per volta, qualità regolabile, ridimensionamento, download ZIP e rimozione di EXIF/GPS con un clic.
-• PDF: da e verso immagini, unione, divisione/estrazione pagine, rinomina in blocco, compressione (bassa/media/alta) ed estrazione del testo con OCR.
-• Editor PDF (20 strumenti): ruota, elimina, riordina, inserisci ed estrai pagine; filigrana, testo, timbri, note adesive, evidenzia e sottolinea, inchiostro libero; redazione, trova e sostituisci, numerazione Bates, intestazione e piè di pagina; compilazione moduli; firma con 8 stili o disegnata a mano; protezione con password, rimozione password e PDF ricercabile. Ogni modifica è visibile in anteprima prima di applicarla e i risultati si concatenano.
-• Pulizia scansioni: raddrizza le scansioni inclinate, correggi le ombre, bianco e nero adattivo, ritaglio prospettico a 4 angoli — su foto e PDF scansionati.
-• Video: converti in MP4 o WebM, estrai l'audio in MP3 o M4A, crea GIF animate. Le operazioni lunghe hanno una barra di avanzamento reale e il pulsante Annulla.
-• Privacy by design: tutto gira in locale su 127.0.0.1; nessun upload, nessun account, nessuna pubblicità e nessuna telemetria. La cartella della sessione viene rimossa alla chiusura dell'app.
-• Comfort: 8 lingue (italiano, inglese, spagnolo, francese, tedesco, portoghese, cinese, giapponese), tema Pro o Manga, contrasto accessibile, navigazione da tastiera e rispetto della riduzione del movimento.
-• Gratis davvero: nessun abbonamento, nessuna filigrana, nessun limite "Pro".
+• Lavora sui PDF. Unisci, dividi e riordina pagine. Aggiungi testo, filigrane, note ed evidenziazioni, compila moduli e apponi una firma grafica. Puoi controllare in anteprima gli interventi supportati prima di applicarli.
+• Controlla cosa è cambiato e cosa condividi. Confronta fianco a fianco il testo ricercabile di due PDF. Prima di inviare una copia, individua e rimuovi le categorie selezionate di metadati, allegati e annotazioni.
+• Recupera il testo delle scansioni. Raddrizza le pagine, correggi le ombre e ritaglia in prospettiva. Avvia l'OCR in italiano o inglese su più immagini e salva file di testo o PDF ricercabili.
+• Prepara più immagini insieme. Converti anche HEIC e HEIF, ridimensiona o rimuovi i dati EXIF/GPS. Imposta un peso obiettivo per ogni immagine nella coda e scarica i risultati singolarmente o come ZIP.
+• Converti video e audio. Crea file MP4 o WebM, estrai tracce MP3 o M4A oppure esporta una GIF animata.
 
-Motori inclusi: OCR (Tesseract, italiano e inglese) e video (ffmpeg) sono dentro l'installer — funzionano al primo avvio, senza installazioni separate né download.
+L'app include gli strumenti per OCR e video. L'interfaccia offre otto lingue, due temi e navigazione da tastiera. Il lavoro sui file si svolge offline. Il controllo degli aggiornamenti richiede una connessione.
