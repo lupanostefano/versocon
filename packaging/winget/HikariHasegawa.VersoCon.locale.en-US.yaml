@@ -1,12 +1,12 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
 PackageIdentifier: HikariHasegawa.VersoCon
-PackageVersion: 0.3.6
+PackageVersion: 0.3.7
 PackageLocale: en-US
 PackageName: VersoCon
-Publisher: hikari22
+Publisher: Stefano Lupano
 PublisherUrl: https://github.com/lupanostefano
 PublisherSupportUrl: https://github.com/lupanostefano/versocon/issues
-Author: HikariHasegawa
+Author: Stefano Lupano
 License: MIT
 LicenseUrl: https://github.com/lupanostefano/versocon/blob/master/LICENSE.md
 PackageUrl: https://github.com/lupanostefano/versocon
@@ -23,6 +23,6 @@ Tags:
   - video
   - offline
   - privacy
-ReleaseNotesUrl: https://github.com/lupanostefano/versocon/releases/tag/v0.3.6
+ReleaseNotesUrl: https://github.com/lupanostefano/versocon/releases/tag/v0.3.7
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0
