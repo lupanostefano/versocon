@@ -10,7 +10,7 @@ import pytest
 
 os.environ.setdefault("VERSOCON_EXTRA_HOSTS", "testserver")
 
-_ENGINE_ENV_VARS = ("TESSERACT_CMD", "TESSDATA_PREFIX")
+_ENGINE_ENV_VARS = ("TESSERACT_CMD", "TESSDATA_PREFIX", "VERSOCON_OFFICE_CMD", "VERSOCON_DWG2DXF")
 
 
 @pytest.fixture
