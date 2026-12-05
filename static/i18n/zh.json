@@ -1,4 +1,9 @@
 {
+  "engine.pick": "选择 {name}",
+  "engine.missing": "请选择本机安装的 {name} 程序。",
+  "engine.invalid": "所选文件不属于有效的 {name} 安装。",
+  "engine.unavailable": "无法保存选择，请重试。",
+  "engine.ready": "{name} 已配置，可以继续。",
   "office.stop": "此文件完成后停止",
   "office.fit_width": "适合宽度",
   "office.pdf_preview": "PDF 预览",

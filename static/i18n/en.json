@@ -1,4 +1,9 @@
 {
+  "engine.pick": "Choose {name}",
+  "engine.missing": "Select the program from your local {name} installation.",
+  "engine.invalid": "The selected file is not a valid {name} installation.",
+  "engine.unavailable": "Could not save your selection. Try again.",
+  "engine.ready": "{name} is configured. You can continue.",
   "office.stop": "Stop after this file",
   "office.fit_width": "Fit to width",
   "office.pdf_preview": "PDF preview",

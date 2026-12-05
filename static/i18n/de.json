@@ -1,4 +1,9 @@
 {
+  "engine.pick": "{name} auswählen",
+  "engine.missing": "Wähle das Programm aus deiner lokalen {name}-Installation aus.",
+  "engine.invalid": "Die gewählte Datei gehört zu keiner gültigen {name}-Installation.",
+  "engine.unavailable": "Die Auswahl konnte nicht gespeichert werden. Versuche es erneut.",
+  "engine.ready": "{name} ist eingerichtet. Du kannst fortfahren.",
   "office.stop": "Nach dieser Datei stoppen",
   "office.fit_width": "An Breite anpassen",
   "office.pdf_preview": "PDF-Vorschau",

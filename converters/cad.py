@@ -57,12 +57,14 @@ class DrawingSheet:
     pdf: bytes | None = None
 
 
-def engine_path() -> Path | None:
-    configured = os.environ.get("VERSOCON_DWG2DXF")
+def engine_path(configured: str | None = None) -> Path | None:
+    if configured is None:
+        configured = os.environ.get("VERSOCON_DWG2DXF")
     if not configured:
         return None
     path = Path(configured)
-    if not path.is_absolute() or path.name.casefold() not in {"dwg2dxf", "dwg2dxf.exe"}:
+    if (str(path).startswith(("\\\\", "//")) or not path.is_absolute()
+            or path.name.casefold() not in {"dwg2dxf", "dwg2dxf.exe"}):
         return None
     try:
         path = path.resolve(strict=True)

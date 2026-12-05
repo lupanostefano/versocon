@@ -46,6 +46,7 @@ _APP_IMPORT_ERROR: Exception | None = None
 try:
     from app.main import app  # noqa: E402,F401
     from app import store_updates, update
+    from app.desktop_engines import EnginePicker, restore_engines
     from app.preferences import user_preferences_path
 except Exception as _e:  # noqa: BLE001
     # Non deve uscire un traceback grezzo di PyInstaller: senza questa guardia
@@ -143,8 +144,10 @@ def _open_ui(url: str, force_browser: bool) -> int:
             # Finestra desktop: parte massimizzata (il layout a due pannelli
             # dell'editor non entra in 860x860); 1280x860 come base se l'utente
             # la ripristina.
+            picker = EnginePicker(app.state.preferences_path, url, webview.FileDialog.OPEN)
             window = webview.create_window("VersoCon", url, width=1280, height=860,
-                                           maximized=True, background_color="#f7f2e9")
+                                           maximized=True, background_color="#f7f2e9", js_api=picker)
+            picker._window = window
             if update.is_store_edition():
                 window.events.shown += lambda: store_updates.bind_window(window.native)
             try:
@@ -174,6 +177,7 @@ def main() -> int:
     args = sys.argv[1:]
     force_browser = "--browser" in args or os.environ.get("VERSOCON_BROWSER") == "1"
     app.state.preferences_path = user_preferences_path()
+    restore_engines(app.state.preferences_path)
 
     # 0 = il SO sceglie una porta libera garantita: l'app funziona anche se 8321
     # (o qualsiasi altra) è già occupata su quella macchina.

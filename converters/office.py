@@ -50,16 +50,18 @@ class OfficeError(ValueError):
     """A conversion failure that can be presented in the user's language."""
 
 
-def engine_path() -> Path | None:
+def engine_path(setting: str | None = None) -> Path | None:
     """An absolute, local setting from the desktop process environment."""
-    setting = os.environ.get("VERSOCON_OFFICE_CMD")
+    if setting is None:
+        setting = os.environ.get("VERSOCON_OFFICE_CMD")
     if not setting:
         return None
     path = Path(setting)
-    if path.name.lower() not in {"soffice", "soffice.com", "soffice.exe", "libreoffice"}:
+    if str(path).startswith(("\\\\", "//")) or path.name.lower() not in {"soffice", "soffice.com", "soffice.exe", "libreoffice"}:
         return None
     try:
-        return path.resolve(strict=True) if path.is_absolute() and path.is_file() else None
+        resolved = path.resolve(strict=True) if path.is_absolute() else None
+        return resolved if resolved and not str(resolved).startswith(("\\\\", "//")) and resolved.is_file() else None
     except (OSError, RuntimeError, ValueError):
         return None
 

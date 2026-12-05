@@ -1,4 +1,9 @@
 {
+  "engine.pick": "{name} を選択",
+  "engine.missing": "ローカルにインストールした {name} のプログラムを選択してください。",
+  "engine.invalid": "選択したファイルは有効な {name} のインストールではありません。",
+  "engine.unavailable": "選択を保存できませんでした。もう一度お試しください。",
+  "engine.ready": "{name} の設定が完了しました。続行できます。",
   "office.stop": "このファイルの後に停止",
   "office.fit_width": "幅に合わせる",
   "office.pdf_preview": "PDF プレビュー",

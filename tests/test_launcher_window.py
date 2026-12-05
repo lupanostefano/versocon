@@ -9,6 +9,8 @@ from __future__ import annotations
 import sys
 import types
 
+import pytest
+
 import run
 
 
@@ -18,18 +20,21 @@ class _FakeWebview(types.ModuleType):
         self.settings: dict[str, object] = {}
         self.calls: list[dict[str, object]] = []
         self.started = False
+        self.FileDialog = types.SimpleNamespace(OPEN=10)
 
     def create_window(self, *args, **kwargs):
         self.calls.append({"args": args, **kwargs})
-        return object()
+        return types.SimpleNamespace()
 
     def start(self, *args, **kwargs) -> None:
         self.started = True
 
 
-def test_finestra_desktop_massimizzata_e_larga(monkeypatch):
+def test_finestra_desktop_massimizzata_e_larga(monkeypatch, tmp_path):
     fake = _FakeWebview()
     monkeypatch.setitem(sys.modules, "webview", fake)
+    monkeypatch.setattr(run.app.state, "preferences_path", tmp_path / "preferences.sqlite3", raising=False)
+    monkeypatch.setattr(run.webbrowser, "open", lambda _: pytest.fail("Unexpected browser fallback"))
 
     rc = run._open_ui("http://127.0.0.1:1/", force_browser=False)
 

@@ -876,43 +876,52 @@
   }
 
   const officeRoot = $("#suboffice-pdf");
-  const officeNotice = $("#officeEngineNotice");
-  document.addEventListener("vscon:lang", () => {
-    if (!officeNotice.hidden) officeNotice.textContent = IC.t("office.engine");
-  });
-  document.querySelector('[data-sub="office-pdf"]').addEventListener("click", async () => {
-    try {
-      const response = await fetch("/api/office-engine");
-      if (!response.ok) return;
-      officeNotice.hidden = (await response.json()).available;
-      officeNotice.textContent = officeNotice.hidden ? "" : IC.t("office.engine");
-    } catch (_) {
-      // The upload endpoint reports engine and connection errors independently.
+  function bindEnginePicker(kind, tab, name) {
+    const notice = $(`#${kind}EngineNotice`);
+    const button = $(`#${kind}EnginePick`);
+    let available;
+    let message;
+    function render() {
+      button.hidden = !window.pywebview?.api?.choose_engine;
+      button.textContent = IC.t("engine.pick", { name });
+      const key = message || (available === false ? (button.hidden ? kind + ".engine" : "engine.missing") : "");
+      notice.hidden = !key;
+      notice.textContent = key ? IC.t(key, { name }) : "";
     }
-  });
+    document.addEventListener("vscon:lang", render);
+    window.addEventListener("pywebviewready", render);
+    document.querySelector(`[data-sub="${tab}"]`).addEventListener("click", async () => {
+      try {
+        const response = await fetch(`/api/${kind}-engine`);
+        if (response.ok) available = (await response.json()).available;
+      } catch (_) {
+        // The conversion endpoint reports server errors.
+      }
+      render();
+    });
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        const result = await window.pywebview.api.choose_engine(kind);
+        if (result === "ready") available = true;
+        if (result !== "cancelled") message = "engine." + result;
+      } catch (_) {
+        message = "engine.unavailable";
+      } finally {
+        button.disabled = false;
+        render();
+        button.focus();
+      }
+    });
+    render();
+  }
+  bindEnginePicker("office", "office-pdf", "LibreOffice");
   bindFileBatch(officeRoot, $("#officeInput"), $("#officeConvert"), "/api/office-to-pdf", () => ({}),
     undefined, null, bindPdfResultPreview("office"));
 
   const cadRoot = $("#subcad-pdf");
-  const cadNotice = $("#cadEngineNotice");
   const cadPreview = bindPdfResultPreview("cad");
-  let cadAvailability;
-
-  function renderCadAvailability() {
-    cadNotice.hidden = cadAvailability !== false;
-    cadNotice.textContent = cadNotice.hidden ? "" : IC.t("cad.engine");
-  }
-
-  document.querySelector('[data-sub="cad-pdf"]').addEventListener("click", async () => {
-    try {
-      const response = await fetch("/api/cad-engine");
-      if (response.ok) cadAvailability = (await response.json()).available;
-    } catch (_) {
-      // The upload action reports connection failures.
-    }
-    renderCadAvailability();
-  });
-  document.addEventListener("vscon:lang", renderCadAvailability);
+  bindEnginePicker("cad", "cad-pdf", "LibreDWG");
 
   function cadResultRow(entry, index) {
     if (!entry.layout) return resultRow(entry, index);
