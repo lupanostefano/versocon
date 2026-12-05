@@ -101,6 +101,111 @@ def test_realized_paper_scale_and_blocked_sibling_are_independent(client, decode
         assert line["rect"].width * 25.4 / 72 == pytest.approx(50, abs=.01)
 
 
+@pytest.mark.parametrize(("paper_scale", "expected"), [(0, (6, 3)), (1, (6, 6))])
+def test_dashes_in_rectangular_viewports(client, decoded, paper_scale, expected):
+    decoded.header["$PSLTSCALE"] = paper_scale
+    decoded.header["$LTSCALE"] = 1.5
+    decoded.layers.new("Boundary", dxfattribs={"plot": 0})
+    decoded.layers.new("Dash", dxfattribs={"color": 5})
+    decoded.linetypes.new("Dashes", dxfattribs={"pattern": [6, 4, -2]})
+    decoded.modelspace().delete_all_entities()
+    decoded.modelspace().add_line((-35, 0), (35, 0), dxfattribs={"layer": "Dash", "linetype": "Dashes"})
+    sheet = decoded.layout("Layout1")
+    sheet.page_setup(size=(297, 210), margins=(10, 10, 10, 10))
+    for pos, view_height in [(70, 38), (205, 76)]:
+        sheet.add_viewport((pos, 130), (100, 38), (0, 0), view_height, dxfattribs={"layer": "Boundary"})
+    result = next(row for row in inspect(client).json()["results"] if row["layout"] == "Layout1")
+    assert not result["issues"], result
+    with pymupdf.open(stream=client.get(result["download"]).content, filetype="pdf") as out:
+        rows = [[], []]
+        for drawing in out[0].get_drawings():
+            if drawing["type"] != "s":
+                continue
+            assert drawing["color"] == (0, 0, 1)
+            for kind, a, b in drawing["items"]:
+                assert kind == "l"
+                rows[int(a.x * 25.4 / 72 > 130)].append(abs(b.x - a.x) * 25.4 / 72)
+        for measured, width in zip(rows, expected, strict=True):
+            assert len(measured) >= 4
+            assert measured[1:-1] == pytest.approx([width] * (len(measured) - 2), abs=.01)
+
+
+@pytest.mark.parametrize("paper_last", [False, True])
+def test_paper_draw_order_and_model_frozen_layer(client, decoded, paper_last):
+    decoded.layers.new("Border", dxfattribs={"plot": 0})
+    decoded.layers.new("HiddenLabels")
+    decoded.modelspace().delete_all_entities()
+    decoded.modelspace().add_text("Omitted by author", dxfattribs={"layer": "HiddenLabels"})
+    decoded.modelspace().add_line((-90, 0), (90, 0), dxfattribs={"color": 5})
+    sheet = decoded.layout("Layout1")
+    sheet.page_setup(size=(297, 210), margins=(10, 10, 10, 10))
+    sheet.dxf_layout.dxf.plot_layout_flags &= ~512
+    if paper_last:
+        sheet.dxf_layout.dxf.plot_layout_flags |= 512
+    sheet.add_line((60, 130), (80, 130), dxfattribs={"color": 1})
+    view = sheet.add_viewport((70, 130), (100, 38), (0, 0), 38, dxfattribs={"layer": "Border"})
+    view.freeze("HiddenLabels")
+    result = next(row for row in inspect(client).json()["results"] if row["layout"] == "Layout1")
+    assert not result["issues"], result
+    with pymupdf.open(stream=client.get(result["download"]).content, filetype="pdf") as out:
+        page = out[0]
+        visible = [path for path in page.get_drawings(extended=True) if path["type"] == "s"]
+        blue, red = (0, 0, 1), (1, 0, 0)
+        assert [path["color"] for path in visible] == ([blue, red] if paper_last else [red, blue])
+        masks = [path for path in page.get_drawings(extended=True) if path["type"] == "clip"]
+        assert any(path["scissor"].width * 25.4 / 72 == pytest.approx(100, abs=.01) for path in masks)
+
+
+def test_unverified_viewport_blocks_only_its_sheet(client, decoded):
+    decoded.layers.new("Boundary")
+    sheet = decoded.layout("Layout1")
+    sheet.page_setup(size=(297, 210), margins=(10, 10, 10, 10))
+    viewport = sheet.add_viewport((70, 130), (100, 38), (0, 0), 38, dxfattribs={"layer": "Boundary"})
+    viewport.dxf.flags |= 0x10000
+    rows = {row["layout"]: row for row in inspect(client).json()["results"]}
+    assert "download" in rows["Model"]
+    assert "download" not in rows["Layout1"]
+    assert {"code": "cad.viewport", "item": str(viewport.dxf.id)} in rows["Layout1"]["issues"]
+
+
+def test_model_saved_draw_order_is_kept_in_the_viewport(client, decoded):
+    decoded.modelspace().delete_all_entities()
+    blue = decoded.modelspace().add_line((-30, 0), (30, 0), dxfattribs={"color": 5})
+    red = decoded.modelspace().add_line((-30, 0), (30, 0), dxfattribs={"color": 1})
+    decoded.modelspace().set_redraw_order(((blue.dxf.handle, "0"), (red.dxf.handle, "1")))
+    sheet = decoded.layout("Layout1")
+    sheet.page_setup(size=(297, 210), margins=(10, 10, 10, 10))
+    decoded.layers.new("Boundary", dxfattribs={"plot": 0})
+    sheet.add_viewport((70, 130), (100, 38), (0, 0), 38, dxfattribs={"layer": "Boundary"})
+    result = next(row for row in inspect(client).json()["results"] if row["layout"] == "Layout1")
+    with pymupdf.open(stream=client.get(result["download"]).content, filetype="pdf") as out:
+        assert [p["color"] for p in out[0].get_drawings() if p["type"] == "s"] == [(1, 0, 0), (0, 0, 1)]
+
+
+def test_dashes_on_unverified_curves_block_the_layout(client, decoded):
+    decoded.linetypes.new("Dashes", dxfattribs={"pattern": [6, 4, -2]})
+    decoded.modelspace().add_circle((20, 20), 8, dxfattribs={"linetype": "Dashes"})
+    result, = inspect(client).json()["results"]
+    assert result["issues"] == [{"code": "cad.linetype", "item": "Dashes"}]
+    assert "download" not in result
+
+
+def test_centered_extents_retain_the_saved_scale(client, decoded):
+    sheet = decoded.layout("Layout1")
+    sheet.page_setup(size=(297, 210), margins=(10, 10, 10, 10), scale=(1, 2))
+    sheet.dxf_layout.dxf.plot_type = 1
+    sheet.dxf_layout.dxf.plot_layout_flags |= sheet.PLOT_CENTERED
+    sheet.add_line((60, 10), (160, 10))
+    sheet.add_line((60, 50), (160, 50))
+    result = next(row for row in inspect(client).json()["results"] if row["layout"] == "Layout1")
+    assert result["scale"] == "1:2"
+    with pymupdf.open(stream=client.get(result["download"]).content, filetype="pdf") as out:
+        lines = [p["rect"] for p in out[0].get_drawings() if p["type"] == "s"]
+        mm = 25.4 / 72
+        assert [line.width * mm for line in lines] == pytest.approx([50, 50], abs=.01)
+        assert [(line.x0 + line.x1) * mm / 2 for line in lines] == pytest.approx([148.5, 148.5], abs=.01)
+
+
 def test_process_budget_stops_work(monkeypatch, tmp_path):
     monkeypatch.setattr(cad, "TIMEOUT", .1)
     with pytest.raises(cad.CadError, match="cad.timeout"):

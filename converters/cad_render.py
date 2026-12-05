@@ -8,21 +8,20 @@ import re
 
 import ezdxf
 from ezdxf.addons import acadctb
-from ezdxf.addons.drawing import Frontend, RenderContext, layout
+from ezdxf.addons.drawing import RenderContext, layout
 from ezdxf.addons.drawing.config import BackgroundPolicy, ColorPolicy, Configuration, ImagePolicy, ProxyGraphicPolicy
-from ezdxf.addons.drawing.pymupdf import MM_TO_POINTS, PyMuPdfBackend, PyMuPdfRenderBackend, alpha_to_opacity
-from ezdxf.math import Matrix44, Vec3
-import pymupdf
+from ezdxf.addons.drawing.pymupdf import MM_TO_POINTS, PyMuPdfBackend
+from ezdxf.math import Vec3
 
 from converters.cad import MAX_ENTITIES, PAPERS, CadError, DrawingSheet, _run
+from converters.cad_plot import SheetFrontend, paper_geometry, render_pdf
 
 _TEXT = {"TEXT", "MTEXT", "ATTRIB", "ATTDEF"}
 _GRAPHICS = {"LINE", "ARC", "CIRCLE", "LWPOLYLINE", "POLYLINE", "SOLID"}
 _CONFIG = Configuration(background_policy=BackgroundPolicy.WHITE, color_policy=ColorPolicy.COLOR,
-                        image_policy=ImagePolicy.RECT, proxy_graphic_policy=ProxyGraphicPolicy.IGNORE)
+                        image_policy=ImagePolicy.RECT, proxy_graphic_policy=ProxyGraphicPolicy.IGNORE,
+                        min_dash_length=0.0)
 _NATIVE_NONFINITE = re.compile(r'"(?:[^"\\]|\\.)*"|(?<![\w.+-])-?nan(?![\w.+-])')
-
-
 
 def _native_records(path: Path) -> dict[str, dict]:
     # LibreDWG can emit bare lower-case nan in unused metadata.
@@ -61,32 +60,81 @@ def _decode(engine: Path, work: Path):
     audit = drawing.audit()
     if audit.errors:
         raise CadError("cad.invalid")
+    spaces = {space.block_record_handle: space for space in drawing.blocks}
+    for record in raw.values():
+        if record.get("object") != "SORTENTSTABLE":
+            continue
+        references = record.get("ents", ())
+        if not references:
+            continue
+        space = spaces.get(f"{record['block_owner'][-1]:X}")
+        if space is None:
+            raise CadError("cad.invalid")
+        known_handles = {entity.dxf.handle for entity in space}
+        order = [(f"{entity[-1]:X}", f"{sort[-1]:X}")
+                 for entity, sort in zip(references, record.get("sort_ents", ()), strict=True)]
+        if any(handle not in known_handles for handle, _ in order):
+            raise CadError("cad.invalid")
+        space.set_redraw_order(order)
     return drawing
+
+
+def _supported_viewport(drawing, entity):
+    flags = entity.dxf.flags
+    unproved = 0x0001 | 0x0002 | 0x0004 | 0x0008 | 0x0800 | 0x10000
+    dimensions = entity.dxf.width, entity.dxf.height, entity.dxf.view_height
+    coords = (*entity.dxf.center, *entity.dxf.view_center_point, *entity.dxf.view_target_point)
+    return (
+        not flags & unproved
+        and entity.is_top_view
+        and entity.dxf.render_mode in (0, 1)
+        and not entity.dxf.view_twist_angle
+        and not entity.dxf.get("plot_style_name")
+        and all(math.isfinite(v) and abs(v) <= 1e9 for v in (*dimensions, *coords))
+        and min(dimensions) > 0
+        and 1e-4 <= entity.get_scale() <= 1000
+        and not any(layer.get_vp_overrides().has_overrides(entity.dxf.handle) for layer in drawing.layers)
+    )
+
+
+def _supported_linetype(drawing, entity, name):
+    if name.casefold() == "continuous":
+        return True
+    if entity.dxftype() != "LINE" or name not in drawing.linetypes:
+        return False
+    pattern = drawing.linetypes.get(name).pattern_tags
+    elements = [tag.value for tag in pattern.tags if tag.code == 49]
+    scale = entity.dxf.ltscale * drawing.header.get("$LTSCALE", 1.0)
+    return (not pattern.is_complex_type() and 2 <= len(elements) <= 16 and len(elements) % 2 == 0
+            and math.isfinite(scale) and scale > 0
+            and all(math.isfinite(value) and (value < 0 if i % 2 else value > 0)
+                    for i, value in enumerate(elements)))
 
 
 def _drawable(drawing, space, issues):
     """Walk only entities reachable from a layout, never opening CAD resources."""
     walked = 0
-    inspect_model = False
+    viewports = []
 
-    def check(entities, parent_layers=(), stack=()):
-        nonlocal walked, inspect_model
+    def check(entities, parent_layer="", stack=(), frozen=frozenset()):
+        nonlocal walked
         for entity in entities:
             walked += 1
             if walked > MAX_ENTITIES or len(stack) > 12:
                 raise CadError("cad.limit")
             kind = entity.dxftype()
             name = entity.dxf.get("layer", "0")
-            if name == "0" and parent_layers:
-                name = parent_layers[-1]
-            if kind == "VIEWPORT" and entity.dxf.status <= 1:
+            if name == "0" and parent_layer:
+                name = parent_layer
+            if kind == "VIEWPORT" and (entity.dxf.status in (0, 1) or entity.dxf.flags & 0x20000):
                 continue
             if not drawing.layers.has_entry(name):
                 issues.add(("cad.layer", name))
                 continue
             layer = drawing.layers.get(name)
             if kind != "VIEWPORT" and (layer.is_off() or layer.is_frozen() or
-                                       not layer.dxf.plot or entity.dxf.get("invisible", 0)):
+                                       not layer.dxf.plot or entity.dxf.get("invisible", 0)
+                                       or name.casefold() in frozen):
                 continue
             if kind in _TEXT:
                 style = entity.dxf.get("style", "Standard")
@@ -101,14 +149,16 @@ def _drawable(drawing, space, issues):
                     issues.add(("cad.reference", block_name))
                 elif block_name.casefold() in stack:
                     issues.add(("cad.primitive", kind))
-                elif entity.mcount != 1:
+                elif entity.mcount != 1 or any(block.get_redraw_order()):
                     issues.add(("cad.primitive", kind))
                 else:
-                    check(entity.attribs, (*parent_layers, name), stack)
-                    check(block, (*parent_layers, name), (*stack, block_name.casefold()))
+                    check(entity.attribs, name, stack, frozen)
+                    check(block, name, (*stack, block_name.casefold()), frozen)
             elif kind == "VIEWPORT":
-                issues.add(("cad.viewport", str(entity.dxf.id)))
-                inspect_model = True
+                if (entity.dxf.id <= 1 or entity.dxf.status < 0 or layer.is_off() or layer.is_frozen()
+                        or not _supported_viewport(drawing, entity)):
+                    issues.add(("cad.viewport", str(entity.dxf.id)))
+                viewports.append(entity)
             elif kind not in _GRAPHICS:
                 issues.add(("cad.primitive", kind))
             elif (entity.dxf.get("thickness", 0) or
@@ -119,37 +169,30 @@ def _drawable(drawing, space, issues):
                 linetype = entity.dxf.get("linetype", "BYLAYER")
                 if linetype.casefold() == "bylayer":
                     linetype = layer.dxf.linetype
-                if linetype.casefold() != "continuous":
+                if not _supported_linetype(drawing, entity, linetype):
                     issues.add(("cad.linetype", linetype))
 
     check(space)
-    if inspect_model and not space.is_modelspace:
-        check(drawing.modelspace())
+    if not space.is_modelspace:
+        for frozen in {frozenset(name.casefold() for name in vp.frozen_layers) for vp in viewports}:
+            check(drawing.modelspace(), frozen=frozen)
 
 
-class _SheetFrontend(Frontend):
-    def override_properties(self, entity, properties):
-        if properties.lineweight == .01:
-            properties.lineweight = 0.0
-
-
-class _SheetBackend(PyMuPdfRenderBackend):
-    def finish_line(self, shape, properties, close):
-        if properties.lineweight != 0:
-            super().finish_line(shape, properties, close)
-        elif shape.draw_cont:
-            # Shape.finish(width=0) drops the color. Emit a PDF hairline with
-            # an explicit stroke color.
-            shape.draw_cont += "0 w\n"
-            shape.finish(width=1, color=self.resolve_color(properties.color), lineJoin=1, lineCap=1,
-                         closePath=close, oc=self.get_optional_content_group(properties.layer),
-                         stroke_opacity=alpha_to_opacity(properties.color[7:9]))
-
-
-def _make_pdf(drawing, space, model: bool, width: float, height: float, plot) -> bytes | None:
+def _make_pdf(drawing, space, width: float, height: float, issues) -> bytes | None:
+    model = space.is_modelspace
+    flags = space.plot_layout_flags
     recording = PyMuPdfBackend()
     ctx = RenderContext(drawing, ctb=acadctb.new_ctb(), export_mode=True)
-    _SheetFrontend(ctx, recording, _CONFIG).draw_layout(space)
+    frontend = SheetFrontend(ctx, recording, _CONFIG, paper_linetype=bool(drawing.header.get("$PSLTSCALE", 1)),
+                             hairlines=not model and not flags & space.PRINT_LINEWEIGHTS)
+    if not model and flags & space.DRAW_VIEWPORTS_FIRST:
+        frontend.draw_layout(space, finalize=False, filter_func=lambda entity: entity.dxftype() == "VIEWPORT")
+        frontend.draw_layout(space, filter_func=lambda entity: entity.dxftype() != "VIEWPORT")
+    else:
+        frontend.draw_layout(space)
+    if frontend.skipped:
+        issues.update(frontend.skipped)
+        return None
     player = recording.player()
     bounds = player.bbox()
     if not bounds.has_data or len(player.records) > MAX_ENTITIES:
@@ -162,30 +205,14 @@ def _make_pdf(drawing, space, model: bool, width: float, height: float, plot) ->
         placement = layout.Layout(bounds, flip_y=True)
         transform = placement.get_placement_matrix(page, settings=settings, top_origin=True)
     else:
-        page = layout.Page(width, height, units=layout.Units.mm)
-        settings = layout.Settings(output_coordinate_space=max(width, height) * MM_TO_POINTS)
-        unit = 25.4 if plot.plot_paper_units == 0 else 1.0
-        scale = (unit * plot.scale_numerator / plot.scale_denominator)
-        left, bottom = plot.left_margin + plot.plot_origin_x_offset, plot.bottom_margin + plot.plot_origin_y_offset
-        corners = [(bounds.extmin.x * scale + left, bounds.extmin.y * scale + bottom),
-                   (bounds.extmax.x * scale + left, bounds.extmax.y * scale + bottom)]
-        if not all(plot.left_margin <= x <= width - plot.right_margin and
-                   plot.bottom_margin <= y <= height - plot.top_margin for x, y in corners):
+        page, settings, transform = paper_geometry(space, width, height, bounds)
+        corners = tuple(transform.transform_vertices(bounds.rect_vertices()))
+        xs, ys = [point.x for point in corners], [point.y for point in corners]
+        top, right, bottom, left = (n * MM_TO_POINTS for n in page.margins_in_mm)
+        if (max(xs) < left or min(xs) > width * MM_TO_POINTS - right
+                or max(ys) < top or min(ys) > height * MM_TO_POINTS - bottom):
             return None
-        transform = Matrix44.scale(scale * MM_TO_POINTS, -scale * MM_TO_POINTS, 1) @ Matrix44.translate(
-            left * MM_TO_POINTS, (height - bottom) * MM_TO_POINTS, 0,
-        )
-    player.transform(transform)
-    backend = _SheetBackend(page, settings)
-    try:
-        backend.page_width_in_pt = width * MM_TO_POINTS
-        backend.page_height_in_pt = height * MM_TO_POINTS
-        backend.page.set_mediabox(pymupdf.Rect(0, 0, backend.page_width_in_pt, backend.page_height_in_pt))
-        backend.content_shape = backend.page.new_shape()
-        player.replay(backend)
-        return backend.get_pdf_bytes()
-    finally:
-        backend.doc.close()
+    return render_pdf(player, page, settings, transform, frontend.viewport_clips, printable=not model)
 
 
 def _sheets(drawing, paper: str) -> list[DrawingSheet]:
@@ -205,10 +232,15 @@ def _sheets(drawing, paper: str) -> list[DrawingSheet]:
             numeric = (width, height, numerator, denominator, plot.left_margin, plot.right_margin,
                        plot.top_margin, plot.bottom_margin, plot.plot_origin_x_offset, plot.plot_origin_y_offset)
             valid = (all(math.isfinite(x) for x in numeric) and 0 < min(width, height, numerator, denominator)
-                     and max(width, height) <= 1500)
+                     and max(width, height) <= 1500 and min(numeric[4:8]) >= 0
+                     and width > plot.left_margin + plot.right_margin and height > plot.top_margin + plot.bottom_margin
+                     and 1e-6 <= numerator / denominator <= 1000)
             scale = f"{numerator:g}:{denominator:g}" if valid else ""
-            if (not valid or plot.plot_paper_units not in (0, 1) or plot.plot_rotation or plot.plot_type != 5
-                    or plot.plot_layout_flags & (4 | 64) or (plot.plot_layout_flags & 16 and plot.standard_scale_type == 0)):
+            centered = bool(plot.plot_layout_flags & space.PLOT_CENTERED)
+            verified_mode = (plot.plot_type == 1 and centered) or (plot.plot_type == 5 and not centered)
+            if (not valid or plot.plot_paper_units not in (0, 1) or plot.plot_rotation not in range(4)
+                    or not verified_mode or plot.plot_layout_flags & (space.PLOT_HIDDEN | space.SCALE_LINEWEIGHTS)
+                    or (plot.plot_layout_flags & space.USE_STANDARD_SCALE and plot.standard_scale_type == 0)):
                 issues.add(("cad.plot", ""))
             if not valid:
                 width, height = 0, 0
@@ -217,7 +249,7 @@ def _sheets(drawing, paper: str) -> list[DrawingSheet]:
         if space.get_plot_style_filename():
             issues.add(("cad.style", space.get_plot_style_filename()))
         _drawable(drawing, space, issues)
-        output = None if issues else _make_pdf(drawing, space, model, width, height, plot)
+        output = None if issues else _make_pdf(drawing, space, width, height, issues)
         if not issues and output is None:
             issues.add(("cad.bounds", ""))
         sheets.append(DrawingSheet(space.name, paper if model else "", width, height, scale, tuple(sorted(issues)), output))
