@@ -574,7 +574,7 @@
   "cad.busy": "VersoCon vérifie déjà un dessin.",
   "cad.limit": "Le dessin dépasse la limite de taille ou de complexité.",
   "cad.timeout": "Le délai de vérification du DWG est dépassé.",
-  "cad.font": "Police nécessaire à un texte non pris en charge · {name}",
+  "cad.font": "Police à ajouter · {name}",
   "cad.reference": "Référence externe ou pièce jointe non prise en charge · {name}",
   "cad.style": "Style de tracé non pris en charge · {name}",
   "cad.primitive": "Objet CAO non pris en charge · {name}",
@@ -584,5 +584,13 @@
   "cad.plot": "Paramètres de feuille non pris en charge.",
   "cad.bounds": "La feuille est vide ou le dessin dépasse la zone imprimable.",
   "cad.summary": "PDF prêts : {ok}. Résultats bloqués : {failed}.",
-  "cad.stopped": "PDF prêts : {ok}. Résultats bloqués : {failed}. Fichiers restant à vérifier : {remaining}."
+  "cad.stopped": "PDF prêts : {ok}. Résultats bloqués : {failed}. Fichiers restant à vérifier : {remaining}.",
+  "cad.fonts_title": "Polices du dessin",
+  "cad.fonts_hint": "Sélectionnez les fichiers SHX ou TTF d’origine. Ils serviront pour tous les dessins de cette vérification.",
+  "cad.fonts_pick": "Choisir les polices",
+  "cad.fonts_clear": "Retirer les polices",
+  "cad.font_invalid": "Sélection incorrecte. Choisissez des fichiers SHX ou TTF lisibles et de noms différents.",
+  "cad.font_limit": "Sélectionnez jusqu’à 8 polices de 2 Mo maximum chacune.",
+  "cad.font_glyph": "Caractère manquant · {name}",
+  "cad.font_text": "Mise en forme du texte non prise en charge · {name}"
 }

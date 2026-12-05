@@ -916,15 +916,20 @@ def cad_engine():
 
 
 @app.post("/api/cad-inspect")
-def cad_inspect(request: Request, file: UploadFile = File(...), paper: str = Form("A4")):
+def cad_inspect(request: Request, file: UploadFile = File(...), paper: str = Form("A4"),
+                fonts: list[UploadFile] | None = File(None)):
     name = Path((file.filename or "").replace("\\", "/")).name
     data = _read_capped(file, cadconv.MAX_BYTES)
     if len(data) > cadconv.MAX_BYTES:
         raise HTTPException(413, T(request, "cad.limit"))
+    if fonts and len(fonts) > cadconv.MAX_FONTS:
+        raise HTTPException(413, T(request, "cad.font_limit"))
+    selected = [(font.filename or "", _read_capped(font, cadconv.MAX_FONT_BYTES)) for font in fonts or ()]
     try:
-        sheets = cadconv.inspect(data, Path(name).suffix.lower(), paper)
+        sheets = cadconv.inspect(data, Path(name).suffix.lower(), paper, selected)
     except cadconv.CadError as error:
-        status = {"cad.engine": 501, "cad.busy": 429, "cad.timeout": 504, "cad.limit": 413}
+        status = {"cad.engine": 501, "cad.busy": 429, "cad.timeout": 504, "cad.limit": 413,
+                  "cad.font_limit": 413}
         raise HTTPException(status.get(str(error), 400), T(request, str(error))) from error
     results = []
     for sheet in sheets:

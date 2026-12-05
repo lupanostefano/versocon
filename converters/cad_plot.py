@@ -8,6 +8,7 @@ from ezdxf.addons.drawing import layout
 from ezdxf.addons.drawing.frontend import UniversalFrontend
 from ezdxf.addons.drawing.pipeline import BackendStage2d, ClippingStage2d, LinetypeStage2d, RenderPipeline2d
 from ezdxf.addons.drawing.pymupdf import MM_TO_POINTS, PyMuPdfRenderBackend, alpha_to_opacity
+from ezdxf.enums import TextEntityAlignment
 from ezdxf.math import Matrix44, Vec2
 
 from converters.cad import CadError
@@ -66,12 +67,27 @@ class _PlotPipeline(RenderPipeline2d):
 
 
 class SheetFrontend(UniversalFrontend):
-    def __init__(self, context, recording, config, *, paper_linetype, hairlines):
+    def __init__(self, context, recording, config, *, paper_linetype, hairlines, text_renderer):
         self.recording = recording
         self.hairlines = hairlines
         self.viewport_clips = []
         self.skipped = set()
         super().__init__(context, _PlotPipeline(recording, paper_linetype), config)
+        self.pipeline.text_engine = text_renderer
+
+    def draw_text_entity_2d(self, entity, properties):
+        face = self.get_font_face(properties)
+        if (entity.get_align_enum() == TextEntityAlignment.MIDDLE and face.filename.endswith(".shx")
+                and entity.dxf.hasattr("insert") and entity.dxf.hasattr("align_point")):
+            entity = entity.copy()
+            entity.dxf.halign = 0
+            entity.dxf.valign = 0
+        super().draw_text_entity_2d(entity, properties)
+
+    def draw_complex_mtext(self, entity, properties):
+        # Preflight admits only the single-word, unformatted label with a
+        # redundant one-column record. Use the same explicit font for sizing.
+        self.draw_simple_mtext(entity, properties)
 
     def override_properties(self, entity, properties):
         if self.hairlines or properties.lineweight == .01 or entity.dxftype() == "VIEWPORT":

@@ -593,7 +593,7 @@
   "cad.busy": "VersoCon is already checking a drawing.",
   "cad.limit": "The drawing exceeds the size or complexity limit.",
   "cad.timeout": "The DWG check ran out of time.",
-  "cad.font": "Font required by unsupported text · {name}",
+  "cad.font": "Font to add · {name}",
   "cad.reference": "Unsupported external reference or attachment · {name}",
   "cad.style": "Unsupported plot style · {name}",
   "cad.primitive": "Unsupported CAD object · {name}",
@@ -603,5 +603,13 @@
   "cad.plot": "Unsupported sheet settings.",
   "cad.bounds": "The sheet is empty or the drawing extends beyond the printable area.",
   "cad.summary": "PDFs ready: {ok}. Blocked results: {failed}.",
-  "cad.stopped": "PDFs ready: {ok}. Blocked results: {failed}. Files left to check: {remaining}."
+  "cad.stopped": "PDFs ready: {ok}. Blocked results: {failed}. Files left to check: {remaining}.",
+  "cad.fonts_title": "Drawing fonts",
+  "cad.fonts_hint": "Choose the original SHX or TTF files. They apply to all drawings in this check.",
+  "cad.fonts_pick": "Choose fonts",
+  "cad.fonts_clear": "Remove fonts",
+  "cad.font_invalid": "Invalid font selection. Choose readable SHX or TTF files with different names.",
+  "cad.font_limit": "Choose up to 8 fonts, with a maximum of 2 MB per file.",
+  "cad.font_glyph": "Missing character · {name}",
+  "cad.font_text": "Unsupported text formatting · {name}"
 }

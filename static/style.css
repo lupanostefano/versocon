@@ -1416,8 +1416,14 @@ html.theme-pro .jobbar { box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 .office-paper.office-fit-width { overflow: auto; max-block-size: 72vh; }
 .office-paper.office-fit-width canvas { width: 100%; max-height: none; }
 .cad-options { max-inline-size: 24rem; }
+.cad-fonts summary { cursor: pointer; font-weight: 700; }
+.cad-font-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .75rem; }
+#cadFontsStatus { overflow-wrap: anywhere; }
+#cadFontsStatus:empty { margin: 0; }
 .cad-result { flex-wrap: wrap; align-items: flex-start; }
 .cad-result-info { min-inline-size: 0; flex: 1 1 14rem; }
+.cad-result a[download] { color: var(--ink); text-decoration: underline; }
+#subcad-pdf .table-queue .fsize { color: var(--ink); }
 .cad-result-info .fname, .cad-source { display: block; overflow-wrap: anywhere; }
 .cad-source { font-size: .875rem; margin-block: .2rem .35rem; }
 .cad-issues { margin: .35rem 0 0; padding-inline-start: 1.25rem; overflow-wrap: anywhere; }

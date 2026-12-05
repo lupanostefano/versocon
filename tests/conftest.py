@@ -47,3 +47,40 @@ def _isolate_engine_env():
         else:
             os.environ[k] = v
     _extract.reset_ocr_cache()
+
+@pytest.fixture
+def cad_font_files(tmp_path):
+    """Minimal test-owned outline and stroke fonts covering A, x, p and space."""
+    import struct
+    from fontTools.fontBuilder import FontBuilder
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+
+    ttf = tmp_path / "Fixture.ttf"
+    shx = tmp_path / "Stroke.shx"
+    glyphs = [".notdef", "space", "A", "x", "p"]
+    font = FontBuilder(1000, isTTF=True)
+    font.setupGlyphOrder(glyphs)
+    font.setupCharacterMap({32: "space", 65: "A", 120: "x", 112: "p"})
+    outlines = {}
+    for name in glyphs:
+        pen = TTGlyphPen(None)
+        if name != "space":
+            pen.moveTo((20, 0))
+            pen.lineTo((300, 700 if name == "A" else 450))
+            pen.lineTo((580, 0))
+            pen.closePath()
+        outlines[name] = pen.glyph()
+    font.setupGlyf(outlines)
+    font.setupHorizontalMetrics({name: (650, 0) for name in glyphs})
+    font.setupHorizontalHeader(ascent=800, descent=-200)
+    font.setupNameTable({"familyName": "VersoCon QA", "styleName": "Regular"})
+    font.setupOS2(sTypoAscender=800, sTypoDescender=-200, usWinAscent=800, usWinDescent=200)
+    font.setupPost()
+    font.save(ttf)
+    stroke = bytes([8, 3, 7, 8, 3, 249, 2, 8, 2, 0, 0])
+    records = {0: b"VersoCon QA\0\x0a\x02\0\0", 32: b"\0\x02\x08\x04\0\0",
+               65: b"\0" + stroke, 112: b"\0" + stroke, 120: b"\0" + stroke}
+    shx.write_bytes(b"AutoCAD-86 shapes 1.0\r\n\x1a" + struct.pack("<HHH", min(records), max(records), len(records))
+                    + b"".join(struct.pack("<HH", code, len(data)) for code, data in records.items())
+                    + b"".join(records.values()) + b"EOF")
+    return ttf, shx

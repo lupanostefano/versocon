@@ -595,7 +595,7 @@
   "cad.busy": "VersoCon sta già controllando un disegno.",
   "cad.limit": "Il disegno supera i limiti di dimensione o complessità.",
   "cad.timeout": "Il controllo del DWG ha superato il tempo disponibile.",
-  "cad.font": "Font richiesto per una scritta non gestita · {name}",
+  "cad.font": "Font da aggiungere · {name}",
   "cad.reference": "Riferimento esterno o allegato non gestito · {name}",
   "cad.style": "Stile di stampa non gestito · {name}",
   "cad.primitive": "Oggetto CAD non gestito · {name}",
@@ -605,5 +605,13 @@
   "cad.plot": "Impostazioni della tavola non supportate.",
   "cad.bounds": "La tavola è vuota o il disegno oltrepassa l’area stampabile.",
   "cad.summary": "PDF pronti: {ok}. Risultati bloccati: {failed}.",
-  "cad.stopped": "PDF pronti: {ok}. Risultati bloccati: {failed}. File ancora da controllare: {remaining}."
+  "cad.stopped": "PDF pronti: {ok}. Risultati bloccati: {failed}. File ancora da controllare: {remaining}.",
+  "cad.fonts_title": "Font del disegno",
+  "cad.fonts_hint": "Scegli i file SHX o TTF originali. Verranno usati per tutti i disegni di questo controllo.",
+  "cad.fonts_pick": "Scegli font",
+  "cad.fonts_clear": "Rimuovi font",
+  "cad.font_invalid": "Selezione dei font non valida. Usa file SHX o TTF leggibili con nomi diversi.",
+  "cad.font_limit": "Scegli fino a 8 font, da 2 MB ciascuno al massimo.",
+  "cad.font_glyph": "Carattere mancante · {name}",
+  "cad.font_text": "Formattazione del testo non supportata · {name}"
 }

@@ -230,6 +230,16 @@
           <select id="cadPaperSize"><option>A4</option><option>A3</option><option>A2</option><option>A1</option><option>A0</option></select>
         </label>
       </div>
+      <details class="table-options cad-fonts">
+        <summary data-i18n="cad.fonts_title">Font del disegno</summary>
+        <p data-i18n="cad.fonts_hint">Scegli i file SHX o TTF originali. Verranno usati per tutti i disegni di questo controllo.</p>
+        <input id="cadFontInput" type="file" accept=".shx,.ttf" multiple hidden>
+        <div class="cad-font-actions">
+          <button type="button" class="btn btn-ghost" data-file-picker="cadFontInput" data-batch-option data-i18n="cad.fonts_pick">Scegli font</button>
+          <button type="button" class="btn btn-ghost" id="cadFontsClear" data-batch-option data-i18n="cad.fonts_clear" hidden>Rimuovi font</button>
+        </div>
+        <p id="cadFontsStatus" role="status"></p>
+      </details>
       <div class="table-convert-actions">
         <button type="button" class="btn btn-ghost" data-batch-cancel hidden data-i18n="office.stop">Ferma dopo questo file</button>
         <button type="button" class="btn btn-primary" id="cadInspect" disabled data-i18n="cad.inspect">Controlla i disegni</button>

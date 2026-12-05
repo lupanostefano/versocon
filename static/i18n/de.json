@@ -574,7 +574,7 @@
   "cad.busy": "VersoCon prüft bereits eine Zeichnung.",
   "cad.limit": "Die Zeichnung ist zu groß oder zu komplex.",
   "cad.timeout": "Die Zeit für die DWG-Prüfung ist abgelaufen.",
-  "cad.font": "Schrift für einen nicht unterstützten Text · {name}",
+  "cad.font": "Hinzuzufügende Schrift · {name}",
   "cad.reference": "Nicht unterstützte externe Referenz oder Anlage · {name}",
   "cad.style": "Nicht unterstützter Plotstil · {name}",
   "cad.primitive": "Nicht unterstütztes CAD-Objekt · {name}",
@@ -584,5 +584,13 @@
   "cad.plot": "Nicht unterstützte Blatteinstellungen.",
   "cad.bounds": "Das Blatt ist leer oder die Zeichnung überschreitet den Druckbereich.",
   "cad.summary": "PDFs bereit: {ok}. Gesperrte Ergebnisse: {failed}.",
-  "cad.stopped": "PDFs bereit: {ok}. Gesperrte Ergebnisse: {failed}. Noch zu prüfen: {remaining} Dateien."
+  "cad.stopped": "PDFs bereit: {ok}. Gesperrte Ergebnisse: {failed}. Noch zu prüfen: {remaining} Dateien.",
+  "cad.fonts_title": "Schriften der Zeichnung",
+  "cad.fonts_hint": "Wähle die ursprünglichen SHX- oder TTF-Dateien. Sie gelten für alle Zeichnungen in dieser Prüfung.",
+  "cad.fonts_pick": "Schriften auswählen",
+  "cad.fonts_clear": "Schriften entfernen",
+  "cad.font_invalid": "Ungültige Schriftauswahl. Wähle lesbare SHX- oder TTF-Dateien mit unterschiedlichen Namen.",
+  "cad.font_limit": "Wähle bis zu 8 Schriften mit maximal 2 MB pro Datei.",
+  "cad.font_glyph": "Fehlendes Zeichen · {name}",
+  "cad.font_text": "Nicht unterstützte Textformatierung · {name}"
 }

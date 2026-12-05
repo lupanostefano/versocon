@@ -301,7 +301,7 @@
     const cancel = root.querySelector("[data-batch-cancel]");
     const zip = root.querySelector("[data-batch-zip]");
     const output = root.querySelector("[data-batch-output]");
-    const options = [...root.querySelectorAll("select, input[type=number]")].filter((option) => option !== preview?.select);
+    const options = [...root.querySelectorAll("select, input[type=number], [data-batch-option]")].filter((option) => option !== preview?.select);
     const queue = [];
     const maxFiles = 500;
     let entries = [];
@@ -506,7 +506,9 @@
           try {
             const form = new FormData();
             form.append("file", file);
-            for (const [name, value] of Object.entries(settings)) form.append(name, value);
+            for (const [name, value] of Object.entries(settings)) {
+              for (const part of Array.isArray(value) ? value : [value]) form.append(name, part);
+            }
             const response = await fetch(endpoint, { method: "POST", body: form });
             const data = await response.json().catch(() => ({}));
             if (!response.ok) {
@@ -551,6 +553,13 @@
       renderBatchResults();
       setStatus(statusKey, statusValues);
     });
+    return () => {
+      if (busy) return;
+      entries = [];
+      resultPreview?.clear();
+      renderBatchResults();
+      setStatus("");
+    };
   }
 
   /* ---------- drag & drop / picker ---------- */
@@ -927,8 +936,42 @@
     </li>`;
   }
 
-  bindFileBatch(cadRoot, $("#cadInput"), $("#cadInspect"), "/api/cad-inspect", () => ({ paper: $("#cadPaperSize").value }),
+  const cadFontInput = $("#cadFontInput");
+  const cadFontsClear = $("#cadFontsClear");
+  const cadFontsStatus = $("#cadFontsStatus");
+  let cadFonts = [];
+  let cadFontIssue = "";
+  const resetCadResults = bindFileBatch(cadRoot, $("#cadInput"), $("#cadInspect"), "/api/cad-inspect", () => ({
+    paper: $("#cadPaperSize").value, fonts: cadFonts,
+  }),
     undefined, null, { ...cadPreview, row: cadResultRow, summary: (stopped) => stopped ? "cad.stopped" : "cad.summary" });
+
+  function showCadFonts() {
+    cadFontsClear.hidden = cadFonts.length === 0;
+    cadFontsStatus.textContent = cadFontIssue ? IC.t(cadFontIssue) : cadFonts.map((font) => font.name).join(" · ");
+  }
+  cadFontInput.addEventListener("change", () => {
+    const files = [...cadFontInput.files];
+    cadFontInput.value = "";
+    if (!files.length) return;
+    if (files.length > 8 || files.some((font) => font.size > 2 * 1024 * 1024)) {
+      cadFonts = [];
+      cadFontIssue = "cad.font_limit";
+    } else {
+      cadFonts = files;
+      cadFontIssue = "";
+    }
+    resetCadResults();
+    showCadFonts();
+  });
+  cadFontsClear.addEventListener("click", () => {
+    cadFonts = [];
+    cadFontIssue = "";
+    resetCadResults();
+    showCadFonts();
+    cadRoot.querySelector('[data-file-picker="cadFontInput"]').focus();
+  });
+  document.addEventListener("vscon:lang", showCadFonts);
 
    /* ---------- PDF sub-tabs ---------- */
   document.querySelectorAll("#tabPdf .subtabs .subtab").forEach((b) => {

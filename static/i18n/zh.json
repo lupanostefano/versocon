@@ -574,7 +574,7 @@
   "cad.busy": "VersoCon 正在检查另一张图纸。",
   "cad.limit": "图纸超出了大小或复杂度限制。",
   "cad.timeout": "DWG 检查超时。",
-  "cad.font": "不支持的文字所需的字体 · {name}",
+  "cad.font": "待添加字体 · {name}",
   "cad.reference": "不支持的外部参照或附件 · {name}",
   "cad.style": "不支持的打印样式 · {name}",
   "cad.primitive": "不支持的 CAD 对象 · {name}",
@@ -584,5 +584,13 @@
   "cad.plot": "不支持的图幅设置。",
   "cad.bounds": "图幅为空，或图纸超出了可打印区域。",
   "cad.summary": "已生成 PDF：{ok}。无法导出：{failed}。",
-  "cad.stopped": "已生成 PDF：{ok}。无法导出：{failed}。待检查：{remaining} 个文件。"
+  "cad.stopped": "已生成 PDF：{ok}。无法导出：{failed}。待检查：{remaining} 个文件。",
+  "cad.fonts_title": "图纸字体",
+  "cad.fonts_hint": "请选择原始 SHX 或 TTF 文件。本次检查的所有图纸都将使用这些字体。",
+  "cad.fonts_pick": "选择字体",
+  "cad.fonts_clear": "移除字体",
+  "cad.font_invalid": "字体选择无效。请选择名称不同且可读取的 SHX 或 TTF 文件。",
+  "cad.font_limit": "最多选择 8 个字体文件，每个文件不超过 2 MB。",
+  "cad.font_glyph": "缺少字符 · {name}",
+  "cad.font_text": "不支持的文字格式 · {name}"
 }

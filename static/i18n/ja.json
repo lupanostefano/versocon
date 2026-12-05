@@ -574,7 +574,7 @@
   "cad.busy": "VersoCon は別の図面を確認中です。",
   "cad.limit": "図面がサイズまたは複雑さの上限を超えています。",
   "cad.timeout": "DWG の確認がタイムアウトしました。",
-  "cad.font": "未対応の文字に必要なフォント · {name}",
+  "cad.font": "追加するフォント · {name}",
   "cad.reference": "未対応の外部参照または添付ファイル · {name}",
   "cad.style": "未対応の印刷スタイル · {name}",
   "cad.primitive": "未対応の CAD オブジェクト · {name}",
@@ -584,5 +584,13 @@
   "cad.plot": "未対応のシート設定です。",
   "cad.bounds": "シートが空か、図面が印刷可能範囲を超えています。",
   "cad.summary": "利用可能な PDF：{ok}。書き出し不可：{failed}。",
-  "cad.stopped": "利用可能な PDF：{ok}。書き出し不可：{failed}。未確認：{remaining} ファイル。"
+  "cad.stopped": "利用可能な PDF：{ok}。書き出し不可：{failed}。未確認：{remaining} ファイル。",
+  "cad.fonts_title": "図面のフォント",
+  "cad.fonts_hint": "元の SHX または TTF ファイルを選択してください。今回確認するすべての図面に使用します。",
+  "cad.fonts_pick": "フォントを選択",
+  "cad.fonts_clear": "フォントを削除",
+  "cad.font_invalid": "フォントの選択が無効です。異なる名前の読み取り可能な SHX または TTF ファイルを選択してください。",
+  "cad.font_limit": "フォントは最大 8 個、各ファイルは 2 MB まで選択できます。",
+  "cad.font_glyph": "不足している文字 · {name}",
+  "cad.font_text": "未対応の文字書式 · {name}"
 }

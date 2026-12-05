@@ -574,7 +574,7 @@
   "cad.busy": "O VersoCon já está verificando um desenho.",
   "cad.limit": "O desenho excede o limite de tamanho ou complexidade.",
   "cad.timeout": "O tempo para verificar o DWG se esgotou.",
-  "cad.font": "Fonte exigida por texto incompatível · {name}",
+  "cad.font": "Fonte a adicionar · {name}",
   "cad.reference": "Referência externa ou anexo incompatível · {name}",
   "cad.style": "Estilo de plotagem incompatível · {name}",
   "cad.primitive": "Objeto CAD incompatível · {name}",
@@ -584,5 +584,13 @@
   "cad.plot": "Configurações de folha incompatíveis.",
   "cad.bounds": "A folha está vazia ou o desenho excede a área de impressão.",
   "cad.summary": "PDFs prontos: {ok}. Resultados bloqueados: {failed}.",
-  "cad.stopped": "PDFs prontos: {ok}. Resultados bloqueados: {failed}. Arquivos pendentes: {remaining}."
+  "cad.stopped": "PDFs prontos: {ok}. Resultados bloqueados: {failed}. Arquivos pendentes: {remaining}.",
+  "cad.fonts_title": "Fontes do desenho",
+  "cad.fonts_hint": "Selecione os arquivos SHX ou TTF originais. Eles serão usados em todos os desenhos desta verificação.",
+  "cad.fonts_pick": "Selecionar fontes",
+  "cad.fonts_clear": "Remover fontes",
+  "cad.font_invalid": "Seleção de fontes inválida. Use arquivos SHX ou TTF legíveis com nomes diferentes.",
+  "cad.font_limit": "Selecione até 8 fontes, com no máximo 2 MB por arquivo.",
+  "cad.font_glyph": "Caractere ausente · {name}",
+  "cad.font_text": "Formatação de texto incompatível · {name}"
 }

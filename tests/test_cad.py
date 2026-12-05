@@ -34,8 +34,50 @@ def decoded(monkeypatch):
     return doc
 
 
-def inspect(client, payload=b"AC1015" + b"x" * 100, **form):
-    return client.post("/api/cad-inspect", files={"file": ("Plàn côtes.dwg", payload)}, data=form)
+def inspect(client, payload=b"AC1015" + b"x" * 100, fonts=(), **form):
+    files = [("file", ("Plàn côtes.dwg", payload)), *(("fonts", font) for font in fonts)]
+    return client.post("/api/cad-inspect", files=files, data=form)
+
+
+def test_explicit_font_and_glyph_coverage(client, decoded, monkeypatch, cad_font_files):
+    from converters import cad_render
+    from converters.cad_fonts import ExplicitFonts
+
+    monkeypatch.setattr(cad, "_run_worker",
+                        lambda _, work, paper: cad_render._sheets(decoded, paper, ExplicitFonts(work / "fonts")))
+    for path in cad_font_files:
+        style = path.suffix[1:]
+        decoded.styles.new(style, dxfattribs={"font": path.name.upper()})
+        decoded.modelspace().add_text("A x", dxfattribs={"style": style, "insert": (20, 10), "height": 8})
+    fonts = [(path.name, path.read_bytes()) for path in cad_font_files]
+    blocked, = inspect(client, fonts=fonts[:1]).json()["results"]
+    assert blocked["issues"][0]["code"] == "cad.font" and "download" not in blocked
+    ready, = inspect(client, fonts=fonts).json()["results"]
+    assert ready["issues"] == []
+    with pymupdf.open(stream=client.get(ready["download"]).content, filetype="pdf") as out:
+        assert not out[0].get_fonts()  # Glyph outlines, with no supplied font embedded.
+        assert sum(len(group["items"]) for group in out[0].get_drawings()) >= 12
+    decoded.modelspace().add_text("Ω", dxfattribs={"style": "ttf"})
+    blocked, = inspect(client, fonts=fonts).json()["results"]
+    assert blocked["issues"][0]["code"] == "cad.font_glyph"
+    assert "U+03A9" in blocked["issues"][0]["item"] and "download" not in blocked
+
+
+@pytest.mark.parametrize("names", [("../fixture.shx",), ("fixture.ttf:stream",), ("CON.ttf",),
+                                   ("fixture.shx", "Fixture.SHX"), ("fixture.otf",)])
+def test_rejects_unsafe_font_selection(client, decoded, names):
+    assert inspect(client, fonts=[(name, b"dummy") for name in names]).status_code == 400
+
+
+def test_rejects_bad_font_content_and_size(client, decoded, monkeypatch):
+    from converters import cad_render
+    from converters.cad_fonts import ExplicitFonts
+
+    monkeypatch.setattr(cad, "_run_worker",
+                        lambda _, work, paper: cad_render._sheets(decoded, paper, ExplicitFonts(work / "fonts")))
+    assert inspect(client, fonts=[("broken.shx", b"not a font")]).status_code == 400
+    monkeypatch.setattr(cad, "MAX_FONT_BYTES", 16)
+    assert inspect(client, fonts=[("big.shx", b"a" * 17)]).status_code == 413
 
 
 def test_missing_engine_and_invalid_signature(client, monkeypatch):
@@ -241,6 +283,7 @@ def test_real_dwg_corpus(client):
     if not sample or cad.engine_path() is None:
         pytest.skip("Set the local CAD engine and an Autodesk DWG sample")
     assert inspect(client, b"AC1015" + b"\0" * 100).status_code == 400
+    assert inspect(client, Path(sample).read_bytes(), fonts=[("False.ttf", b"not a font")]).status_code == 400
     assert not list(main.OUT_DIR.iterdir())
     response = inspect(client, Path(sample).read_bytes())
     assert response.is_success, response.text

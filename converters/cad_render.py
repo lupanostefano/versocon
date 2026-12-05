@@ -8,12 +8,13 @@ import re
 
 import ezdxf
 from ezdxf.addons import acadctb
-from ezdxf.addons.drawing import RenderContext, layout
+from ezdxf.addons.drawing import layout
 from ezdxf.addons.drawing.config import BackgroundPolicy, ColorPolicy, Configuration, ImagePolicy, ProxyGraphicPolicy
 from ezdxf.addons.drawing.pymupdf import MM_TO_POINTS, PyMuPdfBackend
 from ezdxf.math import Vec3
 
 from converters.cad import MAX_ENTITIES, PAPERS, CadError, DrawingSheet, _run
+from converters.cad_fonts import ExplicitFonts, ExplicitTextContext
 from converters.cad_plot import SheetFrontend, paper_geometry, render_pdf
 
 _TEXT = {"TEXT", "MTEXT", "ATTRIB", "ATTDEF"}
@@ -111,7 +112,7 @@ def _supported_linetype(drawing, entity, name):
                     for i, value in enumerate(elements)))
 
 
-def _drawable(drawing, space, issues):
+def _drawable(drawing, space, issues, selected):
     """Walk only entities reachable from a layout, never opening CAD resources."""
     walked = 0
     viewports = []
@@ -137,9 +138,8 @@ def _drawable(drawing, space, issues):
                                        or name.casefold() in frozen):
                 continue
             if kind in _TEXT:
-                style = entity.dxf.get("style", "Standard")
-                font = drawing.styles.get(style).dxf.font if drawing.styles.has_entry(style) else ""
-                issues.add(("cad.font", font or style))
+                if issue := selected.issue(drawing, entity):
+                    issues.add(issue)
             elif kind in {"IMAGE", "DGNUNDERLAY", "DWFUNDERLAY", "PDFUNDERLAY", "OLE2FRAME"}:
                 issues.add(("cad.reference", kind))
             elif kind == "INSERT":
@@ -178,13 +178,13 @@ def _drawable(drawing, space, issues):
             check(drawing.modelspace(), frozen=frozen)
 
 
-def _make_pdf(drawing, space, width: float, height: float, issues) -> bytes | None:
+def _make_pdf(drawing, space, width: float, height: float, issues, selected) -> bytes | None:
     model = space.is_modelspace
     flags = space.plot_layout_flags
     recording = PyMuPdfBackend()
-    ctx = RenderContext(drawing, ctb=acadctb.new_ctb(), export_mode=True)
+    ctx = ExplicitTextContext(drawing, selected, ctb=acadctb.new_ctb(), export_mode=True)
     frontend = SheetFrontend(ctx, recording, _CONFIG, paper_linetype=bool(drawing.header.get("$PSLTSCALE", 1)),
-                             hairlines=not model and not flags & space.PRINT_LINEWEIGHTS)
+                             hairlines=not model and not flags & space.PRINT_LINEWEIGHTS, text_renderer=selected)
     if not model and flags & space.DRAW_VIEWPORTS_FIRST:
         frontend.draw_layout(space, finalize=False, filter_func=lambda entity: entity.dxftype() == "VIEWPORT")
         frontend.draw_layout(space, filter_func=lambda entity: entity.dxftype() != "VIEWPORT")
@@ -215,7 +215,9 @@ def _make_pdf(drawing, space, width: float, height: float, issues) -> bytes | No
     return render_pdf(player, page, settings, transform, frontend.viewport_clips, printable=not model)
 
 
-def _sheets(drawing, paper: str) -> list[DrawingSheet]:
+def _sheets(drawing, paper: str, selected=None) -> list[DrawingSheet]:
+    if selected is None:
+        selected = ExplicitFonts()
     sheets = []
     for space in drawing.layouts:
         model = space.is_modelspace
@@ -248,8 +250,8 @@ def _sheets(drawing, paper: str) -> list[DrawingSheet]:
                 width, height = height, width
         if space.get_plot_style_filename():
             issues.add(("cad.style", space.get_plot_style_filename()))
-        _drawable(drawing, space, issues)
-        output = None if issues else _make_pdf(drawing, space, width, height, issues)
+        _drawable(drawing, space, issues, selected)
+        output = None if issues else _make_pdf(drawing, space, width, height, issues, selected)
         if not issues and output is None:
             issues.add(("cad.bounds", ""))
         sheets.append(DrawingSheet(space.name, paper if model else "", width, height, scale, tuple(sorted(issues)), output))

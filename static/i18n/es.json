@@ -574,7 +574,7 @@
   "cad.busy": "VersoCon ya está comprobando un dibujo.",
   "cad.limit": "El dibujo supera el límite de tamaño o complejidad.",
   "cad.timeout": "Se agotó el tiempo de comprobación del DWG.",
-  "cad.font": "Fuente requerida por texto no compatible · {name}",
+  "cad.font": "Fuente por añadir · {name}",
   "cad.reference": "Referencia externa o adjunto incompatible · {name}",
   "cad.style": "Estilo de impresión no compatible · {name}",
   "cad.primitive": "Objeto CAD no compatible · {name}",
@@ -584,5 +584,13 @@
   "cad.plot": "Ajustes de plano no compatibles.",
   "cad.bounds": "El plano está vacío o supera el área imprimible.",
   "cad.summary": "PDF listos: {ok}. Resultados bloqueados: {failed}.",
-  "cad.stopped": "PDF listos: {ok}. Resultados bloqueados: {failed}. Archivos pendientes: {remaining}."
+  "cad.stopped": "PDF listos: {ok}. Resultados bloqueados: {failed}. Archivos pendientes: {remaining}.",
+  "cad.fonts_title": "Fuentes del dibujo",
+  "cad.fonts_hint": "Selecciona los archivos SHX o TTF originales. Se usarán para todos los dibujos de esta comprobación.",
+  "cad.fonts_pick": "Elegir fuentes",
+  "cad.fonts_clear": "Quitar fuentes",
+  "cad.font_invalid": "Selección de fuentes no válida. Usa archivos SHX o TTF legibles con nombres distintos.",
+  "cad.font_limit": "Selecciona hasta 8 fuentes, con un máximo de 2 MB por archivo.",
+  "cad.font_glyph": "Carácter ausente · {name}",
+  "cad.font_text": "Formato de texto no compatible · {name}"
 }

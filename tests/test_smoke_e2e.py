@@ -243,6 +243,59 @@ def test_cad_checks_batch_and_previews_the_same_vector_pdf(smoke, base_url, monk
         page.screenshot(path=str(Path(evidence) / "cad-mobile.png"), full_page=True)
 
 
+def test_cad_font_selection_unlocks_the_same_batch(smoke, base_url, monkeypatch, tmp_path, cad_font_files):
+    import ezdxf
+    from converters import cad, cad_render
+    from converters.cad_fonts import ExplicitFonts
+
+    doc = ezdxf.new("R2000", units=4)
+    for path in cad_font_files:
+        doc.styles.new(path.suffix[1:], dxfattribs={"font": path.name})
+        doc.modelspace().add_text("A x", dxfattribs={"style": path.suffix[1:], "height": 15})
+    docs = [tmp_path / f"{stem}.dwg" for stem in ("First", "Second")]
+    for target in docs:
+        target.write_bytes(b"AC1015" + b"x" * 100)
+    monkeypatch.setattr(cad, "engine_path", lambda: docs[0])
+    monkeypatch.setattr(cad, "_run_worker",
+                        lambda _, work, paper: cad_render._sheets(doc, paper, ExplicitFonts(work / "fonts")))
+    page = smoke.page
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    page.click("#tabBtn-pdf")
+    page.click('[data-sub="cad-pdf"]')
+    root = page.locator("#subcad-pdf")
+    page.set_input_files("#cadInput", docs)
+    page.locator("#cadInspect").press("Enter")
+    expect = playwright_sync.expect
+    expect(root.locator("[data-batch-results] .cad-issues")).to_have_count(2)
+    root.locator(".cad-fonts summary").press("Space")
+    page.set_input_files("#cadFontInput", list(cad_font_files))
+    for path in cad_font_files:
+        expect(page.locator("#cadFontsStatus")).to_contain_text(path.name)
+    expect(root.locator("[data-batch-results] > li")).to_have_count(0)
+    page.locator("#cadInspect").press("Enter")
+    expect(root.locator("[data-batch-results] a[download]")).to_have_count(2)
+    expect(page.locator("#cadPaper")).to_be_visible(timeout=EXPECT_TIMEOUT)
+    if evidence := os.environ.get("VERSOCON_CAD_FONTS_EVIDENCE"):
+        page.screenshot(path=str(Path(evidence) / "fonts-desktop.png"), full_page=True)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.emulate_media(reduced_motion="reduce")
+    page.click("#themeToggle")
+    expect(page.locator("html")).to_have_attribute("data-theme", "manga")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    if axe := os.environ.get("VERSOCON_AXE"):
+        page.add_script_tag(path=axe)
+        issues = page.evaluate("""async () => (await axe.run("#subcad-pdf")).violations
+          .filter(v => ["serious","critical"].includes(v.impact))
+          .map(v => ({id: v.id, nodes: v.nodes.map(n => [n.target, n.failureSummary])}))""")
+        assert not issues, issues
+    if evidence:
+        page.screenshot(path=str(Path(evidence) / "fonts-mobile.png"), full_page=True)
+    page.locator("#cadFontsClear").press("Enter")
+    expect(root.locator('[data-file-picker="cadFontInput"]')).to_be_focused()
+    expect(root.locator("[data-batch-results] a[download]")).to_have_count(0)
+
+
 def test_cad_batch_stops_after_visible_current_file(smoke, base_url, monkeypatch, tmp_path):
     import ezdxf
     from converters import cad, cad_render
