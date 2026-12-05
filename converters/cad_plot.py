@@ -10,8 +10,10 @@ from ezdxf.addons.drawing.pipeline import BackendStage2d, ClippingStage2d, Linet
 from ezdxf.addons.drawing.pymupdf import MM_TO_POINTS, PyMuPdfRenderBackend, alpha_to_opacity
 from ezdxf.enums import TextEntityAlignment
 from ezdxf.math import Matrix44, Vec2
+from ezdxf.render import hatching
 
 from converters.cad import CadError
+from converters.cad_hatch import MIN_SPACING, hatch_paths
 
 
 class _PlotLinetypes(LinetypeStage2d):
@@ -72,6 +74,7 @@ class SheetFrontend(UniversalFrontend):
         self.hairlines = hairlines
         self.viewport_clips = []
         self.skipped = set()
+        self.hatch_budget = 50_000
         super().__init__(context, _PlotPipeline(recording, paper_linetype), config)
         self.pipeline.text_engine = text_renderer
 
@@ -88,6 +91,21 @@ class SheetFrontend(UniversalFrontend):
         # Preflight admits only the single-word, unformatted label with a
         # redundant one-column record. Use the same explicit font for sizing.
         self.draw_simple_mtext(entity, properties)
+
+    def draw_hatch_entity(self, entity, properties, *, loops=None):
+        paths = hatch_paths(entity)
+        if paths is None:
+            self.skipped.add(("cad.primitive", "HATCH"))
+            return
+        lines = []
+        for baseline in hatching.pattern_baselines(entity, min_hatch_line_distance=MIN_SPACING):
+            for line in hatching.hatch_paths(baseline, paths):
+                self.hatch_budget -= 1
+                if self.hatch_budget < 0:
+                    raise CadError("cad.limit")
+                lines.append((line.start, line.end))
+        if lines:
+            self.pipeline.draw_solid_lines(lines, properties)
 
     def override_properties(self, entity, properties):
         if self.hairlines or properties.lineweight == .01 or entity.dxftype() == "VIEWPORT":

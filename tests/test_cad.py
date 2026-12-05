@@ -248,6 +248,42 @@ def test_centered_extents_retain_the_saved_scale(client, decoded):
         assert [(line.x0 + line.x1) * mm / 2 for line in lines] == pytest.approx([148.5, 148.5], abs=.01)
 
 
+def test_hatch_stays_vector_and_preserves_a_hole(client, decoded):
+    sheet = decoded.layout("Layout1")
+    sheet.page_setup(size=(297, 210), margins=(10, 10, 10, 10))
+    decoded.layers.new("Retino", dxfattribs={"lineweight": 25})
+    hatch = sheet.add_hatch(dxfattribs={"layer": "Retino"})
+    hatch.set_pattern_fill("TEST", style=0, definition=[(0, (0, 5), (0, 10), [])])
+    hatch.paths.add_polyline_path([(0, 0), (100, 0), (100, 90), (0, 90)], is_closed=True, flags=1)
+    hatch.paths.add_polyline_path([(40, 30), (60, 30), (60, 60), (40, 60)], is_closed=True, flags=0)
+    result = next(row for row in inspect(client).json()["results"] if row["layout"] == "Layout1")
+    assert result["issues"] == []
+    with pymupdf.open(stream=client.get(result["download"]).content, filetype="pdf") as out:
+        assert not out[0].get_images()
+        strokes = [g for g in out[0].get_drawings() if g["layer"].casefold() == "retino"]
+        mm = 25.4 / 72
+        assert [stroke["width"] * mm for stroke in strokes] == pytest.approx([.25], abs=.01)
+        lengths = sorted(abs(b.x-a.x) * mm for stroke in strokes for kind, a, b in stroke["items"] if kind == "l")
+        assert lengths == pytest.approx([40]*6 + [100]*6, abs=.01)
+
+
+@pytest.mark.parametrize("failure", ["dense", "open", "dashed", "solid", "edge"])
+def test_hatch_blocks_unsupported_geometry_without_partial_pdf(client, decoded, failure):
+    model = decoded.modelspace()
+    hatch = model.add_hatch()
+    if failure != "solid":
+        spacing = .0001 if failure == "dense" else 10
+        dashes = [2, -2] if failure == "dashed" else []
+        hatch.set_pattern_fill("TEST", definition=[(0, (0, 5), (0, spacing), dashes)])
+    if failure == "edge":
+        hatch.paths.add_edge_path().add_arc((20, 20), 10, 0, 360)
+    else:
+        hatch.paths.add_polyline_path([(0, 0), (100, 0), (100, 90), (0, 90)], is_closed=failure != "open")
+    result, = inspect(client).json()["results"]
+    assert result["issues"] == [{"code": "cad.primitive", "item": "HATCH"}]
+    assert "download" not in result and not list(main.OUT_DIR.iterdir())
+
+
 def test_process_budget_stops_work(monkeypatch, tmp_path):
     monkeypatch.setattr(cad, "TIMEOUT", .1)
     with pytest.raises(cad.CadError, match="cad.timeout"):

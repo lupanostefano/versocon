@@ -15,6 +15,7 @@ from ezdxf.math import Vec3
 
 from converters.cad import MAX_ENTITIES, PAPERS, CadError, DrawingSheet, _run
 from converters.cad_fonts import ExplicitFonts, ExplicitTextContext
+from converters.cad_hatch import hatch_paths
 from converters.cad_plot import SheetFrontend, paper_geometry, render_pdf
 
 _TEXT = {"TEXT", "MTEXT", "ATTRIB", "ATTDEF"}
@@ -140,6 +141,9 @@ def _drawable(drawing, space, issues, selected):
             if kind in _TEXT:
                 if issue := selected.issue(drawing, entity):
                     issues.add(issue)
+            elif kind == "HATCH":
+                if hatch_paths(entity) is None:
+                    issues.add(("cad.primitive", kind))
             elif kind in {"IMAGE", "DGNUNDERLAY", "DWFUNDERLAY", "PDFUNDERLAY", "OLE2FRAME"}:
                 issues.add(("cad.reference", kind))
             elif kind == "INSERT":
