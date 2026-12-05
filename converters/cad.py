@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path, PureWindowsPath
 import signal
+import stat
 import subprocess
 import tempfile
 from threading import BoundedSemaphore
@@ -78,24 +79,37 @@ def engine_path() -> Path | None:
 def _run(command: list[str], work: Path, output: Path) -> None:
     environment = {key: os.environ[key] for key in ("SystemRoot", "WINDIR") if key in os.environ}
     environment.update({key: str(work) for key in ("TMP", "TEMP", "TMPDIR", "HOME")})
-    deadline = time.monotonic() + TIMEOUT
     with subprocess.Popen(command, cwd=work, env=environment, stdin=subprocess.DEVNULL,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                           **NO_WINDOW) as process:
         try:
-            while process.poll() is None:
-                if time.monotonic() >= deadline:
-                    raise CadError("cad.timeout")
-                if output.is_file() and output.stat().st_size > MAX_INTERMEDIATE:
-                    raise CadError("cad.limit")
-                time.sleep(.025)
+            _decoder_output(process.poll, output)
         finally:
             if process.poll() is None:
                 process.kill()
-        if process.returncode or not output.is_file():
-            raise CadError("cad.invalid")
-    if output.stat().st_size > MAX_INTERMEDIATE:
-        raise CadError("cad.limit")
+
+
+def _decoder_output(poll, output: Path) -> None:
+    deadline = time.monotonic() + TIMEOUT
+    while True:
+        status = poll()
+        try:
+            info = output.lstat()
+        except FileNotFoundError:
+            info = None
+        if info is not None:
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                    or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+                raise CadError("cad.invalid")
+            if info.st_size > MAX_INTERMEDIATE:
+                raise CadError("cad.limit")
+        if status is not None:
+            if status or info is None:
+                raise CadError("cad.invalid")
+            return
+        if time.monotonic() >= deadline:
+            raise CadError("cad.timeout")
+        time.sleep(.025)
 
 
 def font_key(name: str) -> str | None:

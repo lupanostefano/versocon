@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 import re
 
@@ -13,7 +14,7 @@ from ezdxf.addons.drawing.config import BackgroundPolicy, ColorPolicy, Configura
 from ezdxf.addons.drawing.pymupdf import MM_TO_POINTS, PyMuPdfBackend
 from ezdxf.math import Vec3
 
-from converters.cad import MAX_ENTITIES, PAPERS, CadError, DrawingSheet, _run
+from converters.cad import MAX_ENTITIES, PAPERS, CadError, DrawingSheet, _decoder_output, _run
 from converters.cad_fonts import ExplicitFonts, ExplicitTextContext
 from converters.cad_hatch import hatch_paths
 from converters.cad_plot import SheetFrontend, paper_geometry, render_pdf
@@ -36,11 +37,37 @@ def _native_records(path: Path) -> dict[str, dict]:
 
 
 def _decode(engine: Path, work: Path):
+    interchange = work
+    if os.name == "nt":
+        from converters.cad_windows import decoder_sandbox
+
+        interchange = work / "interchange"
+        interchange.mkdir()
+        (work / "drawing.dwg").replace(interchange / "drawing.dwg")
+        with decoder_sandbox(engine, interchange) as (isolated_engine, launch):
+            for command, output in _decoder_commands(isolated_engine, interchange):
+                with launch(command) as poll:
+                    _decoder_output(poll, output)
+            # Validate both after the last process exits; the reader shares this directory.
+            for _, output in _decoder_commands(isolated_engine, interchange):
+                _decoder_output(lambda: 0, output)
+    else:
+        for command, output in _decoder_commands(engine, interchange):
+            _run(command, interchange, output)
+    return _load_interchange(interchange)
+
+
+def _decoder_commands(engine: Path, work: Path):
+    dxf = work / "drawing.dxf"
+    records = work / "drawing.json"
+    return (([str(engine), "-o", dxf.name, "drawing.dwg"], dxf),
+            ([str(engine.with_name("dwgread" + engine.suffix)), "-O", "JSON",
+              "-o", records.name, "drawing.dwg"], records))
+
+
+def _load_interchange(work: Path):
     dxf = work / "drawing.dxf"
     records_path = work / "drawing.json"
-    _run([str(engine), "-o", dxf.name, "drawing.dwg"], work, dxf)
-    _run([str(engine.with_name("dwgread" + engine.suffix)), "-O", "JSON",
-          "-o", records_path.name, "drawing.dwg"], work, records_path)
     raw = _native_records(records_path)
     drawing = ezdxf.readfile(dxf)
     if len(drawing.entitydb) > MAX_ENTITIES:
