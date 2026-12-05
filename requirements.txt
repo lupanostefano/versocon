@@ -2,7 +2,7 @@ fastapi
 uvicorn[standard]
 pillow
 pillow-heif
-pymupdf
+pymupdf==1.28.2
 python-multipart
 pywebview
 pytest
