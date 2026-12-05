@@ -156,6 +156,7 @@
       <button class="subtab active" data-sub="pdf-images" data-i18n="pdf.sub.images" aria-pressed="true">PDF → immagini</button>
       <button class="subtab" data-sub="images-pdf" data-i18n="pdf.sub.impdf" aria-pressed="false">Immagini → PDF</button>
       <button class="subtab" data-sub="office-pdf" data-i18n="office.title" aria-controls="suboffice-pdf" aria-pressed="false">Office → PDF</button>
+      <button class="subtab" data-sub="cad-pdf" data-i18n="cad.title" aria-controls="subcad-pdf" aria-pressed="false">DWG → PDF</button>
       <button class="subtab" data-sub="pdf-text" data-i18n="pdf.sub.text" aria-pressed="false">PDF → testo</button>
       <button class="subtab" data-sub="pdf-merge" data-i18n="pdf.sub.merge" aria-pressed="false">Unisci PDF</button>
       <button class="subtab" data-sub="pdf-compare" data-i18n="pdf.compare.title" aria-pressed="false">Confronta PDF</button>
@@ -203,6 +204,54 @@
         <p id="officePreviewStatus" class="table-status" role="status"></p>
         <div class="office-paper" id="officePaper" role="region" aria-label="Anteprima PDF" data-i18n-attr="aria-label:office.pdf_preview" hidden><canvas aria-hidden="true"></canvas></div>
         <details id="officePageText" hidden>
+          <summary data-i18n="office.text">Testo della pagina</summary>
+          <p></p>
+        </details>
+      </section>
+    </div>
+
+    <div class="subpane" id="subcad-pdf" data-batch-drop hidden>
+      <div class="table-drop" data-batch-drop-zone>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/>
+        </svg>
+        <div>
+          <p data-i18n="cad.hint">Scegli o trascina disegni DWG per controllare tavole, scala e risorse.</p>
+          <p class="table-formats">DWG → PDF</p>
+        </div>
+        <input id="cadInput" type="file" accept=".dwg" multiple hidden>
+        <button type="button" class="btn btn-ghost" data-batch-pick data-i18n="drop.pick">Scegli file</button>
+      </div>
+      <p class="hint" id="cadEngineNotice" role="status" hidden></p>
+      <ul class="filelist table-queue" data-batch-files hidden></ul>
+      <div class="table-options cad-options">
+        <label>
+          <span data-i18n="cad.model_paper">Formato della vista Modello</span>
+          <select id="cadPaperSize"><option>A4</option><option>A3</option><option>A2</option><option>A1</option><option>A0</option></select>
+        </label>
+      </div>
+      <div class="table-convert-actions">
+        <button type="button" class="btn btn-ghost" data-batch-cancel hidden data-i18n="office.stop">Ferma dopo questo file</button>
+        <button type="button" class="btn btn-primary" id="cadInspect" disabled data-i18n="cad.inspect">Controlla i disegni</button>
+      </div>
+      <p class="table-status" role="status" data-batch-status></p>
+      <section class="table-results office-results" data-batch-output aria-labelledby="cadResultsHeading" hidden>
+        <div class="table-results-header">
+          <h4 id="cadResultsHeading" data-i18n="cad.results">Tavole controllate</h4>
+          <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">Scarica ZIP</button>
+        </div>
+        <ul class="filelist" data-batch-results hidden></ul>
+      </section>
+      <section class="office-preview" id="cadPreview" aria-labelledby="cadPreviewName" hidden>
+        <div class="office-preview-heading">
+          <h4 id="cadPreviewName" tabindex="-1"></h4>
+          <div class="office-page-controls">
+            <button type="button" class="btn btn-ghost" id="cadFit" aria-controls="cadPaper" aria-pressed="false" data-i18n="office.fit_width">Adatta alla larghezza</button>
+          </div>
+        </div>
+        <p id="cadPreviewStatus" class="table-status" role="status"></p>
+        <div class="office-paper" id="cadPaper" role="region" aria-label="Anteprima PDF" data-i18n-attr="aria-label:office.pdf_preview" hidden><canvas aria-hidden="true"></canvas></div>
+        <details id="cadPageText" hidden>
           <summary data-i18n="office.text">Testo della pagina</summary>
           <p></p>
         </details>

@@ -49,7 +49,7 @@ a = Analysis(
         (str(STATIC), "static"),
         (str(FONTS),  "assets/fonts"),
         (str(LICENSES), "licenses"),
-    ] + engine_datas() + WINRT_DATA,
+    ] + engine_datas() + WINRT_DATA + collect_data_files("ezdxf"),
 
     hiddenimports=[
         "uvicorn.logging",

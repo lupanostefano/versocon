@@ -32,6 +32,14 @@ for _name in ("stdout", "stderr"):
         setattr(sys, _name, _devnull)
 # -----------------------------------------------------------------------------
 
+if __name__ == "__main__" and sys.argv[1:2] == ["--cad-worker"]:
+    from converters.cad_process import limit_unix_worker
+
+    limit_unix_worker()
+    from converters.cad import worker_main
+
+    raise SystemExit(worker_main(sys.argv[2:]))
+
 import uvicorn  # noqa: E402  (dopo la guardia su sys.stdout/stderr)
 
 _APP_IMPORT_ERROR: Exception | None = None

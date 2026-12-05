@@ -1402,8 +1402,8 @@ html.theme-pro .jobbar { box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 .office-page-controls button { min-width: 44px; min-height: 44px; padding: 0.25rem; }
 .office-page-controls button[aria-disabled="true"] { opacity: 0.55; cursor: default; }
 .office-page-controls output { font-variant-numeric: tabular-nums; }
-.office-page-controls #officeFit { padding-inline: 0.75rem; }
-.office-page-controls #officeFit[aria-pressed="true"] { border-color: var(--red); }
+.office-page-controls button[aria-controls] { padding-inline: 0.75rem; }
+.office-page-controls button[aria-pressed="true"] { border-color: var(--red); }
 .office-preview .table-status { margin: 0; }
 .office-paper {
   display: grid;
@@ -1415,6 +1415,16 @@ html.theme-pro .jobbar { box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 .office-paper canvas { display: block; max-width: 100%; max-height: 72vh; width: auto; height: auto; }
 .office-paper.office-fit-width { overflow: auto; max-block-size: 72vh; }
 .office-paper.office-fit-width canvas { width: 100%; max-height: none; }
+.cad-options { max-inline-size: 24rem; }
+.cad-result { flex-wrap: wrap; align-items: flex-start; }
+.cad-result-info { min-inline-size: 0; flex: 1 1 14rem; }
+.cad-result-info .fname, .cad-source { display: block; overflow-wrap: anywhere; }
+.cad-source { font-size: .875rem; margin-block: .2rem .35rem; }
+.cad-issues { margin: .35rem 0 0; padding-inline-start: 1.25rem; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  #subcad-pdf .table-drop { grid-template-columns: auto minmax(0, 1fr); gap: .75rem; }
+  #subcad-pdf .table-drop [data-batch-pick] { grid-column: 2; justify-self: start; }
+}
 .office-preview details p { margin-block-end: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .office-result-preview { min-height: 40px; }
 html:not(.theme-pro) #tabBtn-tables .nav-ic { display: inline-block; inline-size: 1rem; block-size: 1rem; }

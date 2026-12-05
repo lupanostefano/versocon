@@ -27,6 +27,7 @@ from converters import pdfedit as pdfeditconv
 from converters import extract as exconv
 from converters import images as imgconv
 from converters import office as officeconv
+from converters import cad as cadconv
 from converters import scan as scanconv
 from converters import sign as sconv
 from converters import tabular as tabconv
@@ -907,6 +908,39 @@ def office_to_pdf(request: Request, file: UploadFile = File(...)):
     result = _save_named_output(name, "", "pdf", output)
     result.pop("path")
     return {"results": [result]}
+
+
+@app.get("/api/cad-engine")
+def cad_engine():
+    return {"available": cadconv.engine_path() is not None}
+
+
+@app.post("/api/cad-inspect")
+def cad_inspect(request: Request, file: UploadFile = File(...), paper: str = Form("A4")):
+    name = Path((file.filename or "").replace("\\", "/")).name
+    data = _read_capped(file, cadconv.MAX_BYTES)
+    if len(data) > cadconv.MAX_BYTES:
+        raise HTTPException(413, T(request, "cad.limit"))
+    try:
+        sheets = cadconv.inspect(data, Path(name).suffix.lower(), paper)
+    except cadconv.CadError as error:
+        status = {"cad.engine": 501, "cad.busy": 429, "cad.timeout": 504, "cad.limit": 413}
+        raise HTTPException(status.get(str(error), 400), T(request, str(error))) from error
+    results = []
+    for sheet in sheets:
+        result = {
+            "name": name, "source": name, "layout": sheet.layout, "paper": sheet.paper,
+            "width_mm": round(sheet.width, 2), "height_mm": round(sheet.height, 2), "scale": sheet.scale,
+            "issues": [{"code": code, "item": item} for code, item in sheet.issues],
+        }
+        if sheet.pdf is not None:
+            output = _save_named_output(name, f"-{len(results) + 1}", "pdf", sheet.pdf)
+            output.pop("path")
+            result.update(output)
+        else:
+            result["error"] = T(request, "cad.blocked")
+        results.append(result)
+    return {"results": results}
 
 
 @app.post("/api/compress-image")

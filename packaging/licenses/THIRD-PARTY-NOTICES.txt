@@ -41,6 +41,18 @@ Le rispettive licenze valgono per quei componenti, non per VersoCon.
    License: licenses/defusedxml-LICENSE.txt
    Source:  https://github.com/tiran/defusedxml
 
+7) ezdxf 1.4.5 — MIT License
+   License: licenses/ezdxf-LICENSE.txt
+   Source:  https://github.com/mozman/ezdxf
+
+8) fontTools 4.69.1 — MIT License and third-party notices
+   Licenses: licenses/fonttools-LICENSE.txt and licenses/fonttools-LICENSE.external.txt
+   Source:   https://github.com/fonttools/fonttools
+
+9) pyparsing 3.3.3 — MIT License
+   License: licenses/pyparsing-LICENSE.txt
+   Source:  https://github.com/pyparsing/pyparsing
+
 Il codice sorgente corrispondente dei binari ffmpeg qui distribuiti è
 disponibile presso il fornitore della build (pagina sopra) e, per tre anni
 dalla distribuzione, su richiesta tramite il repository del progetto.

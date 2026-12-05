@@ -1,0 +1,174 @@
+"""Verify and render a restricted surface of local DWG drawings."""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import base64
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import tempfile
+from threading import BoundedSemaphore
+import time
+import sys
+
+from converters.proc import NO_WINDOW
+from converters.cad_process import worker_job
+
+MAX_BYTES = 16 * 1024 * 1024
+MAX_INTERMEDIATE = 48 * 1024 * 1024
+MAX_ENTITIES = 35_000
+TIMEOUT = 15
+TOTAL_TIMEOUT = 24
+PAPERS = {"A4": (297, 210), "A3": (420, 297), "A2": (594, 420), "A1": (841, 594), "A0": (1189, 841)}
+_KNOWN_VERSIONS = {b"AC1015", b"AC1018", b"AC1021", b"AC1024", b"AC1027", b"AC1032"}
+_SLOTS = BoundedSemaphore(1)
+
+
+class CadError(ValueError):
+    """Error identified by a translation key."""
+
+
+@dataclass(frozen=True)
+class DrawingSheet:
+    layout: str
+    paper: str
+    width: float
+    height: float
+    scale: str
+    issues: tuple[tuple[str, str], ...]
+    pdf: bytes | None = None
+
+
+def engine_path() -> Path | None:
+    configured = os.environ.get("VERSOCON_DWG2DXF")
+    if not configured:
+        return None
+    path = Path(configured)
+    if not path.is_absolute() or path.name.casefold() not in {"dwg2dxf", "dwg2dxf.exe"}:
+        return None
+    try:
+        path = path.resolve(strict=True)
+        reader = path.with_name("dwgread" + path.suffix)
+        if str(path).startswith(("\\\\", "//")) or not path.is_file() or not reader.is_file():
+            return None
+        if reader.resolve(strict=True).parent != path.parent:
+            return None
+        return path
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
+def _run(command: list[str], work: Path, output: Path) -> None:
+    environment = {key: os.environ[key] for key in ("SystemRoot", "WINDIR") if key in os.environ}
+    environment.update({key: str(work) for key in ("TMP", "TEMP", "TMPDIR", "HOME")})
+    deadline = time.monotonic() + TIMEOUT
+    with subprocess.Popen(command, cwd=work, env=environment, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                          **NO_WINDOW) as process:
+        try:
+            while process.poll() is None:
+                if time.monotonic() >= deadline:
+                    raise CadError("cad.timeout")
+                if output.is_file() and output.stat().st_size > MAX_INTERMEDIATE:
+                    raise CadError("cad.limit")
+                time.sleep(.025)
+        finally:
+            if process.poll() is None:
+                process.kill()
+        if process.returncode or not output.is_file():
+            raise CadError("cad.invalid")
+    if output.stat().st_size > MAX_INTERMEDIATE:
+        raise CadError("cad.limit")
+
+
+def inspect(data: bytes, suffix: str, paper: str) -> list[DrawingSheet]:
+    if suffix != ".dwg" or len(data) < 32 or data[:6] not in _KNOWN_VERSIONS or paper not in PAPERS:
+        raise CadError("cad.invalid")
+    if len(data) > MAX_BYTES:
+        raise CadError("cad.limit")
+    engine = engine_path()
+    if engine is None:
+        raise CadError("cad.engine")
+    if not _SLOTS.acquire(blocking=False):
+        raise CadError("cad.busy")
+    try:
+        with tempfile.TemporaryDirectory(prefix="versocon-dwg-") as directory:
+            work = Path(directory)
+            (work / "drawing.dwg").write_bytes(data)
+            return _run_worker(engine, work, paper)
+    except CadError:
+        raise
+    except (OSError, KeyError, ValueError, TypeError) as error:
+        raise CadError("cad.invalid") from error
+    finally:
+        _SLOTS.release()
+
+
+def _run_worker(engine: Path, work: Path, paper: str) -> list[DrawingSheet]:
+    command = [sys.executable]
+    if not getattr(sys, "frozen", False):
+        command.append(str(Path(__file__).resolve().parents[1] / "run.py"))
+    command.extend(("--cad-worker", str(engine), paper))
+    cache = work / "ezdxf"
+    cache.mkdir()
+    (cache / "font_manager_cache.json").write_text('{"version":2,"font-faces":[]}', encoding="utf-8")
+    environment = os.environ | {"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1",
+                                "XDG_CACHE_HOME": str(work), "XDG_CONFIG_HOME": str(work)}
+    report = work / "report.json"
+    with subprocess.Popen(command, cwd=work, env=environment, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                          start_new_session=os.name != "nt", **NO_WINDOW) as process:
+        try:
+            with worker_job(process):
+                (work / ".ready").touch()
+                try:
+                    status = process.wait(timeout=TOTAL_TIMEOUT)
+                except subprocess.TimeoutExpired as error:
+                    raise CadError("cad.timeout") from error
+        finally:
+            if process.poll() is None:
+                if os.name != "nt":
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                else:
+                    process.kill()
+    if status or not report.is_file():
+        raise CadError("cad.invalid")
+    if report.stat().st_size > MAX_INTERMEDIATE:
+        raise CadError("cad.limit")
+    payload = json.loads(report.read_text(encoding="utf-8"))
+    if "error" in payload:
+        raise CadError(payload["error"])
+    return [DrawingSheet(**(row | {"pdf": base64.b64decode(row["pdf"], validate=True) if row["pdf"] else None}))
+            for row in payload["sheets"]]
+
+
+def worker_main(args: list[str]) -> int:
+    """Child-only entry point. The parent grants permission to start decoding."""
+    work = Path.cwd()
+    if len(args) != 2 or not work.name.startswith("versocon-dwg-") or args[1] not in PAPERS:
+        return 2
+    deadline = time.monotonic() + 5
+    while not (work / ".ready").is_file():
+        if time.monotonic() >= deadline:
+            return 2
+        time.sleep(.025)
+    import ezdxf
+    from converters.cad_render import _decode, _sheets
+
+    try:
+        rows = _sheets(_decode(Path(args[0]), work), args[1])
+        if sum(len(row.pdf or b"") for row in rows) > MAX_INTERMEDIATE // 2:
+            raise CadError("cad.limit")
+        payload = {"sheets": [asdict(row) | {"pdf": base64.b64encode(row.pdf).decode("ascii") if row.pdf else None}
+                              for row in rows]}
+    except CadError as error:
+        payload = {"error": str(error)}
+    except (OSError, ezdxf.DXFError, KeyError, ValueError, TypeError, RecursionError, OverflowError):
+        payload = {"error": "cad.invalid"}
+    (work / "report.json").write_text(json.dumps(payload), encoding="utf-8")
+    return 0

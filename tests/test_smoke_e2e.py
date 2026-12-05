@@ -172,6 +172,120 @@ def test_office_batch_previews_the_downloaded_pdf(smoke, base_url, office_docx, 
         page.screenshot(path=str(Path(evidence) / "office-mobile.png"), full_page=True)
 
 
+def test_cad_checks_batch_and_previews_the_same_vector_pdf(smoke, base_url, monkeypatch, tmp_path):
+    import ezdxf
+    import pymupdf
+    from converters import cad, cad_render
+
+    sample = os.environ.get("VERSOCON_CAD_TEST_DWG")
+    if sample and cad.engine_path() is not None:
+        dwg = Path(sample)
+        expected_blocker = "romans.shx"
+    else:
+        dwg = tmp_path / "Plàn côtes.dwg"
+        dwg.write_bytes(b"AC1015" + b"x" * 100)
+        doc = ezdxf.new("R2000", units=4)
+        doc.modelspace().add_line((0, 0), (100, 50))
+        doc.styles.new("CAD", dxfattribs={"font": "missing.shx"})
+        doc.layout("Layout1").add_text("A", dxfattribs={"style": "CAD"})
+        monkeypatch.setattr(cad, "engine_path", lambda: dwg)
+        monkeypatch.setattr(cad, "_run_worker", lambda _, __, paper: cad_render._sheets(doc, paper))
+        expected_blocker = "missing.shx"
+    bad = tmp_path / "Corrotto.dwg"
+    bad.write_bytes(b"not dwg")
+    smoke.expected_http_errors.add((base_url + "/api/cad-inspect", 400))
+    page = smoke.page
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    page.click("#tabBtn-pdf")
+    page.click('[data-sub="cad-pdf"]')
+    root = page.locator("#subcad-pdf")
+    page.set_input_files("#cadInput", [dwg, bad])
+    page.select_option("#cadPaperSize", "A3")
+    page.locator("#cadInspect").press("Enter")
+    expect = playwright_sync.expect
+    rows = root.locator("[data-batch-results] > li")
+    expect(rows).to_have_count(3, timeout=EXPECT_TIMEOUT)
+    expect(rows.filter(has_text=expected_blocker)).to_be_visible()
+    expect(rows.filter(has_text=expected_blocker).locator("a")).to_have_count(0)
+    expect(rows.filter(has_text=bad.name)).to_be_visible()
+    expect(rows.filter(has_text="A3")).to_contain_text("420 × 297 mm")
+    expect(page.locator("#cadPaper")).to_be_visible(timeout=EXPECT_TIMEOUT)
+    download = root.locator("a[download]")
+    address = download.get_attribute("href")
+    assert any(url.endswith(address) for url in smoke.requests)
+    with page.expect_download() as save:
+        download.click()
+    copied = Path(save.value.path()).read_bytes()
+    assert copied == page.request.get(base_url + address).body()
+    with pymupdf.open(stream=copied, filetype="pdf") as output:
+        assert not output[0].get_images()
+        assert len(output[0].get_drawings()) >= 2
+        assert output[0].rect.width * 25.4 / 72 == pytest.approx(420, abs=.01)
+    root.locator("[data-batch-preview]").press("Enter")
+    expect(page.locator("#cadPreviewName")).to_be_focused()
+    expect(page.locator("#cadPaper")).to_be_visible()
+    if evidence := os.environ.get("VERSOCON_CAD_EVIDENCE"):
+        page.screenshot(path=str(Path(evidence) / "cad-desktop.png"), full_page=True)
+    if axe := os.environ.get("VERSOCON_AXE"):
+        page.add_script_tag(path=axe)
+        assert page.evaluate("""async () => (await axe.run("#subcad-pdf")).violations
+          .filter(v => ["serious","critical"].includes(v.impact)).map(v => v.id)""") == []
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.emulate_media(reduced_motion="reduce")
+    page.click("#themeToggle")
+    expect(page.locator("html")).to_have_attribute("data-theme", "manga")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    if axe:
+        assert page.evaluate("""async () => (await axe.run("#subcad-pdf")).violations
+          .filter(v => ["serious","critical"].includes(v.impact)).map(v => v.id)""") == []
+    if evidence:
+        page.screenshot(path=str(Path(evidence) / "cad-mobile.png"), full_page=True)
+
+
+def test_cad_batch_stops_after_visible_current_file(smoke, base_url, monkeypatch, tmp_path):
+    import ezdxf
+    from converters import cad, cad_render
+
+    doc = ezdxf.new("R2000", units=4)
+    doc.modelspace().add_line((0, 0), (100, 50))
+    sample = b"AC1015" + b"x" * 100
+    first, second = [tmp_path / f"{stem}.dwg" for stem in ("First", "Second")]
+    first.write_bytes(sample)
+    second.write_bytes(sample)
+    started = threading.Event()
+    release = threading.Event()
+    handled = []
+
+    def held_worker(_, work, paper):
+        handled.append((work / "drawing.dwg").read_bytes())
+        started.set()
+        assert release.wait(5)
+        return cad_render._sheets(doc, paper)
+
+    monkeypatch.setattr(cad, "engine_path", lambda: first)
+    monkeypatch.setattr(cad, "_run_worker", held_worker)
+    page = smoke.page
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    page.click("#tabBtn-pdf")
+    page.click('[data-sub="cad-pdf"]')
+    root = page.locator("#subcad-pdf")
+    page.set_input_files("#cadInput", [first, second])
+    page.locator("#cadInspect").press("Enter")
+    try:
+        assert started.wait(5)
+        cancel = root.locator("[data-batch-cancel]")
+        playwright_sync.expect(cancel).to_be_focused()
+        cancel.press("Enter")
+    finally:
+        release.set()
+    playwright_sync.expect(page.locator("#cadInspect")).to_be_focused()
+    playwright_sync.expect(root.locator("[data-batch-results] > li")).to_have_count(1)
+    playwright_sync.expect(root.locator("[data-batch-status]")).to_contain_text("1")
+    assert handled == [sample]
+
+
 def test_pdf_reading_mode_previews_mixed_book_and_downloads_text(smoke, base_url, tmp_path):
     import pymupdf
 

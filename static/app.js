@@ -348,7 +348,8 @@
       const index = active?.dataset.batchPreview;
       if (output) output.hidden = entries.length === 0;
       resultList.hidden = entries.length === 0;
-      resultList.innerHTML = entries.map((entry, i) => resultRow(entry, i, !!resultPreview)).join("");
+      resultList.innerHTML = entries.map((entry, i) =>
+        resultPreview?.row?.(entry, i) ?? resultRow(entry, i, !!resultPreview)).join("");
       if (href) [...resultList.querySelectorAll("a[download]")]
         .find((link) => link.getAttribute("href") === href)?.focus({ preventScroll: true });
       if (index !== undefined) resultList.querySelector(`[data-batch-preview="${index}"]`)?.focus({ preventScroll: true });
@@ -488,6 +489,7 @@
       const restoreFocus = document.activeElement === start;
       busy = true;
       stopping = false;
+      let completedFiles = 0;
       entries = [];
       showText(null);
       pick.disabled = true;
@@ -500,7 +502,7 @@
       try {
         for (const file of queue) {
           if (stopping) break;
-          setStatus("batch.progress", { current: entries.length + 1, total: queue.length });
+          setStatus("batch.progress", { current: completedFiles + 1, total: queue.length });
           try {
             const form = new FormData();
             form.append("file", file);
@@ -511,20 +513,22 @@
               if (response.status === 501) stopping = true;
               throw new Error(typeof data.detail === "string" ? data.detail : IC.t("dyn.generic_error"));
             }
-            const result = data.results[0];
             const first = !entries.some((entry) => !entry.error);
-            entries.push(result);
-            if (first) resultPreview?.complete(result);
+            entries.push(...data.results);
+            const ready = first && data.results.find((entry) => !entry.error);
+            if (ready) resultPreview?.complete(ready);
             if (queue.length === 1 && typeof data.text === "string") showText(data.text);
           } catch (error) {
             entries.push({ name: file.name, error: error.message || IC.t("dyn.generic_error") });
           }
+          completedFiles++;
           if (output) renderBatchResults();
         }
       } finally {
         const failed = entries.filter((entry) => entry.error).length;
-        setStatus(entries.length < queue.length ? "batch.stopped" : "batch.summary", {
-          ok: entries.length - failed, failed, remaining: queue.length - entries.length,
+        const stopped = completedFiles < queue.length;
+        setStatus(resultPreview?.summary?.(stopped) ?? (stopped ? "batch.stopped" : "batch.summary"), {
+          ok: entries.length - failed, failed, remaining: queue.length - completedFiles,
         });
         const focusStart = document.activeElement === cancel || (restoreFocus && document.activeElement === document.body);
         busy = false;
@@ -741,120 +745,131 @@
     },
   });
 
-  const officeRoot = $("#suboffice-pdf");
-  const officeNotice = $("#officeEngineNotice");
-  const officePreview = $("#officePreview");
-  const officeName = $("#officePreviewName");
-  const officeStatus = $("#officePreviewStatus");
-  const officePaper = $("#officePaper");
-  const officeCanvas = officePaper.querySelector("canvas");
-  const officeText = $("#officePageText");
-  const officePage = $("#officePreviewPage");
-  const officePrevious = $("#officePrevPage");
-  const officeNext = $("#officeNextPage");
-  const officeFit = $("#officeFit");
-  let officeLoading;
-  let officeDocument;
-  let officeRendering;
-  let officePageNumber = 1;
-  let officeStatusKey = "";
+  function bindPdfResultPreview(prefix) {
+    const officePreview = $("#" + prefix + "Preview");
+    const officeName = $("#" + prefix + "PreviewName");
+    const officeStatus = $("#" + prefix + "PreviewStatus");
+    const officePaper = $("#" + prefix + "Paper");
+    const officeCanvas = officePaper.querySelector("canvas");
+    const officeText = $("#" + prefix + "PageText");
+    const officePage = $("#" + prefix + "PreviewPage");
+    const officePrevious = $("#" + prefix + "PrevPage");
+    const officeNext = $("#" + prefix + "NextPage");
+    const officeFit = $("#" + prefix + "Fit");
+    let officeLoading;
+    let officeDocument;
+    let officeRendering;
+    let officePageNumber = 1;
+    let officeStatusKey = "";
 
-  function setOfficeStatus(key) {
-    officeStatusKey = key;
-    officeStatus.textContent = key ? IC.t(key) : "";
-  }
+    function setOfficeStatus(key) {
+      officeStatusKey = key;
+      officeStatus.textContent = key ? IC.t(key) : "";
+    }
 
-  function syncOfficePages() {
-    const total = officeDocument?.numPages || 0;
-    officePage.textContent = total ? IC.t("office.page", { page: officePageNumber, total }) : "";
-    officePrevious.setAttribute("aria-disabled", String(!!officeStatusKey || officePageNumber <= 1));
-    officeNext.setAttribute("aria-disabled", String(!!officeStatusKey || officePageNumber >= total));
-  }
+    function syncOfficePages() {
+      const total = officeDocument?.numPages || 0;
+      if (officePage) officePage.textContent = total ? IC.t("office.page", { page: officePageNumber, total }) : "";
+      officePrevious?.setAttribute("aria-disabled", String(!!officeStatusKey || officePageNumber <= 1));
+      officeNext?.setAttribute("aria-disabled", String(!!officeStatusKey || officePageNumber >= total));
+    }
 
-  function clearOfficePreview() {
-    officeRendering?.cancel();
-    officeLoading?.destroy().catch(() => {});
-    officeLoading = null;
-    officeDocument = null;
-    officeRendering = null;
-    officePaper.hidden = true;
-    officeText.hidden = true;
-    officeText.open = false;
-    officePreview.hidden = true;
-    setOfficeStatus("");
-    syncOfficePages();
-  }
-
-  async function renderOfficePage(number) {
-    const doc = officeDocument;
-    setOfficeStatus("office.previewing");
-    syncOfficePages();
-    officePaper.hidden = true;
-    officeText.hidden = true;
-    try {
-      const page = await doc.getPage(number);
-      if (officeDocument !== doc) return;
-      const original = page.getViewport({ scale: 1 });
-      const scale = Math.min(1400 / original.width, 1600 / original.height);
-      const viewport = page.getViewport({ scale });
-      officeCanvas.width = Math.ceil(viewport.width);
-      officeCanvas.height = Math.ceil(viewport.height);
-      officeRendering = page.render({ canvasContext: officeCanvas.getContext("2d"), viewport });
-      const [contents] = await Promise.all([page.getTextContent(), officeRendering.promise]);
-      if (officeDocument !== doc) return;
-      officePageNumber = number;
-      const text = contents.items.map((item) => item.str + (item.hasEOL ? "\n" : " ")).join("").trim();
-      officeText.querySelector("p").textContent = text;
-      officeText.hidden = !text;
-      officePaper.hidden = false;
+    function clearOfficePreview() {
+      officeRendering?.cancel();
+      officeLoading?.destroy().catch(() => {});
+      officeLoading = null;
+      officeDocument = null;
+      officeRendering = null;
+      officePaper.hidden = true;
+      officeText.hidden = true;
+      officeText.open = false;
+      officePreview.hidden = true;
       setOfficeStatus("");
-    } catch (error) {
-      if (officeDocument === doc) setOfficeStatus("office.preview_failed");
-    } finally {
-      if (officeDocument === doc) {
-        officeRendering = null;
-        syncOfficePages();
+      syncOfficePages();
+    }
+
+    async function renderOfficePage(number) {
+      const doc = officeDocument;
+      setOfficeStatus("office.previewing");
+      syncOfficePages();
+      officePaper.hidden = true;
+      officeText.hidden = true;
+      try {
+        const page = await doc.getPage(number);
+        if (officeDocument !== doc) return;
+        const original = page.getViewport({ scale: 1 });
+        const scale = Math.min(1400 / original.width, 1600 / original.height);
+        const viewport = page.getViewport({ scale });
+        officeCanvas.width = Math.ceil(viewport.width);
+        officeCanvas.height = Math.ceil(viewport.height);
+        officeRendering = page.render({ canvasContext: officeCanvas.getContext("2d"), viewport });
+        const [contents] = await Promise.all([page.getTextContent(), officeRendering.promise]);
+        if (officeDocument !== doc) return;
+        officePageNumber = number;
+        const text = contents.items.map((item) => item.str + (item.hasEOL ? "\n" : " ")).join("").trim();
+        officeText.querySelector("p").textContent = text;
+        officeText.hidden = !text;
+        officePaper.hidden = false;
+        setOfficeStatus("");
+      } catch (error) {
+        if (officeDocument === doc) setOfficeStatus("office.preview_failed");
+      } finally {
+        if (officeDocument === doc) {
+          officeRendering = null;
+          syncOfficePages();
+        }
       }
     }
-  }
 
-  async function openOfficePreview(entry, focus = false) {
-    clearOfficePreview();
-    officePageNumber = 1;
-    officePreview.hidden = false;
-    officeName.textContent = entry.name;
-    if (focus) officeName.focus();
-    if (!window.pdfjsLib) return setOfficeStatus("dyn.pdfjs_missing");
-    const task = window.pdfjsLib.getDocument({ url: entry.download, isEvalSupported: false });
-    officeLoading = task;
-    setOfficeStatus("office.previewing");
-    try {
-      const doc = await task.promise;
-      if (officeLoading !== task) return;
-      officeDocument = doc;
-      await renderOfficePage(1);
-    } catch (error) {
-      if (officeLoading === task) setOfficeStatus("office.preview_failed");
+    async function openOfficePreview(entry, focus = false) {
+      clearOfficePreview();
+      officePageNumber = 1;
+      officePreview.hidden = false;
+      officeName.textContent = entry.layout ? entry.source + " · " + entry.layout : entry.name;
+      if (focus) officeName.focus();
+      if (!window.pdfjsLib) return setOfficeStatus("dyn.pdfjs_missing");
+      const task = window.pdfjsLib.getDocument({ url: entry.download, isEvalSupported: false });
+      officeLoading = task;
+      setOfficeStatus("office.previewing");
+      try {
+        const doc = await task.promise;
+        if (officeLoading !== task) return;
+        officeDocument = doc;
+        await renderOfficePage(1);
+      } catch (error) {
+        if (officeLoading === task) setOfficeStatus("office.preview_failed");
+      }
     }
+
+    for (const [button, step] of [[officePrevious, -1], [officeNext, 1]]) {
+      if (!button) continue;
+      button.disabled = false;
+      button.addEventListener("click", () => {
+        if (button.getAttribute("aria-disabled") !== "true") renderOfficePage(officePageNumber + step);
+      });
+    }
+    syncOfficePages();
+    officeFit.addEventListener("click", () => {
+      const fitWidth = officeFit.getAttribute("aria-pressed") !== "true";
+      officeFit.setAttribute("aria-pressed", String(fitWidth));
+      officePaper.classList.toggle("office-fit-width", fitWidth);
+      officePaper.tabIndex = fitWidth ? 0 : -1;
+    });
+    document.addEventListener("vscon:lang", () => {
+      setOfficeStatus(officeStatusKey);
+      syncOfficePages();
+    });
+    return {
+      open: openOfficePreview,
+      clear: clearOfficePreview,
+      complete(entry) { if (officePreview.hidden) openOfficePreview(entry); },
+    };
   }
 
-  for (const [button, step] of [[officePrevious, -1], [officeNext, 1]]) {
-    button.disabled = false;
-    button.addEventListener("click", () => {
-      if (button.getAttribute("aria-disabled") !== "true") renderOfficePage(officePageNumber + step);
-    });
-  }
-  syncOfficePages();
-  officeFit.addEventListener("click", () => {
-    const fitWidth = officeFit.getAttribute("aria-pressed") !== "true";
-    officeFit.setAttribute("aria-pressed", String(fitWidth));
-    officePaper.classList.toggle("office-fit-width", fitWidth);
-    officePaper.tabIndex = fitWidth ? 0 : -1;
-  });
+  const officeRoot = $("#suboffice-pdf");
+  const officeNotice = $("#officeEngineNotice");
   document.addEventListener("vscon:lang", () => {
     if (!officeNotice.hidden) officeNotice.textContent = IC.t("office.engine");
-    setOfficeStatus(officeStatusKey);
-    syncOfficePages();
   });
   document.querySelector('[data-sub="office-pdf"]').addEventListener("click", async () => {
     try {
@@ -866,13 +881,54 @@
       // The upload endpoint reports engine and connection errors independently.
     }
   });
-  bindFileBatch(officeRoot, $("#officeInput"), $("#officeConvert"), "/api/office-to-pdf", () => ({}), undefined, null, {
-    open: openOfficePreview,
-    clear: clearOfficePreview,
-    complete(entry) {
-      if (officePreview.hidden) openOfficePreview(entry);
-    },
+  bindFileBatch(officeRoot, $("#officeInput"), $("#officeConvert"), "/api/office-to-pdf", () => ({}),
+    undefined, null, bindPdfResultPreview("office"));
+
+  const cadRoot = $("#subcad-pdf");
+  const cadNotice = $("#cadEngineNotice");
+  const cadPreview = bindPdfResultPreview("cad");
+  let cadAvailability;
+
+  function renderCadAvailability() {
+    cadNotice.hidden = cadAvailability !== false;
+    cadNotice.textContent = cadNotice.hidden ? "" : IC.t("cad.engine");
+  }
+
+  document.querySelector('[data-sub="cad-pdf"]').addEventListener("click", async () => {
+    try {
+      const response = await fetch("/api/cad-engine");
+      if (response.ok) cadAvailability = (await response.json()).available;
+    } catch (_) {
+      // The upload action reports connection failures.
+    }
+    renderCadAvailability();
   });
+  document.addEventListener("vscon:lang", renderCadAvailability);
+
+  function cadResultRow(entry, index) {
+    if (!entry.layout) return resultRow(entry, index);
+    const scale = entry.scale === "fit" ? IC.t("cad.fit") : entry.scale;
+    const format = entry.width_mm > 0
+      ? [entry.paper, IC.t("cad.dimensions", { width: entry.width_mm, height: entry.height_mm })].filter(Boolean).join(" · ")
+      : "";
+    const details = [format, scale && IC.t("cad.scale", { scale })].filter(Boolean).join(" · ");
+    const issues = entry.issues.map(({ code, item }) => {
+      return `<li>${esc(IC.t(code, { name: item }))}</li>`;
+    }).join("");
+    return `<li class="file cad-result">
+      <div class="cad-result-info">
+        <strong class="fname">${esc(entry.layout)}</strong>
+        <span class="muted cad-source">${esc(entry.source)}${details ? " · " + esc(details) : ""}</span>
+        ${issues ? `<div class="ferr">${esc(IC.t("cad.blocked"))}</div><ul class="cad-issues">${issues}</ul>` : ""}
+      </div>
+      ${issues ? "" : `<button type="button" class="btn btn-ghost office-result-preview" data-batch-preview="${index}"
+        aria-label="${esc(IC.t("office.preview_named", { name: entry.layout }))}">${esc(IC.t("table.preview"))}</button>
+      <a href="${esc(entry.download)}" aria-label="${esc(IC.t("dyn.download_named", { name: entry.layout }))}" download>${esc(IC.t("dyn.download"))}</a>`}
+    </li>`;
+  }
+
+  bindFileBatch(cadRoot, $("#cadInput"), $("#cadInspect"), "/api/cad-inspect", () => ({ paper: $("#cadPaperSize").value }),
+    undefined, null, { ...cadPreview, row: cadResultRow, summary: (stopped) => stopped ? "cad.stopped" : "cad.summary" });
 
    /* ---------- PDF sub-tabs ---------- */
   document.querySelectorAll("#tabPdf .subtabs .subtab").forEach((b) => {
