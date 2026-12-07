@@ -14,8 +14,9 @@ from threading import BoundedSemaphore
 import time
 import sys
 
-from converters.proc import NO_WINDOW
 from converters.cad_process import worker_job
+from converters.engines import frozen_engine_path
+from converters.proc import NO_WINDOW
 
 MAX_BYTES = 16 * 1024 * 1024
 MAX_INTERMEDIATE = 48 * 1024 * 1024
@@ -59,6 +60,9 @@ class DrawingSheet:
 
 def engine_path(configured: str | None = None) -> Path | None:
     if configured is None:
+        bundled = frozen_engine_path("libredwg", "dwg2dxf.exe")
+        if bundled is not None and (engine := engine_path(str(bundled))) is not None:
+            return engine
         configured = os.environ.get("VERSOCON_DWG2DXF")
     if not configured:
         return None

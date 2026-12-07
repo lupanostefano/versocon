@@ -1,4 +1,4 @@
-"""Export an OOXML document with an explicitly configured LibreOffice engine."""
+"""Export an OOXML document with a local LibreOffice engine."""
 from __future__ import annotations
 
 import io
@@ -16,6 +16,7 @@ import pymupdf
 from defusedxml.common import DefusedXmlException
 from defusedxml.ElementTree import fromstring
 
+from converters.engines import frozen_engine_path
 from converters.proc import NO_WINDOW
 
 MAX_BYTES = 16 * 1024 * 1024
@@ -51,8 +52,11 @@ class OfficeError(ValueError):
 
 
 def engine_path(setting: str | None = None) -> Path | None:
-    """An absolute, local setting from the desktop process environment."""
+    """Use the packaged engine first, or validate an explicit local selection."""
     if setting is None:
+        bundled = frozen_engine_path("libreoffice", "program", "soffice.com")
+        if bundled is not None and (engine := engine_path(str(bundled))) is not None:
+            return engine
         setting = os.environ.get("VERSOCON_OFFICE_CMD")
     if not setting:
         return None

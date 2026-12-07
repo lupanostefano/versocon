@@ -145,6 +145,8 @@ jobs:
       - name: Run tests with the release lock and bundled engines
         run: |
           $env:Path = "$env:VERSOCON_FFMPEG_DIR;$env:VERSOCON_TESSERACT_DIR;$env:Path"
+          $env:VERSOCON_OFFICE_CMD = Join-Path $env:VERSOCON_LIBREOFFICE_DIR "program\soffice.com"
+          $env:VERSOCON_DWG2DXF = Join-Path $env:VERSOCON_LIBREDWG_DIR "dwg2dxf.exe"
           python -m pytest tests -q
 
       - name: Build desktop app

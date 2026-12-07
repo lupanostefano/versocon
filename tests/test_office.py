@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import main
-from converters import office
+from converters import cad, office
 
 
 @pytest.fixture
@@ -25,6 +25,22 @@ def test_office_http_reports_missing_engine(client, office_docx, monkeypatch):
     assert response.status_code == 501
     assert "LibreOffice" in response.json()["detail"]
     assert not list(main.OUT_DIR.iterdir())
+
+
+def test_frozen_windows_uses_bundled_document_engines_with_stale_selections(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
+    monkeypatch.setenv("VERSOCON_OFFICE_CMD", str(tmp_path / "previous" / "soffice.com"))
+    monkeypatch.setenv("VERSOCON_DWG2DXF", str(tmp_path / "previous" / "dwg2dxf.exe"))
+    office_binary = tmp_path / "libreoffice" / "program" / "soffice.com"
+    dwg_binary = tmp_path / "libredwg" / "dwg2dxf.exe"
+    for binary in (office_binary, dwg_binary, dwg_binary.with_name("dwgread.exe")):
+        binary.parent.mkdir(parents=True, exist_ok=True)
+        binary.touch()
+
+    assert office.engine_path() == office_binary.resolve()
+    assert cad.engine_path() == dwg_binary.resolve()
+    assert office.engine_path(str(tmp_path / "missing" / "soffice.com")) is None
+    assert cad.engine_path(str(tmp_path / "missing" / "dwg2dxf.exe")) is None
 
 
 @pytest.mark.parametrize("filename,source_kind, status", [

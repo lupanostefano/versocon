@@ -27,7 +27,7 @@ jobs:
           pip install -r requirements-lock.txt
           pip install pyinstaller
 
-      - name: Fetch pinned engines (Tesseract + ffmpeg)
+      - name: Fetch pinned OCR, media, Office and DWG engines
         shell: pwsh
         run: ./packaging/fetch_engines.ps1
 

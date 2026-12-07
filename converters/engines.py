@@ -29,6 +29,12 @@ _PACKAGE_GLOBS = (
 )
 
 
+def frozen_engine_path(*parts: str) -> Path | None:
+    """Resolve the location of a bundled engine without searching the user's PATH."""
+    bundle = getattr(sys, "_MEIPASS", None)
+    return Path(bundle).joinpath(*parts) if bundle else None
+
+
 def bundled_dirs() -> list[Path]:
     """Cartelle dei motori inclusi nel pacchetto, in ordine di priorità.
 

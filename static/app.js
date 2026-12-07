@@ -882,7 +882,7 @@
     let available;
     let message;
     function render() {
-      button.hidden = !window.pywebview?.api?.choose_engine;
+      button.hidden = !window.pywebview?.api?.choose_engine || (available === true && !message);
       button.textContent = IC.t("engine.pick", { name });
       const key = message || (available === false ? (button.hidden ? kind + ".engine" : "engine.missing") : "");
       notice.hidden = !key;

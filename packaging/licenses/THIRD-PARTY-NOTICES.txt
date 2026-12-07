@@ -53,6 +53,16 @@ Le rispettive licenze valgono per quei componenti, non per VersoCon.
    License: licenses/pyparsing-LICENSE.txt
    Source:  https://github.com/pyparsing/pyparsing
 
+10) LibreOffice 26.8.3 — Mozilla Public License 2.0 and third-party notices
+    License and acknowledgments: libreoffice/license.txt, LICENSE.html and NOTICE
+    Source for this release: https://download.documentfoundation.org/libreoffice/stable/26.8.3/src/
+    Source archive index: https://downloadarchive.documentfoundation.org/libreoffice/old/
+
+11) GNU LibreDWG 0.15 (dwg2dxf and dwgread) — GPL-3.0-or-later
+    License: libredwg/COPYING
+    Corresponding source: https://ftp.gnu.org/gnu/libredwg/libredwg-0.15.tar.xz
+    Windows release and build sources: https://github.com/LibreDWG/libredwg/releases/tag/0.15
+
 Il codice sorgente corrispondente dei binari ffmpeg qui distribuiti è
 disponibile presso il fornitore della build (pagina sopra) e, per tre anni
 dalla distribuzione, su richiesta tramite il repository del progetto.
