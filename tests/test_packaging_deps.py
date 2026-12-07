@@ -96,6 +96,33 @@ def test_engine_datas_mappa_le_cartelle(tmp_path):
     ) == [(str(tess), "tesseract"), (str(ff), "ffmpeg")]
 
 
+def test_office_bundle_places_msi_runtime_next_to_launchers(tmp_path):
+    be = _bundle_engines()
+    office = tmp_path / "office"
+    program = office / "program"
+    runtime = office / "System64"
+    program.mkdir(parents=True)
+    runtime.mkdir()
+    (program / "soffice.com").touch()
+    (program / "soffice.bin").touch()
+    expected = (
+        "msvcp140.dll", "msvcp140_1.dll", "msvcp140_2.dll",
+        "vcruntime140.dll", "vcruntime140_1.dll",
+    )
+    for name in expected[:-1]:
+        (runtime / name).touch()
+
+    env = {"VERSOCON_LIBREOFFICE_DIR": str(office)}
+    with pytest.raises(ValueError, match="System64/vcruntime140_1.dll"):
+        be.engine_datas(env)
+
+    (runtime / expected[-1]).touch()
+    assert be.engine_datas(env) == [
+        (str(office), "libreoffice"),
+        *((str(runtime / name), "libreoffice/program") for name in expected),
+    ]
+
+
 def test_engine_datas_cartella_invalida_fallisce():
     be = _bundle_engines()
     with pytest.raises(ValueError):
