@@ -13,6 +13,7 @@ from pathlib import Path
 import pymupdf
 from PIL import Image, ImageOps
 
+from .raster import MAX_WORK_PIXELS, fit_zoom
 from .report import check_cancelled, report
 
 try:  # motore opzionale: senza OpenCV la funzione «Scansione» resta spenta
@@ -255,7 +256,6 @@ def clean_pdf(
     """
     _require()
     zoom = max(0.5, min(6.0, (dpi or 200) / 72.0))
-    mat = pymupdf.Matrix(zoom, zoom)
     src = pymupdf.open(stream=data, filetype="pdf")
     try:
         if src.page_count > MAX_PAGES:
@@ -265,7 +265,8 @@ def clean_pdf(
         try:
             for i, page in enumerate(src):
                 check_cancelled(cancel)
-                pix = page.get_pixmap(matrix=mat, alpha=False, colorspace=pymupdf.csRGB)
+                z = fit_zoom(page.rect.width, page.rect.height, zoom, MAX_WORK_PIXELS)
+                pix = page.get_pixmap(matrix=pymupdf.Matrix(z, z), alpha=False, colorspace=pymupdf.csRGB)
                 arr = np.frombuffer(pix.samples, dtype=np.uint8)
                 arr = arr.reshape(pix.height, pix.stride)[:, : pix.width * 3]
                 bgr = cv2.cvtColor(arr.reshape(pix.height, pix.width, 3), cv2.COLOR_RGB2BGR)

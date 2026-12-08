@@ -7,6 +7,8 @@ from pathlib import Path
 import pymupdf
 from PIL import Image
 
+from .raster import fit_zoom
+
 PDF_TO_IMAGE_OUT = ("jpeg", "png", "webp")
 IMAGES_TO_PDF_IN = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff")
 MAX_DOC_BYTES = 100 * 1024 * 1024
@@ -67,11 +69,11 @@ def pdf_to_images(
     try:
         n = min(doc.page_count, MAX_DOC_PAGES)
         zoom = sanitize_dpi(dpi) / 72.0
-        mat = pymupdf.Matrix(zoom, zoom)
         out_bytes = []
         for i in range(n):
             page = doc[i]
-            pix = page.get_pixmap(matrix=mat, alpha=False)
+            z = fit_zoom(page.rect.width, page.rect.height, zoom)
+            pix = page.get_pixmap(matrix=pymupdf.Matrix(z, z), alpha=False)
             img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
             out_bytes.append(_pil_to_bytes(img, out, quality))
         return out_bytes

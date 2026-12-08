@@ -26,6 +26,7 @@ from PIL import Image, ImageOps, ImageStat
 
 from . import engines
 from .proc import NO_WINDOW
+from .raster import MAX_WORK_PIXELS, fit_zoom
 
 MAX_PAGES = 500
 OCR_MIN_SIDE = 300
@@ -140,9 +141,8 @@ def reset_ocr_cache() -> None:
 def _render_pixmap(doc: "pymupdf.Document", page_no: int, dpi: int) -> bytes:
     """Renderizza una pagina in PNG (RGB, senza alpha). Ritorna i bytes PNG."""
     page = doc[page_no]
-    zoom = dpi / 72.0
-    mat = pymupdf.Matrix(zoom, zoom)
-    pix = page.get_pixmap(matrix=mat, alpha=False, colorspace=pymupdf.csRGB)
+    zoom = fit_zoom(page.rect.width, page.rect.height, dpi / 72.0, MAX_WORK_PIXELS)
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False, colorspace=pymupdf.csRGB)
     img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -257,7 +257,9 @@ def _page_png(doc: "pymupdf.Document", page_no: int, dpi: int) -> bytes:
     img = Image.open(io.BytesIO(raw))
     if min(img.size) < OCR_MIN_SIDE:
         s = OCR_MIN_SIDE / min(img.size)
-        img = img.resize((round(img.width * s), round(img.height * s)), Image.LANCZOS)
+        # pagine sottilissime: l'ingrandimento non deve superare il tetto
+        s = min(s, (MAX_WORK_PIXELS / (img.width * img.height)) ** 0.5)
+        img = img.resize((max(1, int(img.width * s)), max(1, int(img.height * s))), Image.LANCZOS)
     elif max(img.size) > OCR_MAX_SIDE:
         s = OCR_MAX_SIDE / max(img.size)
         img = img.resize((round(img.width * s), round(img.height * s)), Image.LANCZOS)
@@ -322,7 +324,9 @@ def _dark_scan(page: "pymupdf.Page") -> "pymupdf.Rect | None":
         return None
     if not 0.95 * bounds_area <= area <= 1.05 * bounds_area:
         return None
-    sample = page.get_pixmap(dpi=24, clip=bounds, colorspace=pymupdf.csGRAY)
+    # campione per la mediana: basta poco, anche su pagine enormi
+    zoom = fit_zoom(bounds.width, bounds.height, 24 / 72.0, 4_000_000)
+    sample = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), clip=bounds, colorspace=pymupdf.csGRAY)
     if not sample.width or not sample.height:
         return None
     gray = Image.frombytes("L", (sample.width, sample.height), sample.samples)
@@ -387,7 +391,8 @@ def _recognize_pdf_page(page: "pymupdf.Page", lang: str, dpi: int, scanned: bool
     region = page.rect if bounds is None else bounds
     long_side = OCR_MAX_SIDE - (62 if bounds is not None else 2)
     effective_dpi = max(1, min(dpi, int(72 * long_side / max(region.width, region.height))))
-    pix = page.get_pixmap(dpi=effective_dpi, clip=region, colorspace=pymupdf.csGRAY)
+    zoom = fit_zoom(region.width, region.height, effective_dpi / 72.0, MAX_WORK_PIXELS)
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), clip=region, colorspace=pymupdf.csGRAY)
     gray = Image.frombytes("L", (pix.width, pix.height), pix.samples)
     if bounds is not None:
         gray = ImageOps.expand(ImageOps.invert(gray), border=30, fill=255)
