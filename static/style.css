@@ -1392,9 +1392,14 @@ html:not(.theme-pro) .studio-emblem::before {
 html:not(.theme-pro) .studio-emblem::after { width: calc(var(--emblem) * 1.06); border: 3px solid var(--ink); }
 .studio-intro.is-dragging { outline: 3px dashed var(--red); outline-offset: -6px; }
 .studio-intro h2 {
-  margin: 0; color: var(--ink); font-size: clamp(28px, 4vw, 49px); line-height: 1.08;
-  text-wrap: balance; letter-spacing: -.04em;
+  margin: 0; color: var(--ink); font-size: clamp(28px, 6cqi, 49px); line-height: 1.08;
+  text-wrap: balance; letter-spacing: -.04em; word-spacing: .12em;
 }
+/* Japanese and Chinese: break between phrases, no negative tracking, no fake italic. */
+:lang(ja) .studio-intro :is(h2, p), :lang(zh) .studio-intro :is(h2, p) { word-break: auto-phrase; letter-spacing: 0; word-spacing: 0; }
+:lang(ja) :is(.tab, .btn, .subtab, .seg-btn, h1, h2, h3, h4, .panel-title, .kofi-btn, .hdr-pill, .ctl-val, .foot i),
+:lang(zh) :is(.tab, .btn, .subtab, .seg-btn, h1, h2, h3, h4, .panel-title, .kofi-btn, .hdr-pill, .ctl-val, .foot i) { font-style: normal; }
+.tagline { text-wrap: balance; }
 .studio-intro p { margin: 10px 0 18px; color: var(--ink-soft); max-width: 39ch; }
 .studio-art {
   grid-area: art; scale: .74;
