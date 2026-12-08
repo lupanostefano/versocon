@@ -4,6 +4,7 @@
 
   const $ = (s) => document.querySelector(s);
   const IC = window.IC || { t: (k) => k };
+  const fileBatchEnqueue = new Map();
 
   const dropCard = $("#dropCard");
   const dropzone = $("#dropzone");
@@ -369,16 +370,18 @@
       if (statusKey.startsWith("table.preview_")) setStatus("");
     }
     function enqueue(files) {
-      if (busy || !files.length) return;
+      if (busy || !files.length) return false;
       if (queue.length + files.length > maxFiles) {
         setStatus("api.too_many_files", { max: maxFiles, n: queue.length + files.length });
-      } else {
-        clearPreview();
-        queue.push(...files);
-        setStatus("", undefined);
-        renderQueue();
+        return false;
       }
+      clearPreview();
+      queue.push(...files);
+      setStatus("", undefined);
+      renderQueue();
+      return true;
     }
+    fileBatchEnqueue.set(input, enqueue);
     input.addEventListener("change", () => {
       enqueue(input.files);
       input.value = "";
@@ -597,7 +600,7 @@
   const mainTabs = $("#mainTabs");
   const narrowNav = window.matchMedia("(max-width: 900px)");
   const navIsOpen = () => document.body.classList.contains("nav-open");
-  const currentTab = () => mainTabs.querySelector('[aria-selected="true"]');
+  const currentTab = () => mainTabs.querySelector('.tab[tabindex="0"]');
 
   function setNavOpen(open) {
     document.body.classList.toggle("nav-open", open);
@@ -639,19 +642,23 @@
   const tabCompress = $("#tabCompress");
   const tabVideo = $("#tabVideo");
   const TABS = { photos: tabPhotos, pdf: tabPdf, compress: tabCompress, tables: $("#tabTables"), video: tabVideo };
+  const studioHome = $("#studioHome");
+  const studioHomeButton = $("#studioHomeButton");
   const shellEl = document.querySelector(".shell");
-  /* La shell si allarga solo mentre si usa l'editor PDF: ricalcolata a ogni
-     cambio di sezione/subtab, altrimenti il rail resta collassato. */
+  /* Gli strumenti con anteprima usano la shell ampia e la navigazione compatta. */
   function syncShellWide() {
     if (!shellEl) return;
     const editing =
       !TABS.pdf.hidden && !!document.querySelector(
-        '#tabPdf .subtab.active[data-sub="pdf-edit"], #tabPdf .subtab.active[data-sub="scan"]'
+        '#tabPdf .subtab.active[data-sub="pdf-edit"], #tabPdf .subtab.active[data-sub="scan"], ' +
+        '#tabPdf .subtab.active:is([data-sub="office-pdf"], [data-sub="cad-pdf"])'
       );
     shellEl.classList.toggle("wide", editing);
   }
   const tabButtons = [...document.querySelectorAll(".tabs .tab")];
   function selectTab(btn, focus) {
+    studioHome.hidden = true;
+    studioHomeButton.removeAttribute("aria-current");
     tabButtons.forEach((x) => {
       const on = x === btn;
       x.classList.toggle("active", on);
@@ -661,8 +668,6 @@
     const t = btn.dataset.tab;
     for (const k in TABS) TABS[k].hidden = k !== t;
     syncShellWide();
-    results = [];
-    renderResults();
     if (focus) btn.focus();
   }
   tabButtons.forEach((b) => b.addEventListener("click", () => {
@@ -687,7 +692,141 @@
     e.preventDefault();
     selectTab(tabButtons[j], true);
   });
-  selectTab(tabButtons.find((b) => b.classList.contains("active")) || tabButtons[0]);
+  function showStudioHome(focus = false) {
+    for (const pane of Object.values(TABS)) pane.hidden = true;
+    for (const button of tabButtons) {
+      button.classList.remove("active");
+      button.setAttribute("aria-selected", "false");
+    }
+    studioHome.hidden = false;
+    studioHomeButton.setAttribute("aria-current", "page");
+    syncShellWide();
+    if (focus) {
+      closeNav($("#studioTitle"));
+      window.scrollTo(0, 0);
+    }
+  }
+  studioHomeButton.addEventListener("click", () => showStudioHome(true));
+  showStudioHome();
+
+  const studioTools = [
+    ["office.title", "pdf", "office-pdf", "officeInput", "DOCX · XLSX · PPTX"],
+    ["cad.title", "pdf", "cad-pdf", "cadInput", "DWG"],
+    ["pdf.sub.edit", "pdf", "pdf-edit", "edPdfIn", "PDF"],
+    ["pdf.sub.text", "pdf", "pdf-text", "txtPdfIn", "PDF · OCR"],
+    ["pdf.sub.merge", "pdf", "pdf-merge", "mergeIn", "PDF"],
+    ["studio.compress_image", "compress", "image", "cImgIn", "JPEG · PNG"],
+    ["table.title", "tables", "", "tableInput", "CSV · XLSX · PDF"],
+    ["studio.media", "video", "", "videoIn", "MP4 · MP3 · GIF"],
+    ["studio.ocr_images", "pdf", "pdf-text", "txtImgIn", "JPEG · PNG · OCR", "image-ocr"],
+    ["nav.photos", "photos", "", "fileInput", "HEIC · JPEG · PNG"],
+    ["pdf.sub.images", "pdf", "pdf-images", "pdfIn", "PDF · JPEG"],
+    ["pdf.sub.impdf", "pdf", "images-pdf", "imgToPdfIn", "JPEG · PDF"],
+    ["pdf.compare.title", "pdf", "pdf-compare", "", "PDF"],
+    ["pdf.sub.split", "pdf", "pdf-split", "splitIn", "PDF"],
+    ["pdf.sub.scan", "pdf", "scan", "scanIn", "PDF · OCR"],
+    ["studio.compress_pdf", "compress", "pdf", "cPdfIn", "PDF"],
+    ["cp.sub.name", "compress", "rename", "", ""],
+  ];
+  const studioSearch = $("#studioSearch");
+  const studioFiles = $("#studioFiles");
+  const studioDrop = $("#studioDrop");
+  let studioSelection = [];
+
+  function studioMatches(file, input) {
+    return !!input && input.accept.split(",").some((accept) => {
+      const rule = accept.trim().toLowerCase();
+      if (rule.startsWith(".")) return file.name.toLowerCase().endsWith(rule);
+      if (rule.endsWith("/*")) return file.type.toLowerCase().startsWith(rule.slice(0, -1));
+      return !!rule && file.type.toLowerCase() === rule;
+    });
+  }
+
+  function openStudioTool(tab, sub, input, pending) {
+    selectTab(tabButtons.find((button) => button.dataset.tab === tab));
+    const pane = TABS[tab];
+    const subButton = sub && pane.querySelector(`[data-${tab === "compress" ? "csub" : "sub"}="${sub}"]`);
+    if (subButton) subButton.click();
+    if (input && pending.length) {
+      const selected = input.multiple ? pending : pending.slice(0, 1);
+      const enqueue = fileBatchEnqueue.get(input);
+      if (!enqueue) {
+        const transfer = new DataTransfer();
+        for (const file of selected) transfer.items.add(file);
+        input.files = transfer.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      if (!enqueue || enqueue(selected)) {
+        const assigned = new Set(selected);
+        studioSelection = studioSelection.filter((file) => !assigned.has(file));
+        renderStudioTools();
+      }
+    }
+    closeNav(subButton || pane);
+    pane.scrollIntoView({ block: "nearest" });
+  }
+
+  function renderStudioTools() {
+    const query = studioSearch.value.toLocaleLowerCase().trim();
+    const previous = document.activeElement?.dataset.studioTool;
+    const cards = [];
+    for (const [label, tab, sub, inputId, formats, shortcut = sub || tab] of studioTools) {
+      const input = inputId && document.getElementById(inputId);
+      const pending = studioSelection.filter((file) => studioMatches(file, input));
+      const name = IC.t(label);
+      if (studioSelection.length && !pending.length) continue;
+      if (query && !`${name} ${formats}`.toLocaleLowerCase().includes(query)) continue;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "studio-tool";
+      button.dataset.studioTool = shortcut;
+      const title = document.createElement("strong");
+      title.textContent = name;
+      const details = document.createElement("span");
+      details.textContent = pending.length
+        ? IC.t(input.multiple ? "studio.files" : "studio.first_file", { name: pending[0].name, count: pending.length })
+        : formats;
+      button.append(title, details);
+      button.addEventListener("click", () => openStudioTool(tab, sub, input, pending));
+      cards.push(button);
+    }
+    $("#studioTools").replaceChildren(...cards);
+    if (previous) cards.find((card) => card.dataset.studioTool === previous)?.focus({ preventScroll: true });
+    $("#studioSelection").hidden = !studioSelection.length;
+    $("#studioFilterStatus").textContent = studioSelection.length
+      ? IC.t("studio.filtered", { count: studioSelection.length }) : "";
+    $("#studioNoTools").hidden = !!cards.length;
+  }
+
+  function selectStudioFiles(selected) {
+    studioSelection = [...selected];
+    studioSearch.value = "";
+    renderStudioTools();
+    $("#studioToolsTitle").focus();
+  }
+
+  $("#studioPick").addEventListener("click", () => studioFiles.click());
+  studioFiles.addEventListener("change", () => {
+    if (studioFiles.files.length) selectStudioFiles(studioFiles.files);
+    studioFiles.value = "";
+  });
+  studioSearch.addEventListener("input", renderStudioTools);
+  $("#studioReset").addEventListener("click", () => selectStudioFiles([]));
+  studioDrop.addEventListener("dragover", (event) => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    studioDrop.classList.add("is-dragging");
+  });
+  studioDrop.addEventListener("dragleave", (event) => {
+    if (!studioDrop.contains(event.relatedTarget)) studioDrop.classList.remove("is-dragging");
+  });
+  studioDrop.addEventListener("drop", (event) => {
+    event.preventDefault();
+    studioDrop.classList.remove("is-dragging");
+    if (event.dataTransfer.files.length) selectStudioFiles(event.dataTransfer.files);
+  });
+  document.addEventListener("vscon:lang", renderStudioTools);
+  renderStudioTools();
 
   const tablePreview = $("#tablePreview");
   const tableSheet = $("#tableSheet");

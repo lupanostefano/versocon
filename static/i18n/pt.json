@@ -597,5 +597,22 @@
   "cad.font_invalid": "Seleção de fontes inválida. Use arquivos SHX ou TTF legíveis com nomes diferentes.",
   "cad.font_limit": "Selecione até 8 fontes, com no máximo 2 MB por arquivo.",
   "cad.font_glyph": "Caractere ausente · {name}",
-  "cad.font_text": "Formatação de texto incompatível · {name}"
+  "cad.font_text": "Formatação de texto incompatível · {name}",
+  "studio.home": "Início",
+  "studio.title": "O que quer fazer com os seus ficheiros?",
+  "studio.hint": "Escolha uma ferramenta ou arraste um ficheiro para ver as ferramentas compatíveis.",
+  "studio.tools": "Ferramentas",
+  "studio.search": "Pesquisar ferramentas",
+  "studio.show_all": "Mostrar todas as ferramentas",
+  "studio.no_tools": "Nenhuma ferramenta corresponde à pesquisa.",
+  "studio.filtered": "Ficheiros selecionados: {count}. Escolha como os processar.",
+  "studio.files": "Ficheiros compatíveis: {count}",
+  "studio.first_file": "Ficheiro a abrir: {name}",
+  "studio.compress_image": "Comprimir imagens",
+  "studio.compress_pdf": "Comprimir PDF",
+  "studio.queue": "Ficheiros a processar",
+  "studio.output": "Exportar",
+  "studio.preview_pending": "A pré-visualização aparece quando o PDF está pronto.",
+  "studio.ocr_images": "OCR de imagens",
+  "studio.media": "Vídeo e áudio"
 }

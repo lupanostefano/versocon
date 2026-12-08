@@ -597,5 +597,22 @@
   "cad.font_invalid": "フォントの選択が無効です。異なる名前の読み取り可能な SHX または TTF ファイルを選択してください。",
   "cad.font_limit": "フォントは最大 8 個、各ファイルは 2 MB まで選択できます。",
   "cad.font_glyph": "不足している文字 · {name}",
-  "cad.font_text": "未対応の文字書式 · {name}"
+  "cad.font_text": "未対応の文字書式 · {name}",
+  "studio.home": "ホーム",
+  "studio.title": "ファイルに何をしますか？",
+  "studio.hint": "ツールを選ぶか、ファイルをドラッグして対応するツールを探せます。",
+  "studio.tools": "ツール",
+  "studio.search": "ツールを検索",
+  "studio.show_all": "すべてのツールを表示",
+  "studio.no_tools": "条件に一致するツールはありません。",
+  "studio.filtered": "{count} 件のファイルを選択しました。処理方法を選んでください。",
+  "studio.files": "対応ファイル数：{count}",
+  "studio.first_file": "開くファイル：{name}",
+  "studio.compress_image": "画像を圧縮",
+  "studio.compress_pdf": "PDF を圧縮",
+  "studio.queue": "処理するファイル",
+  "studio.output": "エクスポート",
+  "studio.preview_pending": "PDF の準備ができるとプレビューが表示されます。",
+  "studio.ocr_images": "画像の OCR",
+  "studio.media": "動画と音声"
 }

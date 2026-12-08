@@ -597,5 +597,22 @@
   "cad.font_invalid": "Ungültige Schriftauswahl. Wähle lesbare SHX- oder TTF-Dateien mit unterschiedlichen Namen.",
   "cad.font_limit": "Wähle bis zu 8 Schriften mit maximal 2 MB pro Datei.",
   "cad.font_glyph": "Fehlendes Zeichen · {name}",
-  "cad.font_text": "Nicht unterstützte Textformatierung · {name}"
+  "cad.font_text": "Nicht unterstützte Textformatierung · {name}",
+  "studio.home": "Start",
+  "studio.title": "Was möchten Sie mit Ihren Dateien tun?",
+  "studio.hint": "Wählen Sie ein Werkzeug oder ziehen Sie eine Datei hierher, um passende Werkzeuge zu finden.",
+  "studio.tools": "Werkzeuge",
+  "studio.search": "Werkzeuge suchen",
+  "studio.show_all": "Alle Werkzeuge anzeigen",
+  "studio.no_tools": "Keine passenden Werkzeuge gefunden.",
+  "studio.filtered": "Ausgewählte Dateien: {count}. Wählen Sie die gewünschte Verarbeitung.",
+  "studio.files": "Kompatible Dateien: {count}",
+  "studio.first_file": "Zu öffnende Datei: {name}",
+  "studio.compress_image": "Bilder komprimieren",
+  "studio.compress_pdf": "PDF komprimieren",
+  "studio.queue": "Dateien zur Verarbeitung",
+  "studio.output": "Exportieren",
+  "studio.preview_pending": "Die Vorschau erscheint, sobald ein PDF fertig ist.",
+  "studio.ocr_images": "Texterkennung für Bilder",
+  "studio.media": "Video und Audio"
 }

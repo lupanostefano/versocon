@@ -610,9 +610,9 @@ def test_drawer_mobile_nav_tastiera(smoke, base_url):
     for _ in range(12):
         page.keyboard.press("Tab")
         assert not rail.evaluate("element => element.contains(document.activeElement)")
-        if page.locator("#photoPick").evaluate("element => element === document.activeElement"):
+        if page.locator("#studioPick").evaluate("element => element === document.activeElement"):
             break
-    expect(page.locator("#photoPick")).to_be_focused()
+    expect(page.locator("#studioPick")).to_be_focused()
 
     toggle.press("Enter")
     expect(toggle).to_have_attribute("aria-expanded", "true")
@@ -717,6 +717,7 @@ def test_scelta_foto_da_tastiera(smoke, base_url, png_file, key):
     page = smoke.page
     smoke.goto(base_url)
     smoke.close_welcome()
+    page.locator('[data-studio-tool="photos"]').press("Enter")
     with page.expect_file_chooser(timeout=EXPECT_TIMEOUT) as event:
         page.locator("#photoPick").press(key)
     event.value.set_files(str(png_file))
@@ -768,8 +769,10 @@ def test_conversione_foto_con_download_reale(smoke, base_url, png_file):
     smoke.goto(base_url)
     smoke.close_welcome()
 
-    page.set_input_files("#fileInput", str(png_file))
+    page.set_input_files("#studioFiles", str(png_file))
     expect = playwright_sync.expect
+    expect(page.locator("#studioFilterStatus")).to_be_visible()
+    page.locator('[data-studio-tool="photos"]').click()
     expect(page.locator("#fileList li.file")).to_have_count(1, timeout=EXPECT_TIMEOUT)
 
     page.click('.seg-btn[data-fmt="jpeg"]')
@@ -786,6 +789,47 @@ def test_conversione_foto_con_download_reale(smoke, base_url, png_file):
     assert data[:2] == b"\xff\xd8"
     img = Image.open(io.BytesIO(data))
     assert (img.format, img.size) == ("JPEG", (64, 48))
+    page.click("#studioHomeButton")
+    expect(page.locator("#studioHome")).to_be_visible()
+    page.locator('[data-studio-tool="photos"]').click()
+    expect(link).to_be_visible()
+
+
+def test_studio_home_routes_every_tool_and_keeps_mixed_files(smoke, base_url):
+    page = smoke.page
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    routes = {
+        "office-pdf": "suboffice-pdf", "cad-pdf": "subcad-pdf", "pdf-edit": "subpdf-edit",
+        "pdf-text": "subpdf-text", "pdf-merge": "subpdf-merge", "image": "cimg",
+        "tables": "tabTables", "video": "tabVideo", "photos": "tabPhotos",
+        "pdf-images": "subpdf-images", "images-pdf": "subimages-pdf", "pdf-compare": "subpdf-compare",
+        "pdf-split": "subpdf-split", "scan": "subscan", "pdf": "cpdf", "rename": "crename",
+        "image-ocr": "subpdf-text",
+    }
+    expect(page.locator(".studio-tool")).to_have_count(len(routes))
+    for tool, target in routes.items():
+        page.locator(f'[data-studio-tool="{tool}"]').click()
+        expect(page.locator("#" + target)).to_be_visible()
+        page.click("#studioHomeButton")
+        expect(page.locator("#studioTitle")).to_be_focused()
+    page.locator("#studioSearch").fill("DWG")
+    expect(page.locator(".studio-tool")).to_have_count(1)
+    files = [
+        {"name": "Relazione.xlsx", "mimeType": "application/octet-stream", "buffer": b"office"},
+        {"name": "Pianta.dwg", "mimeType": "application/octet-stream", "buffer": b"cad"},
+    ]
+    page.set_input_files("#studioFiles", files)
+    page.locator('[data-studio-tool="office-pdf"]').click()
+    expect(page.locator("#suboffice-pdf [data-batch-files]")).to_contain_text("Relazione.xlsx")
+    page.click("#studioHomeButton")
+    expect(page.locator(".studio-tool")).to_have_count(1)
+    page.locator('[data-studio-tool="cad-pdf"]').click()
+    expect(page.locator("#subcad-pdf [data-batch-files]")).to_contain_text("Pianta.dwg")
+    page.click("#studioHomeButton")
+    page.locator('[data-studio-tool="office-pdf"]').click()
+    expect(page.locator("#suboffice-pdf [data-batch-files]")).to_contain_text("Relazione.xlsx")
 
 
 def test_compressione_immagini_batch_con_errore_e_zip(smoke, base_url, png_file, tmp_path):

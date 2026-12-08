@@ -29,6 +29,8 @@
         <h1>VersoCon</h1>
         <p class="tagline" data-i18n="tagline">Convert everything · 何でも変換</p>
       </div>
+      <button class="btn btn-ghost studio-home-button" type="button" id="studioHomeButton" aria-current="page"
+        aria-label="Home" data-i18n-attr="aria-label:studio.home"><span aria-hidden="true">⌂</span> <span data-i18n="studio.home">Home</span></button>
     </div>
     <div class="masthead-right">
       <div class="lang-pick" role="group" aria-label="Language / Lingua">
@@ -96,6 +98,29 @@
     </button>
   </nav>
   <div class="app-main">
+
+  <section id="studioHome" class="studio-home" aria-labelledby="studioTitle">
+    <div class="studio-intro" id="studioDrop">
+      <div>
+        <h2 id="studioTitle" tabindex="-1" data-i18n="studio.title">Cosa vuoi fare con i tuoi file?</h2>
+        <p data-i18n="studio.hint">Scegli uno strumento oppure trascina un file per trovare quelli compatibili.</p>
+        <button class="btn btn-primary" type="button" id="studioPick" data-i18n="drop.pick">Scegli file</button>
+        <input type="file" id="studioFiles" multiple hidden>
+      </div>
+      <div class="studio-art" aria-hidden="true"><span>XLSX</span><span>PDF</span></div>
+    </div>
+    <div class="studio-tools-heading">
+      <h3 id="studioToolsTitle" tabindex="-1" data-i18n="studio.tools">Strumenti</h3>
+      <input type="search" id="studioSearch" class="studio-search" placeholder="Cerca uno strumento" aria-label="Cerca uno strumento"
+        data-i18n-attr="placeholder:studio.search;aria-label:studio.search">
+    </div>
+    <div class="studio-selection" id="studioSelection" hidden>
+      <p class="hint" id="studioFilterStatus" role="status"></p>
+      <button class="btn btn-ghost" type="button" id="studioReset" data-i18n="studio.show_all">Mostra tutti gli strumenti</button>
+    </div>
+    <div class="studio-tools" id="studioTools"></div>
+    <p id="studioNoTools" class="hint" data-i18n="studio.no_tools" hidden>Nessuno strumento corrisponde alla ricerca.</p>
+  </section>
 
   <div id="tabPhotos" role="tabpanel" aria-labelledby="tabBtn-photos" tabindex="-1">
   <section class="card dropzone-card" id="dropCard">
@@ -166,110 +191,132 @@
     </div>
 
     <div class="subpane" id="suboffice-pdf" data-batch-drop hidden>
-      <div class="table-drop" data-batch-drop-zone>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/>
-        </svg>
-        <div>
-          <p data-i18n="office.hint">Scegli o trascina documenti, fogli di calcolo e presentazioni.</p>
-          <p class="table-formats">DOCX, XLSX, PPTX → PDF</p>
-        </div>
-        <input id="officeInput" type="file" accept=".docx,.xlsx,.pptx" multiple hidden>
-        <button type="button" class="btn btn-ghost" data-batch-pick data-i18n="drop.pick">Scegli file</button>
-      </div>
-      <p class="hint" id="officeEngineNotice" role="status" hidden></p>
-      <button type="button" class="btn btn-ghost" id="officeEnginePick" aria-describedby="officeEngineNotice"
-        hidden>Scegli LibreOffice</button>
-      <ul class="filelist table-queue" data-batch-files hidden></ul>
-      <div class="table-convert-actions">
-        <button type="button" class="btn btn-ghost" data-batch-cancel hidden data-i18n="office.stop">Ferma dopo questo file</button>
-        <button type="button" class="btn btn-primary" id="officeConvert" disabled data-i18n="btn.convert">Converti</button>
-      </div>
-      <p class="table-status" role="status" data-batch-status></p>
-      <section class="table-results office-results" data-batch-output aria-labelledby="officeResultsHeading" hidden>
-        <div class="table-results-header">
-          <h4 id="officeResultsHeading" data-i18n="table.results">File convertiti</h4>
-          <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">Scarica ZIP</button>
-        </div>
-        <ul class="filelist" data-batch-results hidden></ul>
-      </section>
-      <section class="office-preview" id="officePreview" aria-labelledby="officePreviewName" hidden>
-        <div class="office-preview-heading">
-          <h4 id="officePreviewName" tabindex="-1"></h4>
-          <div class="office-page-controls">
-            <button type="button" class="btn btn-ghost" id="officePrevPage" aria-label="Pagina precedente" data-i18n-attr="aria-label:office.previous" disabled>‹</button>
-            <output id="officePreviewPage"></output>
-            <button type="button" class="btn btn-ghost" id="officeNextPage" aria-label="Pagina successiva" data-i18n-attr="aria-label:office.next" disabled>›</button>
-            <button type="button" class="btn btn-ghost" id="officeFit" aria-controls="officePaper" aria-pressed="false" data-i18n="office.fit_width">Adatta alla larghezza</button>
+      <div class="studio-workspace">
+        <section class="studio-pane studio-source">
+          <h4 data-i18n="studio.queue">File da elaborare</h4>
+          <div class="table-drop" data-batch-drop-zone>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/>
+            </svg>
+            <div>
+              <p data-i18n="office.hint">Scegli o trascina documenti, fogli di calcolo e presentazioni.</p>
+              <p class="table-formats">DOCX, XLSX, PPTX → PDF</p>
+            </div>
+            <input id="officeInput" type="file" accept=".docx,.xlsx,.pptx" multiple hidden>
+            <button type="button" class="btn btn-ghost" data-batch-pick data-i18n="drop.pick">Scegli file</button>
           </div>
+          <p class="hint" id="officeEngineNotice" role="status" hidden></p>
+          <button type="button" class="btn btn-ghost" id="officeEnginePick" aria-describedby="officeEngineNotice"
+            hidden>Scegli LibreOffice</button>
+          <ul class="filelist table-queue" data-batch-files hidden></ul>
+        </section>
+        <section class="studio-pane studio-output">
+          <h4 data-i18n="studio.output">Esporta</h4>
+          <div class="table-convert-actions">
+            <button type="button" class="btn btn-ghost" data-batch-cancel hidden data-i18n="office.stop">Ferma dopo questo file</button>
+            <button type="button" class="btn btn-primary" id="officeConvert" disabled data-i18n="btn.convert">Converti</button>
+          </div>
+          <p class="table-status" role="status" data-batch-status></p>
+          <section class="table-results office-results" data-batch-output aria-labelledby="officeResultsHeading" hidden>
+            <div class="table-results-header">
+              <h4 id="officeResultsHeading" data-i18n="table.results">File convertiti</h4>
+              <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">Scarica ZIP</button>
+            </div>
+            <ul class="filelist" data-batch-results hidden></ul>
+          </section>
+        </section>
+        <div class="studio-pane studio-preview">
+          <div class="studio-preview-empty"><h4 data-i18n="office.pdf_preview">Anteprima PDF</h4><p data-i18n="studio.preview_pending">L’anteprima appare quando un PDF è pronto.</p></div>
+          <section class="office-preview" id="officePreview" aria-labelledby="officePreviewName" hidden>
+            <div class="office-preview-heading">
+              <h4 id="officePreviewName" tabindex="-1"></h4>
+              <div class="office-page-controls">
+                <button type="button" class="btn btn-ghost" id="officePrevPage" aria-label="Pagina precedente" data-i18n-attr="aria-label:office.previous" disabled>‹</button>
+                <output id="officePreviewPage"></output>
+                <button type="button" class="btn btn-ghost" id="officeNextPage" aria-label="Pagina successiva" data-i18n-attr="aria-label:office.next" disabled>›</button>
+                <button type="button" class="btn btn-ghost" id="officeFit" aria-controls="officePaper" aria-pressed="false" data-i18n="office.fit_width">Adatta alla larghezza</button>
+              </div>
+            </div>
+            <p id="officePreviewStatus" class="table-status" role="status"></p>
+            <div class="office-paper" id="officePaper" role="region" aria-label="Anteprima PDF" data-i18n-attr="aria-label:office.pdf_preview" hidden><canvas aria-hidden="true"></canvas></div>
+            <details id="officePageText" hidden>
+              <summary data-i18n="office.text">Testo della pagina</summary>
+              <p></p>
+            </details>
+          </section>
         </div>
-        <p id="officePreviewStatus" class="table-status" role="status"></p>
-        <div class="office-paper" id="officePaper" role="region" aria-label="Anteprima PDF" data-i18n-attr="aria-label:office.pdf_preview" hidden><canvas aria-hidden="true"></canvas></div>
-        <details id="officePageText" hidden>
-          <summary data-i18n="office.text">Testo della pagina</summary>
-          <p></p>
-        </details>
-      </section>
+      </div>
     </div>
 
     <div class="subpane" id="subcad-pdf" data-batch-drop hidden>
-      <div class="table-drop" data-batch-drop-zone>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/>
-        </svg>
-        <div>
-          <p data-i18n="cad.hint">Scegli o trascina disegni DWG per controllare tavole, scala e risorse.</p>
-          <p class="table-formats">DWG → PDF</p>
-        </div>
-        <input id="cadInput" type="file" accept=".dwg" multiple hidden>
-        <button type="button" class="btn btn-ghost" data-batch-pick data-i18n="drop.pick">Scegli file</button>
-      </div>
-      <p class="hint" id="cadEngineNotice" role="status" hidden></p>
-      <button type="button" class="btn btn-ghost" id="cadEnginePick" aria-describedby="cadEngineNotice"
-        hidden>Scegli LibreDWG</button>
-      <ul class="filelist table-queue" data-batch-files hidden></ul>
-      <div class="table-options cad-options">
-        <label>
-          <span data-i18n="cad.model_paper">Formato della vista Modello</span>
-          <select id="cadPaperSize"><option>A4</option><option>A3</option><option>A2</option><option>A1</option><option>A0</option></select>
-        </label>
-      </div>
-      <details class="table-options cad-fonts">
-        <summary data-i18n="cad.fonts_title">Font del disegno</summary>
-        <p data-i18n="cad.fonts_hint">Scegli i file SHX o TTF originali. Verranno usati per tutti i disegni di questo controllo.</p>
-        <input id="cadFontInput" type="file" accept=".shx,.ttf" multiple hidden>
-        <div class="cad-font-actions">
-          <button type="button" class="btn btn-ghost" data-file-picker="cadFontInput" data-batch-option data-i18n="cad.fonts_pick">Scegli font</button>
-          <button type="button" class="btn btn-ghost" id="cadFontsClear" data-batch-option data-i18n="cad.fonts_clear" hidden>Rimuovi font</button>
-        </div>
-        <p id="cadFontsStatus" role="status"></p>
-      </details>
-      <div class="table-convert-actions">
-        <button type="button" class="btn btn-ghost" data-batch-cancel hidden data-i18n="office.stop">Ferma dopo questo file</button>
-        <button type="button" class="btn btn-primary" id="cadInspect" disabled data-i18n="cad.inspect">Controlla i disegni</button>
-      </div>
-      <p class="table-status" role="status" data-batch-status></p>
-      <section class="table-results office-results" data-batch-output aria-labelledby="cadResultsHeading" hidden>
-        <div class="table-results-header">
-          <h4 id="cadResultsHeading" data-i18n="cad.results">Tavole controllate</h4>
-          <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">Scarica ZIP</button>
-        </div>
-        <ul class="filelist" data-batch-results hidden></ul>
-      </section>
-      <section class="office-preview" id="cadPreview" aria-labelledby="cadPreviewName" hidden>
-        <div class="office-preview-heading">
-          <h4 id="cadPreviewName" tabindex="-1"></h4>
-          <div class="office-page-controls">
-            <button type="button" class="btn btn-ghost" id="cadFit" aria-controls="cadPaper" aria-pressed="false" data-i18n="office.fit_width">Adatta alla larghezza</button>
+      <div class="studio-workspace">
+        <section class="studio-pane studio-source">
+          <h4 data-i18n="studio.queue">File da elaborare</h4>
+          <div class="table-drop" data-batch-drop-zone>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/>
+            </svg>
+            <div>
+              <p data-i18n="cad.hint">Scegli o trascina disegni DWG per controllare tavole, scala e risorse.</p>
+              <p class="table-formats">DWG → PDF</p>
+            </div>
+            <input id="cadInput" type="file" accept=".dwg" multiple hidden>
+            <button type="button" class="btn btn-ghost" data-batch-pick data-i18n="drop.pick">Scegli file</button>
           </div>
+          <p class="hint" id="cadEngineNotice" role="status" hidden></p>
+          <button type="button" class="btn btn-ghost" id="cadEnginePick" aria-describedby="cadEngineNotice"
+            hidden>Scegli LibreDWG</button>
+          <ul class="filelist table-queue" data-batch-files hidden></ul>
+          <div class="table-options cad-options">
+            <label>
+              <span data-i18n="cad.model_paper">Formato della vista Modello</span>
+              <select id="cadPaperSize"><option>A4</option><option>A3</option><option>A2</option><option>A1</option><option>A0</option></select>
+            </label>
+          </div>
+          <details class="table-options cad-fonts">
+            <summary data-i18n="cad.fonts_title">Font del disegno</summary>
+            <p data-i18n="cad.fonts_hint">Scegli i file SHX o TTF originali. Verranno usati per tutti i disegni di questo controllo.</p>
+            <input id="cadFontInput" type="file" accept=".shx,.ttf" multiple hidden>
+            <div class="cad-font-actions">
+              <button type="button" class="btn btn-ghost" data-file-picker="cadFontInput" data-batch-option data-i18n="cad.fonts_pick">Scegli font</button>
+              <button type="button" class="btn btn-ghost" id="cadFontsClear" data-batch-option data-i18n="cad.fonts_clear" hidden>Rimuovi font</button>
+            </div>
+            <p id="cadFontsStatus" role="status"></p>
+          </details>
+        </section>
+        <section class="studio-pane studio-output">
+          <h4 data-i18n="studio.output">Esporta</h4>
+          <div class="table-convert-actions">
+            <button type="button" class="btn btn-ghost" data-batch-cancel hidden data-i18n="office.stop">Ferma dopo questo file</button>
+            <button type="button" class="btn btn-primary" id="cadInspect" disabled data-i18n="cad.inspect">Controlla i disegni</button>
+          </div>
+          <p class="table-status" role="status" data-batch-status></p>
+          <section class="table-results office-results" data-batch-output aria-labelledby="cadResultsHeading" hidden>
+            <div class="table-results-header">
+              <h4 id="cadResultsHeading" data-i18n="cad.results">Tavole controllate</h4>
+              <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">Scarica ZIP</button>
+            </div>
+            <ul class="filelist" data-batch-results hidden></ul>
+          </section>
+        </section>
+        <div class="studio-pane studio-preview">
+          <div class="studio-preview-empty"><h4 data-i18n="office.pdf_preview">Anteprima PDF</h4><p data-i18n="studio.preview_pending">L’anteprima appare quando un PDF è pronto.</p></div>
+          <section class="office-preview" id="cadPreview" aria-labelledby="cadPreviewName" hidden>
+            <div class="office-preview-heading">
+              <h4 id="cadPreviewName" tabindex="-1"></h4>
+              <div class="office-page-controls">
+                <button type="button" class="btn btn-ghost" id="cadFit" aria-controls="cadPaper" aria-pressed="false" data-i18n="office.fit_width">Adatta alla larghezza</button>
+              </div>
+            </div>
+            <p id="cadPreviewStatus" class="table-status" role="status"></p>
+            <div class="office-paper" id="cadPaper" role="region" aria-label="Anteprima PDF" data-i18n-attr="aria-label:office.pdf_preview" hidden><canvas aria-hidden="true"></canvas></div>
+            <details id="cadPageText" hidden>
+              <summary data-i18n="office.text">Testo della pagina</summary>
+              <p></p>
+            </details>
+          </section>
         </div>
-        <p id="cadPreviewStatus" class="table-status" role="status"></p>
-        <div class="office-paper" id="cadPaper" role="region" aria-label="Anteprima PDF" data-i18n-attr="aria-label:office.pdf_preview" hidden><canvas aria-hidden="true"></canvas></div>
-        <details id="cadPageText" hidden>
-          <summary data-i18n="office.text">Testo della pagina</summary>
-          <p></p>
-        </details>
-      </section>
+      </div>
     </div>
 
     <div class="subpane" id="subpdf-images">

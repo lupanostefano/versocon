@@ -597,5 +597,22 @@
   "cad.font_invalid": "字体选择无效。请选择名称不同且可读取的 SHX 或 TTF 文件。",
   "cad.font_limit": "最多选择 8 个字体文件，每个文件不超过 2 MB。",
   "cad.font_glyph": "缺少字符 · {name}",
-  "cad.font_text": "不支持的文字格式 · {name}"
+  "cad.font_text": "不支持的文字格式 · {name}",
+  "studio.home": "主页",
+  "studio.title": "想对文件进行什么操作？",
+  "studio.hint": "请选择工具，或拖入文件查看支持该格式的工具。",
+  "studio.tools": "工具",
+  "studio.search": "搜索工具",
+  "studio.show_all": "显示所有工具",
+  "studio.no_tools": "未找到符合条件的工具。",
+  "studio.filtered": "已选择 {count} 个文件。请选择处理方式。",
+  "studio.files": "支持的文件数：{count}",
+  "studio.first_file": "将打开文件：{name}",
+  "studio.compress_image": "压缩图片",
+  "studio.compress_pdf": "压缩 PDF",
+  "studio.queue": "待处理文件",
+  "studio.output": "导出",
+  "studio.preview_pending": "PDF 就绪后将显示预览。",
+  "studio.ocr_images": "图片文字识别",
+  "studio.media": "视频与音频"
 }

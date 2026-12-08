@@ -597,5 +597,22 @@
   "cad.font_invalid": "Sélection incorrecte. Choisissez des fichiers SHX ou TTF lisibles et de noms différents.",
   "cad.font_limit": "Sélectionnez jusqu’à 8 polices de 2 Mo maximum chacune.",
   "cad.font_glyph": "Caractère manquant · {name}",
-  "cad.font_text": "Mise en forme du texte non prise en charge · {name}"
+  "cad.font_text": "Mise en forme du texte non prise en charge · {name}",
+  "studio.home": "Accueil",
+  "studio.title": "Que souhaitez-vous faire avec vos fichiers ?",
+  "studio.hint": "Choisissez un outil ou déposez un fichier pour voir les outils compatibles.",
+  "studio.tools": "Outils",
+  "studio.search": "Rechercher un outil",
+  "studio.show_all": "Afficher tous les outils",
+  "studio.no_tools": "Aucun outil ne correspond à la recherche.",
+  "studio.filtered": "Fichiers sélectionnés : {count}. Choisissez comment les traiter.",
+  "studio.files": "Fichiers compatibles : {count}",
+  "studio.first_file": "Fichier à ouvrir : {name}",
+  "studio.compress_image": "Compresser des images",
+  "studio.compress_pdf": "Compresser un PDF",
+  "studio.queue": "Fichiers à traiter",
+  "studio.output": "Exporter",
+  "studio.preview_pending": "L’aperçu apparaît lorsque le PDF est prêt.",
+  "studio.ocr_images": "OCR des images",
+  "studio.media": "Vidéo et audio"
 }

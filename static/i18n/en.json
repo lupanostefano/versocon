@@ -616,5 +616,22 @@
   "cad.font_invalid": "Invalid font selection. Choose readable SHX or TTF files with different names.",
   "cad.font_limit": "Choose up to 8 fonts, with a maximum of 2 MB per file.",
   "cad.font_glyph": "Missing character · {name}",
-  "cad.font_text": "Unsupported text formatting · {name}"
+  "cad.font_text": "Unsupported text formatting · {name}",
+  "studio.home": "Home",
+  "studio.title": "What do you want to do with your files?",
+  "studio.hint": "Choose a tool, or drag in a file to find tools that support it.",
+  "studio.tools": "Tools",
+  "studio.search": "Search tools",
+  "studio.show_all": "Show all tools",
+  "studio.no_tools": "No tools match your search.",
+  "studio.filtered": "Selected files: {count}. Choose how to process them.",
+  "studio.files": "Compatible files: {count}",
+  "studio.first_file": "File to open: {name}",
+  "studio.compress_image": "Compress images",
+  "studio.compress_pdf": "Compress PDF",
+  "studio.queue": "Files to process",
+  "studio.output": "Export",
+  "studio.preview_pending": "The preview appears when a PDF is ready.",
+  "studio.ocr_images": "OCR for images",
+  "studio.media": "Video and audio"
 }
