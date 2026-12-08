@@ -422,7 +422,7 @@ input[type="color"] {
   box-shadow: 2px 2px 0 rgba(20, 18, 16, .7);
 }
 input[type="color"] { padding: 2px 4px; }
-.ctl-val { color: var(--red-text); font-weight: 900; font-family: var(--font-title); font-style: italic; }
+.ctl-val { color: var(--red-text); font-weight: 900; font-family: var(--font-title); font-style: italic; margin-inline-start: .3em; }
 
 /* ---- File lists ---- */
 .filelist { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -669,6 +669,12 @@ input[type="color"] { padding: 2px 4px; }
   position: absolute; width: 1px; height: 1px;
   opacity: 0; pointer-events: none;
 }
+/* The tool grid replaced the select: hide its row too, so the "Action" label is not left alone. */
+.ed-head .ctlrow:has(> .ed-action-sel) { display: none; }
+/* The two Photos cards share a plain wrapper: give them the same gap as the other panels. */
+#tabPhotos { display: flex; flex-direction: column; gap: inherit; }
+/* "Download ZIP" stays on one line inside its pill. */
+.btn[data-i18n="btn.zip"] { white-space: nowrap; }
 .ed-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
 /* Pannello parametri dell'azione attiva: compare subito sotto il bottone premuto. */
 .ed-tools .ed-block-inline { grid-column: 1 / -1; margin: 4px 0 2px; }
@@ -1042,9 +1048,12 @@ html.theme-pro .ctlrow select:focus { border-color: var(--red); box-shadow: 0 0 
 html.theme-pro .slider {
   background: #333333; border: 1px solid #3a3a3a; border-radius: 999px; height: 8px;
 }
-html.theme-pro .slider::-webkit-slider-thumb,
+/* Two separate rules: one selector list with an unknown vendor pseudo makes Chromium drop the whole rule. */
+html.theme-pro .slider::-webkit-slider-thumb {
+  width: 18px; height: 18px; background: #f2f2f2; border: 2px solid #171717; box-shadow: none;
+}
 html.theme-pro .slider::-moz-range-thumb {
-  background: #f2f2f2; border: 2px solid #171717; box-shadow: none;
+  width: 18px; height: 18px; background: #f2f2f2; border: 2px solid #171717; box-shadow: none;
 }
 html.theme-pro .txtbox pre { background: #141414; color: #e8e8e8; border: 1px solid #333333; }
 html.theme-pro .sep { border-top: 1px solid #2c2c2c; }
@@ -1330,6 +1339,7 @@ html.theme-pro .lang-pick { border-radius: 999px; }
   html.theme-pro .app-body .tabs,
   .app-body .tabs {
     position: fixed; top: 0; left: 0; bottom: 0;
+    align-self: stretch; /* the sticky rail's align-self:start would shrink the fixed drawer */
     width: min(300px, 86vw); z-index: 40;
     margin: 0; padding: 18px; gap: 6px;
     background: var(--paper-2); border-radius: 0; border: 0; box-shadow: none;
@@ -1450,6 +1460,7 @@ html.theme-pro .studio-art::before { color: #edac97; }
   gap: 8px; margin: 18px 0 10px;
 }
 .studio-tools-heading h3 { margin: 0; color: var(--ink); }
+html.theme-pro .studio-tools-heading h3 { margin: 0; }
 .studio-search {
   width: min(245px, 100%); min-height: 42px; padding: 7px 10px; font: inherit;
   border: 1px solid var(--ink-soft); border-radius: 8px; color: var(--ink); background: var(--paper);
