@@ -141,41 +141,56 @@ h1 {
 }
 .masthead-right {
   display: flex; flex-wrap: wrap; align-items: center;
-  justify-content: flex-end; gap: 10px; max-width: 100%;
+  justify-content: flex-end; gap: 8px; max-width: 100%;
 }
-.lang-pick {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 4px 6px 4px 12px;
-  background: var(--paper-2);
-  border: var(--border);
-  border-radius: 8px;
-  box-shadow: var(--shadow-sm);
-  transform: rotate(-1deg);
+/* Header controls: one pill for Home, menu, language, theme and settings.
+   Same height (40px), same inner spacing, 16px line icons with one stroke. */
+.hdr-pill {
+  position: relative; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; min-height: 40px; padding: 0 16px 0 14px; margin: 0;
+  border: 1px solid #3a3a3a; border-radius: 999px;
+  background: var(--paper-2); color: var(--ink);
+  font: 500 13px/1 var(--font); letter-spacing: 0; text-transform: none;
+  white-space: nowrap; cursor: pointer; box-shadow: none; transform: none;
 }
-.lang-ic { font-size: 16px; line-height: 1; }
-.lang-sel {
+.hdr-pill--icon { width: 40px; padding: 0; }
+.hdr-pill .hdr-ic {
+  width: 16px; height: 16px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.hdr-pill .hdr-ic-fill { fill: currentColor; stroke: none; }
+.hdr-pill:focus-visible,
+.hdr-pill--select:has(select:focus-visible) { outline: 3px solid var(--red); outline-offset: 2px; }
+/* Language: the whole pill is the native select; globe and chevron are drawn on top of it. */
+.hdr-pill--select { padding: 0; }
+.hdr-pill--select > .hdr-ic {
+  position: absolute; top: 50%; left: 14px; transform: translateY(-50%); pointer-events: none;
+}
+.hdr-pill--select > .hdr-chev { left: auto; right: 14px; width: 12px; height: 12px; stroke-width: 2; color: var(--ink-soft); }
+.masthead-right .hdr-pill--select > .lang-sel {
   appearance: none; -webkit-appearance: none; -moz-appearance: none;
-  font-family: var(--font-title);
-  font-size: 13px; font-weight: 900;
-  color: var(--paper);
-  background: var(--gold);
-  border: 2px solid var(--ink);
-  border-radius: 6px;
-  padding: 7px 26px 7px 12px;
-  min-width: 118px;
-  white-space: nowrap;
-  cursor: pointer;
-  outline: none;
-  background-image: linear-gradient(45deg, transparent 50%, var(--paper) 50%),
-                    linear-gradient(135deg, var(--paper) 50%, transparent 50%);
-  background-size: 9px 9px, 9px 9px;
-  background-position: right 13px top 15px, right 8px top 15px;
-  background-repeat: no-repeat;
-  transition: box-shadow .12s ease, transform .12s ease;
+  height: 100%; min-width: 0; margin: 0; padding: 0 34px 0 38px;
+  border: 0; border-radius: inherit; outline: none; box-shadow: none;
+  background: inherit; background-image: none;
+  color: inherit; font: inherit; letter-spacing: inherit; text-transform: none; cursor: pointer;
 }
-.lang-sel option { color: var(--ink); background: var(--paper-2); }
-.lang-sel:hover { box-shadow: 3px 3px 0 var(--red); }
-.lang-sel:focus-visible { box-shadow: 0 0 0 3px var(--red); }
+.lang-sel option { color: var(--ink); background: var(--paper-2); font-style: normal; }
+/* Persistent "you are here" state: never the focus colour. */
+.studio-home-button.hdr-pill[aria-current="page"] { background: var(--red-deep); border-color: var(--ink); color: #fff; }
+html.theme-pro .hdr-pill:hover { background: #333333; border-color: #4a4a4a; }
+html.theme-pro .studio-home-button.hdr-pill[aria-current="page"] { background: var(--paper-3); border-color: #4a4a4a; color: #fff; }
+/* Manga skin: same geometry, ink border, hard shadow, gold fill. No per-pill tilt, so they share one baseline. */
+html:not(.theme-pro) .hdr-pill {
+  border: 2px solid var(--ink); border-radius: 8px; background: var(--gold); color: var(--paper);
+  font: italic 900 13px/1 var(--font-title); letter-spacing: .05em; text-transform: uppercase;
+  box-shadow: 3px 3px 0 #050403;
+}
+html:not(.theme-pro) .hdr-pill--select > .hdr-chev { color: var(--paper); }
+html:not(.theme-pro) .hdr-pill:hover { box-shadow: 3px 3px 0 var(--red); }
+html:not(.theme-pro) .studio-home-button.hdr-pill,
+html:not(.theme-pro) .nav-toggle.hdr-pill { background: var(--paper-2); color: var(--ink); }
+html:not(.theme-pro) .studio-home-button.hdr-pill[aria-current="page"] { background: var(--red-deep); color: #fff; }
 
 /* ---- Comic burst behind CTA zone (dropzone card) ---- */
 .dropzone-card { position: relative; }
@@ -944,28 +959,6 @@ html.theme-pro h1 {
 }
 html.theme-pro .logo-mark-img { width: 44px; height: 44px; transform: none; filter: none; }
 html.theme-pro .tagline { font-weight: 400; letter-spacing: .01em; }
-html.theme-pro .lang-pick {
-  background: var(--paper-2); border: var(--border); box-shadow: none;
-  transform: none; padding: 3px 4px 3px 10px;
-}
-html.theme-pro .lang-sel,
-html.theme-pro .theme-btn {
-  font-family: var(--font); font-size: 13px; font-weight: 500; font-style: normal;
-  letter-spacing: 0; text-transform: none;
-  color: var(--ink); background-color: var(--paper-2); border: 1px solid #3a3a3a;
-  border-radius: 8px; box-shadow: none;
-}
-html.theme-pro .lang-sel {
-  background-image: linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%),
-                    linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%);
-  background-size: 9px 9px, 9px 9px;
-  background-position: right 13px top 17px, right 8px top 17px;
-  background-repeat: no-repeat;
-}
-html.theme-pro .lang-sel:hover,
-html.theme-pro .theme-btn:hover { border-color: #4a4a4a; box-shadow: none; background-color: #2b2b2b; }
-html.theme-pro .lang-sel:focus-visible,
-html.theme-pro .theme-btn:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; box-shadow: none; }
 
 /* tab e card */
 html.theme-pro .tab {
@@ -1129,18 +1122,6 @@ html.theme-pro .ed-overlay {
 html.theme-pro .ed-h { background: var(--red); border: 2px solid #ffffff; box-shadow: 0 0 0 1px var(--red); }
 html.theme-pro #inkPad { background: #ffffff; border: 1px solid #333333; }
 
-/* selettore tema (base, vale in tutti i temi) */
-.theme-btn {
-  appearance: none; cursor: pointer;
-  font-family: var(--font-title);
-  font-size: 13px; font-weight: 900; font-style: italic;
-  letter-spacing: .05em; text-transform: uppercase;
-  color: var(--paper); background: var(--gold);
-  border: 2px solid var(--ink); border-radius: 6px;
-  padding: 7px 12px; white-space: nowrap;
-}
-.theme-btn:hover { border-color: var(--red); }
-.about-btn { display: inline-flex; align-items: center; justify-content: center; padding: 7px 10px; }
 
 /* ===================================================================
    Tema Pro — rifinitura "dashboard": scala tipografica, ritmo, altezze
@@ -1205,7 +1186,6 @@ html.theme-pro .ed-page-wrap { border-radius: 10px; padding: 12px; }
 /* controlli: altezze e raggi uniformi (38px) */
 html.theme-pro .btn,
 html.theme-pro .tab,
-html.theme-pro .theme-btn,
 html.theme-pro .numin,
 html.theme-pro .ctlrow select,
 html.theme-pro select,
@@ -1214,18 +1194,15 @@ html.theme-pro input[type="color"] {
   border-radius: var(--ctl-radius);
 }
 html.theme-pro .btn,
-html.theme-pro .tab,
-html.theme-pro .theme-btn {
+html.theme-pro .tab {
   display: inline-flex; align-items: center; justify-content: center;
   padding: 0 18px; font-size: 14px;
 }
 html.theme-pro .tab { padding: 0 16px; }
-html.theme-pro .theme-btn { padding: 0 12px; font-size: 13px; }
 html.theme-pro .numin,
 html.theme-pro .ctlrow select,
 html.theme-pro select { padding: 0 12px; font-size: 14px; }
 html.theme-pro input[type="color"] { padding: 2px 4px; }
-html.theme-pro .lang-sel { height: var(--ctl-h); padding: 0 28px 0 12px; }
 html.theme-pro .subtab,
 html.theme-pro .seg-btn { height: var(--ctl-h-sm); display: inline-flex; align-items: center; }
 html.theme-pro .subtab { padding: 0 12px; }
@@ -1288,8 +1265,7 @@ html.theme-pro .ctlrow select:focus { outline: none; box-shadow: 0 0 0 3px rgba(
 }
 .app-body .tabs .tab.active:hover { background: #b02e24; }
 .nav-ic, .tool-ic { display: none; }
-.nav-toggle { display: none; padding: 0 10px; }
-.nav-toggle svg { width: 20px; height: 20px; }
+.nav-toggle { display: none; }
 .nav-scrim { display: none; }
 
 /* editor aperto: rail a sole icone per lasciare spazio all'anteprima */
@@ -1325,9 +1301,7 @@ html.theme-pro .btn,
 html.theme-pro .subtab,
 html.theme-pro .seg,
 html.theme-pro .seg-btn,
-html.theme-pro .theme-btn,
-html.theme-pro .kofi-btn,
-html.theme-pro .lang-pick { border-radius: 999px; }
+html.theme-pro .kofi-btn { border-radius: 999px; }
 
 /* ---- Drawer di navigazione sotto 900px ---- */
 @media (max-width: 900px) {
@@ -1355,13 +1329,10 @@ html.theme-pro .lang-pick { border-radius: 999px; }
 @media (max-width: 420px) {
   .masthead .logo { max-width: 100%; gap: 8px; }
   .masthead .logo > div { min-width: 0; }
-  .masthead .nav-toggle { flex: none; padding-inline: 8px; }
+  .masthead .nav-toggle { flex: none; }
   html:not(.theme-pro) .logo-mark-img { width: 48px; height: 48px; }
   html:not(.theme-pro) .logo h1 { font-size: clamp(23px, 7vw, 29px); }
   .masthead-right { gap: 8px; }
-  .masthead .masthead-right .lang-pick { padding: 3px; gap: 0; transform: none; }
-  .masthead-right .lang-ic { display: none; }
-  .masthead-right .lang-sel { min-width: 0; }
   .ctlrow select { min-width: 0; text-overflow: ellipsis; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1370,8 +1341,6 @@ html.theme-pro .lang-pick { border-radius: 999px; }
 }
 
 /* Studio Home uses the same navigation and tool panels as the tab rail. */
-.studio-home-button { min-height: 40px; white-space: nowrap; }
-.studio-home-button[aria-current="page"] { box-shadow: inset 0 0 0 2px var(--red); }
 /* The hero adapts to its own width (sidebar and theme change it), not to the viewport. */
 .studio-home { container: studio / inline-size; }
 .studio-intro {
@@ -1477,7 +1446,7 @@ html.theme-pro .studio-tools-heading h3 { margin: 0; }
 }
 .studio-tool span { color: var(--ink-soft); font-size: .83em; }
 .studio-tool:hover { background: var(--paper-3); }
-.studio-home-button:focus-visible, .studio-search:focus-visible, .studio-tool:focus-visible,
+.studio-search:focus-visible, .studio-tool:focus-visible,
 #studioTitle:focus-visible, #studioToolsTitle:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
 html.theme-pro .studio-tool { border: 1px solid #434957; background: #21262f; }
 html.theme-pro .studio-tool:hover { border-color: #ba8c80; background: #2d303a; }
@@ -1486,8 +1455,10 @@ html.theme-pro .studio-tool:hover { border-color: #ba8c80; background: #2d303a; 
   .studio-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 420px) {
-  .studio-home-button { min-width: 40px; padding-inline: 8px; }
   .studio-home-button span[data-i18n] { display: none; }
+  .studio-home-button.hdr-pill,
+  .theme-toggle.hdr-pill { width: 40px; padding: 0; justify-content: center; }
+  .theme-toggle #themeLabel { display: none; }
 }
 
 /* ---- Barra job: progresso reale + annulla per le operazioni lunghe ---- */

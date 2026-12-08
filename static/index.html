@@ -18,42 +18,36 @@
 <main class="shell">
   <header class="masthead">
     <div class="logo">
-      <button type="button" class="btn btn-ghost nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mainTabs"
+      <button type="button" class="hdr-pill hdr-pill--icon nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mainTabs"
               data-i18n-attr="aria-label:nav.menu;title:nav.menu">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-          <path d="M4 7h16M4 12h16M4 17h16"/>
-        </svg>
+        <svg class="hdr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
       <img class="logo-mark-img" src="logo.png" alt="VersoCon" width="88" height="88" />
       <div>
         <h1>VersoCon</h1>
         <p class="tagline" data-i18n="tagline">Convert everything · 何でも変換</p>
       </div>
-      <button class="btn btn-ghost studio-home-button" type="button" id="studioHomeButton" aria-current="page"
-        aria-label="Home" data-i18n-attr="aria-label:studio.home"><span aria-hidden="true">⌂</span> <span data-i18n="studio.home">Home</span></button>
+      <button class="hdr-pill studio-home-button" type="button" id="studioHomeButton" aria-current="page"
+        aria-label="Home" data-i18n-attr="aria-label:studio.home"><svg class="hdr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/><path d="M10 21v-6h4v6"/></svg><span data-i18n="studio.home">Home</span></button>
     </div>
     <div class="masthead-right">
-      <div class="lang-pick" role="group" aria-label="Language / Lingua">
-        <span class="lang-ic" aria-hidden="true">🌐</span>
+      <label class="hdr-pill hdr-pill--select">
+        <svg class="hdr-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>
         <select id="langSel" class="lang-sel" aria-label="Language / Lingua"></select>
-      </div>
-      <div class="lang-pick">
-        <span class="lang-ic" aria-hidden="true">◐</span>
-        <button type="button" id="themeToggle" class="theme-btn" aria-pressed="true"
-                data-i18n-attr="title:theme.title;aria-label:theme.title" title="Tema">
-          <span id="themeLabel">Pro</span>
-        </button>
-      </div>
-      <div class="lang-pick">
-        <button type="button" id="btnAboutHead" class="theme-btn about-btn" aria-haspopup="dialog"
-                data-i18n-attr="title:about.title;aria-label:about.title" title="Impostazioni e aggiornamenti">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
-               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-          </svg>
-        </button>
-      </div>
+        <svg class="hdr-ic hdr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </label>
+      <button type="button" id="themeToggle" class="hdr-pill theme-toggle" aria-pressed="true"
+              data-i18n-attr="title:theme.title;aria-label:theme.title" title="Tema">
+        <svg class="hdr-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="hdr-ic-fill" d="M12 3a9 9 0 0 1 0 18z"/></svg>
+        <span id="themeLabel">Pro</span>
+      </button>
+      <button type="button" id="btnAboutHead" class="hdr-pill hdr-pill--icon" aria-haspopup="dialog"
+              data-i18n-attr="title:about.title;aria-label:about.title" title="Impostazioni e aggiornamenti">
+        <svg class="hdr-ic" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
     </div>
   </header>
 
