@@ -3,7 +3,7 @@ annotated-doc==0.0.5
 annotated-types==0.8.0
 anyio==4.15.1
 bottle==0.13.4
-certifi==2026.7.22
+certifi==2026.11.20
 cffi==2.1.1
 click==8.5.0
 clr_loader==0.3.1
@@ -25,7 +25,7 @@ openpyxl==3.1.5
 packaging==26.3
 pefile==2024.8.26
 pillow_heif==1.7.0
-pillow==12.3.0
+pillow==13.0.0
 pluggy==1.6.0
 proxy_tools==0.1.0
 pycparser==3.0
