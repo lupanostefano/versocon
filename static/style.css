@@ -100,7 +100,7 @@ body::after {
 /* ---- Shell ---- */
 .shell {
   position: relative; z-index: 1;
-  max-width: 820px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 40px 24px;
   display: flex; flex-direction: column; gap: 18px;
