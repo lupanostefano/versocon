@@ -99,6 +99,19 @@ def test_cross_origin_get_still_allowed_for_readonly(client):
 
 
 # ── Letture limitate e sorgente video ──────────────────────────────────────
+@pytest.mark.parametrize("url,field", [
+    ("/api/pdf-to-text", "file"),
+    ("/api/pdf-form-fields", "file"),
+    ("/api/pdf-edit-preview", "file"),
+])
+def test_pdf_endpoints_cap_upload(client, monkeypatch, url, field):
+    monkeypatch.setattr(m.toolconv, "MAX_DOC_BYTES", 64)
+    data = {"action": "rotate"} if "edit" in url else {}
+    r = client.post(url, files={field: ("big.pdf", b"%PDF-1.7\n" + b"0" * 200, "application/pdf")}, data=data)
+    assert r.status_code == 400
+    assert "100 MB" in r.json()["detail"]
+
+
 def test_read_capped_never_reads_everything():
     import io
 
@@ -165,3 +178,38 @@ def test_purge_keeps_run_py_logs(tmp_path, monkeypatch):
         (legacy / n).write_text("x", encoding="utf-8")
     m._purge_stale_outputs()
     assert sorted(p.name for p in legacy.iterdir()) == ["crash.log", "current_url.txt"]
+
+
+# ── Rinomina in blocco: ZIP su disco a blocchi, limiti e pulizia ─────────────
+def test_rename_batch_streams_exact_bytes_and_cleans_up(client):
+    import io
+    import os
+    import zipfile
+    payloads = {"a.bin": os.urandom(3 * 1024 * 1024 + 7), "b.txt": b"ciao"}
+    before = set(m.OUT_DIR.glob("rename-*.zip"))
+    r = client.post("/api/rename-batch", data={"mode": "prefix", "value": "x-"},
+                    files=[("files", (n, d)) for n, d in payloads.items()])
+    assert r.status_code == 200, r.text
+    with zipfile.ZipFile(io.BytesIO(r.content)) as zf:
+        assert {n: zf.read(n) for n in zf.namelist()} == {"x-a.bin": payloads["a.bin"], "x-b.txt": b"ciao"}
+    assert set(m.OUT_DIR.glob("rename-*.zip")) == before
+
+
+def test_rename_batch_limits(client, monkeypatch):
+    monkeypatch.setattr(m, "MAX_RENAME_FILE_BYTES", 10)
+    r = client.post("/api/rename-batch", files=[("files", ("big.bin", b"0" * 11))])
+    assert r.status_code == 400 and "200 MB" in r.json()["detail"]
+    monkeypatch.setattr(m, "MAX_BATCH_FILES", 2)
+    r = client.post("/api/rename-batch", files=[("files", (f"{i}.txt", b"x")) for i in range(3)])
+    assert r.status_code == 400
+    assert not list(m.OUT_DIR.glob("rename-*.zip"))
+
+
+def test_signature_image_read_is_capped(client, monkeypatch):
+    import pymupdf
+    monkeypatch.setattr(m.pdfeditconv, "MAX_IMAGE_BYTES", 16)
+    pdf = pymupdf.open()
+    pdf.new_page()
+    r = client.post("/api/pdf-edit", data={"action": "signature"},
+                    files={"file": ("a.pdf", pdf.tobytes()), "signature": ("s.png", b"\x89PNG" + b"0" * 100)})
+    assert r.status_code == 400

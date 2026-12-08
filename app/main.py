@@ -118,6 +118,7 @@ def _read_capped(uf: UploadFile, limit: int) -> bytes:
 
 VALID_OUT = ("jpeg", "png", "webp", "gif")
 MAX_BATCH_FILES = 500
+MAX_RENAME_FILE_BYTES = 200 * 1024 * 1024
 
 
 @app.get("/api/config")
@@ -792,29 +793,41 @@ def rename_batch(
     """Rinomina un batch di file secondo pattern e restituisce uno ZIP."""
     if not files:
         raise HTTPException(400, T(request, "api.no_files"))
-    payload: list[tuple[str, bytes]] = []
-    for f in files:
-        name = Path(f.filename or "").name
-        data = f.file.read()
-        if not data:
+    if len(files) > MAX_BATCH_FILES:
+        raise HTTPException(400, T(request, "api.too_many_files", max=MAX_BATCH_FILES, n=len(files)))
+    names = [Path(f.filename or "").name for f in files]
+    for name, f in zip(names, files):
+        f.file.seek(0, os.SEEK_END)
+        size = f.file.tell()
+        f.file.seek(0)
+        if not size:
             raise HTTPException(400, T(request, "api.file_empty_named", name=name))
-        payload.append((name, data))
+        if size > MAX_RENAME_FILE_BYTES:
+            raise HTTPException(400, T(request, "api.file_200mb_limit", name=name))
     try:
-        renamed = toolconv.rename_files(payload, mode=mode, value=value, start=start, step=step)
+        renamed = toolconv.rename_preview(names, mode=mode, value=value, start=start, step=step)
     except ValueError as e:
         raise HTTPException(400, str(e))
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        for new_name, raw in renamed:
-            zf.writestr(new_name, raw)
-    mapping = [(o, n) for (o, _), (n, _) in zip(payload, renamed)]
-    return Response(
-        buf.getvalue(),
+    # Lo ZIP va su disco a blocchi: in RAM resta un solo blocco alla volta,
+    # anche con centinaia di file grandi.
+    fd, tmp = tempfile.mkstemp(prefix="rename-", suffix=".zip", dir=OUT_DIR)
+    zip_path = Path(tmp)
+    try:
+        with os.fdopen(fd, "wb") as raw_zip, zipfile.ZipFile(raw_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+            for new_name, f in zip(renamed, files):
+                with zf.open(new_name, "w", force_zip64=True) as entry:
+                    shutil.copyfileobj(f.file, entry, 1024 * 1024)
+    except BaseException:
+        zip_path.unlink(missing_ok=True)
+        raise
+    return FileResponse(
+        zip_path,
         media_type="application/zip",
         headers={
             "Content-Disposition": 'attachment; filename="versocon_renamed.zip"',
-            "X-VersoCon-Rename-Map": urllib.parse.quote(",".join(f"{o}=>{n}" for o, n in mapping)),
+            "X-VersoCon-Rename-Map": urllib.parse.quote(",".join(f"{o}=>{n}" for o, n in zip(names, renamed))),
         },
+        background=BackgroundTask(zip_path.unlink, missing_ok=True),
     )
 
 
@@ -1045,11 +1058,7 @@ def pdf_to_text(
     ocr_available: bool, warning?: str }.
     """
     name = Path(file.filename or "").name
-    if Path(name).suffix.lower() != ".pdf":
-        raise HTTPException(400, T(request, "api.file_not_pdf", name=name))
-    data = file.file.read()
-    if not data:
-        raise HTTPException(400, T(request, "api.file_empty_named", name=name))
+    data = _read_pdf_upload(request, file)
     mode = (ocr or "auto").lower()
     if mode not in ("auto", "on", "off"):
         raise HTTPException(400, T(request, "api.ocr_mode_invalid", mode=ocr))
@@ -1654,7 +1663,8 @@ def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes) -> tuple[str,
                 font_size=f.wm_size, opacity=f.wm_opacity, rotate=f.wm_rotate,
             )
         elif act == "signature":
-            sig_img = f.signature.file.read() if f.signature and f.signature.filename else b""
+            sig_img = (_read_capped(f.signature, pdfeditconv.MAX_IMAGE_BYTES)
+                       if f.signature and f.signature.filename else b"")
             if not sig_img:
                 raise ValueError(T(request, "api.signature_missing"))
             # priorità: sig_pos_x/y + sig_w_pct (nuovi) > sig_corner (legacy) > default
@@ -1763,15 +1773,7 @@ def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes) -> tuple[str,
 
 
 def _read_editor_pdf(request: Request, form: PdfEditForm) -> bytes:
-    if form.action.strip().lower() == "cleanup":
-        return _read_pdf_upload(request, form.file)
-    name = Path(form.file.filename or "").name
-    if Path(name).suffix.lower() != ".pdf":
-        raise HTTPException(400, T(request, "api.file_not_pdf", name=name))
-    data = form.file.file.read()
-    if not data:
-        raise HTTPException(400, T(request, "api.file_empty_named", name=name))
-    return data
+    return _read_pdf_upload(request, form.file)
 
 
 @app.post("/api/pdf-edit")
@@ -1841,11 +1843,7 @@ def api_pdf_cleanup_info(request: Request, file: UploadFile = File(...)):
 def api_pdf_form_fields(request: Request, file: UploadFile = File(...)):
     """Elenca i campi modulo di un PDF (per la UI di compilazione)."""
     name = Path(file.filename or "").name
-    if Path(name).suffix.lower() != ".pdf":
-        raise HTTPException(400, T(request, "api.file_not_pdf", name=name))
-    data = file.file.read()
-    if not data:
-        raise HTTPException(400, T(request, "api.file_empty_named", name=name))
+    data = _read_pdf_upload(request, file)
     try:
         return {"fields": pdfeditconv.form_fields(data)}
     except ValueError as e:
