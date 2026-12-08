@@ -323,7 +323,6 @@ def convert(
             "name": dst_name,
             "src": uf.filename,
             "size": len(out),
-            "path": str(dst),
             "download": f"/api/file/{dst_name}",
         }
         dims = _image_size(out)
@@ -427,7 +426,6 @@ def convert_pdf_to_images(
             "name": name,
             "src": file.filename,
             "size": len(page_bytes),
-            "path": str(dst),
             "download": f"/api/file/{name}",
         })
     if not results:
@@ -476,7 +474,6 @@ def convert_images_to_pdf(
         "results": [{
             "name": name,
             "size": len(out),
-            "path": str(dst),
             "download": f"/api/file/{name}",
         }],
         "images": len(payload),
@@ -528,7 +525,6 @@ def _video_result(dst_name: str, src_name: str, dst: Path, size: int) -> dict:
             "name": dst_name,
             "src": src_name,
             "size": size,
-            "path": str(dst),
             "download": f"/api/file/{dst_name}",
         }],
     }
@@ -721,7 +717,6 @@ def merge_pdfs(request: Request, files: list[UploadFile] = File(...)):
         "results": [{
             "name": name,
             "size": len(out),
-            "path": str(dst),
             "download": f"/api/file/{name}",
         }],
         "inputs": len(payload),
@@ -753,7 +748,6 @@ def split_pdf(
             "name": name,
             "src": file.filename,
             "size": len(out),
-            "path": str(dst),
             "download": f"/api/file/{name}",
         }],
         "pages": pages,
@@ -850,7 +844,7 @@ def _save_named_output(name: str, suffix: str, ext: str, data: bytes) -> dict:
             dst.unlink(missing_ok=True)
             raise
         return {
-            "name": dst.name, "src": name, "size": len(data), "path": str(dst),
+            "name": dst.name, "src": name, "size": len(data),
             "download": f"/api/file/{urllib.parse.quote(dst.name, safe='')}",
         }
 
@@ -885,7 +879,6 @@ def convert_table(
     except Exception as error:  # Parsing libraries expose different errors for invalid input.
         raise HTTPException(400, T(request, "table.invalid")) from error
     result = _save_named_output(name, "", ext, output)
-    result.pop("path")
     return {"results": [result]}
 
 
@@ -906,7 +899,6 @@ def office_to_pdf(request: Request, file: UploadFile = File(...)):
         status = {"office.engine": 501, "office.busy": 429, "office.timeout": 504, "office.failed": 422}
         raise HTTPException(status.get(str(error), 400), T(request, str(error))) from error
     result = _save_named_output(name, "", "pdf", output)
-    result.pop("path")
     return {"results": [result]}
 
 
@@ -940,7 +932,6 @@ def cad_inspect(request: Request, file: UploadFile = File(...), paper: str = For
         }
         if sheet.pdf is not None:
             output = _save_named_output(name, f"-{len(results) + 1}", "pdf", sheet.pdf)
-            output.pop("path")
             result.update(output)
         else:
             result["error"] = T(request, "cad.blocked")
@@ -1034,7 +1025,7 @@ def compress_pdf(
             "name": dst_name, "src": name,
             "size": len(out), "src_size": src_size,
             "saved_pct": max(0, saved_pct),
-            "path": str(dst), "download": f"/api/file/{dst_name}",
+            "download": f"/api/file/{dst_name}",
             **{k: v for k, v in meta.items() if k != "size"},
         }],
     }
@@ -1110,7 +1101,7 @@ def pdf_to_text(
         "results": [{
             "name": dst_name, "src": name,
             "size": dst.stat().st_size,
-            "path": str(dst), "download": f"/api/file/{dst_name}",
+            "download": f"/api/file/{dst_name}",
         }],
         "ocr_available": ocr_available,
     }
@@ -1274,7 +1265,7 @@ def _scan_clean_core(
         used.add(dst_name)
         results.append({
             "name": dst_name, "src": name, "size": len(out),
-            "path": str(dst), "download": f"/api/file/{dst_name}",
+            "download": f"/api/file/{dst_name}",
         })
         report(progress, i + 1, total, "files")
 

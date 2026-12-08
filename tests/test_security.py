@@ -81,6 +81,18 @@ def test_same_origin_post_passes_middleware(client, monkeypatch):
     assert r.status_code == 200
 
 
+def test_api_responses_never_expose_local_paths(client):
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), "red").save(buf, format="PNG")
+    r = client.post("/api/convert", files={"files": ("a.png", buf.getvalue(), "image/png")}, data={"fmt": "jpeg"})
+    assert r.status_code == 200, r.text
+    import json
+    assert "path" not in r.json()["results"][0]
+    assert json.dumps(str(m.OUT_DIR))[1:-1] not in r.text
+
+
 def test_cross_origin_get_still_allowed_for_readonly(client):
     # GET cross-origin non può leggere la risposta (niente CORS): resta permesso.
     assert client.get("/api/config", headers={"Origin": "https://evil.example.com"}).status_code == 200

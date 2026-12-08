@@ -29,6 +29,7 @@ except ImportError:  # pragma: no cover - ambiente senza OpenCV
 import pymupdf  # noqa: E402
 from PIL import Image  # noqa: E402
 
+from app import main  # noqa: E402
 from app.main import app  # noqa: E402
 from converters import scan  # noqa: E402
 
@@ -183,7 +184,8 @@ def test_contratto_immagine_unicode_roundtrip(client):
     assert entry["src"] == "scansione café 動画.png"
     got = client.get(entry["download"])
     assert got.status_code == 200
-    assert got.content == Path(entry["path"]).read_bytes()
+    assert "path" not in entry
+    assert got.content == (main.OUT_DIR / entry["name"]).read_bytes()
     assert set(np.unique(scan.decode_image(got.content)).tolist()) <= {0, 255}
 
 
