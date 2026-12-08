@@ -7,6 +7,8 @@ from pathlib import Path
 import pymupdf
 from PIL import Image, ImageOps
 
+from .safeimage import open_image
+
 # ── limiti comuni ──
 MAX_BYTES = 100 * 1024 * 1024
 IMAGE_IN_EXT = {".heic", ".heif", ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".gif"}
@@ -73,7 +75,7 @@ def compress_image(
     if len(data) > MAX_BYTES:
         raise ValueError("Immagine oltre il limite di 100 MB")
 
-    src = Image.open(io.BytesIO(data))
+    src = open_image(io.BytesIO(data))
     src = ImageOps.exif_transpose(src)
 
     if target_bytes and target_bytes > 0:
@@ -98,7 +100,7 @@ def compress_image(
                     break
                 out = out2
                 side //= 2
-        im2 = Image.open(io.BytesIO(out))
+        im2 = open_image(io.BytesIO(out))
         return out, {
             "width": im2.width, "height": im2.height,
             "format": fmt, "size": len(out),
@@ -108,7 +110,7 @@ def compress_image(
 
     q = max(1, min(100, quality or 80))
     out = _encode(src, fmt, q, max_side)
-    im2 = Image.open(io.BytesIO(out))
+    im2 = open_image(io.BytesIO(out))
     return out, {"width": im2.width, "height": im2.height, "format": fmt, "size": len(out), "quality": q}
 
 

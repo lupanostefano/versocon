@@ -14,6 +14,7 @@ import pymupdf
 from PIL import Image, ImageOps
 
 from .raster import MAX_WORK_PIXELS, fit_zoom
+from .safeimage import open_image
 from .report import check_cancelled, report
 
 try:  # motore opzionale: senza OpenCV la funzione «Scansione» resta spenta
@@ -84,7 +85,7 @@ def _gray(bgr):
 def decode_image(data: bytes):
     """Decodifica un'immagine applicando l'EXIF (HEIC incluso) → array BGR."""
     _require()
-    with Image.open(io.BytesIO(data)) as im:
+    with open_image(io.BytesIO(data)) as im:
         rgb = ImageOps.exif_transpose(im).convert("RGB")
         arr = np.asarray(rgb)
     return cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)

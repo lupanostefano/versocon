@@ -260,3 +260,27 @@ def test_signature_image_read_is_capped(client, monkeypatch):
     r = client.post("/api/pdf-edit", data={"action": "signature"},
                     files={"file": ("a.pdf", pdf.tobytes()), "signature": ("s.png", b"\x89PNG" + b"0" * 100)})
     assert r.status_code == 400
+
+
+# ── Decoder immagini: solo i formati accettati ─────────────────────────────
+def test_open_image_refuses_decoders_outside_the_allowlist():
+    import io
+    from PIL import Image, UnidentifiedImageError
+    from converters.safeimage import INPUT_FORMATS, open_image
+    buf = io.BytesIO()
+    Image.new("1", (4, 4)).save(buf, format="XBM")  # XBM: decoder with a known ReDoS
+    with pytest.raises(UnidentifiedImageError):
+        open_image(io.BytesIO(buf.getvalue()))
+    buf = io.BytesIO()
+    Image.new("RGB", (4, 4)).save(buf, format="PNG")
+    with open_image(io.BytesIO(buf.getvalue())) as im:
+        assert im.format == "PNG" and im.format in INPUT_FORMATS
+
+
+def test_convert_rejects_disguised_exotic_format(client):
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("1", (4, 4)).save(buf, format="XBM")
+    r = client.post("/api/convert", files={"files": ("foto.jpg", buf.getvalue(), "image/jpeg")}, data={"fmt": "png"})
+    assert r.status_code in (400, 422)

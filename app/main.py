@@ -34,6 +34,7 @@ from converters import tabular as tabconv
 from converters import tools as toolconv
 from converters import video as vidconv
 from converters.report import OperationCancelled, check_cancelled, report
+from converters.safeimage import open_image
 
 from app import constants
 from app import store_updates
@@ -253,9 +254,7 @@ def _sanitize_max_side(max_side) -> int | None:
 
 def _image_size(data: bytes) -> tuple[int, int] | None:
     try:
-        from PIL import Image
-
-        with Image.open(io.BytesIO(data)) as im:
+        with open_image(io.BytesIO(data)) as im:
             return im.size
     except Exception:  # noqa: BLE001 - dimension info is best-effort
         return None

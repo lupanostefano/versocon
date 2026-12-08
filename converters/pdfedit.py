@@ -48,6 +48,8 @@ from pathlib import Path
 import pymupdf
 from PIL import Image
 
+from .safeimage import open_image
+
 MAX_PAGES = 500
 MAX_IMAGE_BYTES = 20 * 1024 * 1024  # 20 MB per immagine (firma)
 MAX_PREVIEW_PIXELS = 40_000_000  # tetto di sicurezza per il rendering anteprima
@@ -448,7 +450,7 @@ def add_signature(
         raise ValueError("Immagine firma supera i 20 MB")
     # normalizza in PNG se serve (PIL)
     try:
-        im = Image.open(io.BytesIO(signature_image))
+        im = open_image(io.BytesIO(signature_image))
         im.load()
     except Exception as e:  # noqa: BLE001
         raise ValueError(f"Immagine firma non valida: {e}")
@@ -509,7 +511,7 @@ def _to_rgba(image: bytes) -> Image.Image:
     if len(image) > MAX_IMAGE_BYTES:
         raise ValueError("Immagine firma supera i 20 MB")
     try:
-        im = Image.open(io.BytesIO(image))
+        im = open_image(io.BytesIO(image))
         im.load()
     except Exception as e:  # noqa: BLE001
         raise ValueError(f"Immagine firma non valida: {e}")

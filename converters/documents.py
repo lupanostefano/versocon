@@ -8,6 +8,7 @@ import pymupdf
 from PIL import Image
 
 from .raster import fit_zoom
+from .safeimage import open_image
 
 PDF_TO_IMAGE_OUT = ("jpeg", "png", "webp")
 IMAGES_TO_PDF_IN = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff")
@@ -92,7 +93,7 @@ def images_to_pdf(files: list[tuple[str, bytes]], max_side: int | None = None) -
     for _name, raw in files:
         if not raw:
             raise ValueError("File vuoto")
-        img = Image.open(io.BytesIO(raw))
+        img = open_image(io.BytesIO(raw))
         if img.format not in ("JPEG", "JPG", "PNG", "WEBP", "BMP", "TIFF"):
             raise ValueError("Formato immagine non supportato")
         if max_side:
@@ -112,7 +113,7 @@ def images_to_pdf(files: list[tuple[str, bytes]], max_side: int | None = None) -
 
     doc = pymupdf.Document()
     for raw in pages:
-        img = Image.open(io.BytesIO(raw))
+        img = open_image(io.BytesIO(raw))
         page = doc.new_page(width=img.width, height=img.height)
         page.insert_image(pymupdf.Rect(0, 0, img.width, img.height), stream=raw, keep_proportion=False)
     out = doc.tobytes(garbage=3, deflate=True)

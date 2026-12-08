@@ -6,6 +6,8 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from .safeimage import open_image
+
 # HEIC/HEIF è opzionale: se la DLL nativa è bloccata (es. criterio di controllo
 # applicazioni di Windows) o manca, l'app deve continuare a funzionare per gli
 # altri formati e spiegare l'errore solo quando serve HEIC.
@@ -179,7 +181,7 @@ def convert_bytes(
 
     q = _clamp_quality(quality)
     try:
-        img = Image.open(io.BytesIO(data))
+        img = open_image(io.BytesIO(data))
     except Exception:
         if _looks_like_heif(data) and not HEIF_AVAILABLE:
             raise ValueError(

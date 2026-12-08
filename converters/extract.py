@@ -27,6 +27,7 @@ from PIL import Image, ImageOps, ImageStat
 from . import engines
 from .proc import NO_WINDOW
 from .raster import MAX_WORK_PIXELS, fit_zoom
+from .safeimage import open_image
 
 MAX_PAGES = 500
 OCR_MIN_SIDE = 300
@@ -254,7 +255,7 @@ def page_texts(data: bytes, max_pages: int | None = None) -> list[str]:
 def _page_png(doc: "pymupdf.Document", page_no: int, dpi: int) -> bytes:
     """Renderizza una pagina di un doc già aperto in PNG (RGB), scalata per OCR."""
     raw = _render_pixmap(doc, page_no, dpi)
-    img = Image.open(io.BytesIO(raw))
+    img = open_image(io.BytesIO(raw))
     if min(img.size) < OCR_MIN_SIDE:
         s = OCR_MIN_SIDE / min(img.size)
         # pagine sottilissime: l'ingrandimento non deve superare il tetto
@@ -461,7 +462,7 @@ def extract_text(
 def _open_image(img: bytes) -> Image.Image:
     """Apre un file immagine (bytes) applicando l'orientamento EXIF."""
     try:
-        return ImageOps.exif_transpose(Image.open(io.BytesIO(img)))
+        return ImageOps.exif_transpose(open_image(io.BytesIO(img)))
     except Exception as e:  # noqa: BLE001
         raise ValueError(f"Immagine non valida: {e}") from e
 
@@ -495,7 +496,7 @@ def image_to_searchable_pdf(img: bytes, lang: str = "it") -> bytes:
 def _page_ocr_layer(page: "pymupdf.Page", tess: str, lang: str, dpi: int) -> int:
     """OCR della pagina renderizzata e inserimento di righe di testo invisibile."""
     raw = _render_pixmap(doc=page.parent, page_no=page.number, dpi=dpi)
-    with Image.open(io.BytesIO(raw)) as img:
+    with open_image(io.BytesIO(raw)) as img:
         sx = page.rect.width / img.width
         sy = page.rect.height / img.height
     tsv = _recognize(tess, raw, lang, "tsv").decode("utf-8")
