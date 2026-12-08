@@ -5,11 +5,13 @@
 - VC-R2-02: una griglia 400x400 in un PDF da 88 KB, o migliaia di trattini
   separati, tenevano occupata la ricerca delle tabelle per minuti. Griglia e
   numero di disegni si misurano e il file si rifiuta prima.
+- La lingua OCR non può essere un percorso verso un altro file .traineddata.
 """
 from __future__ import annotations
 
 import io
 import struct
+import subprocess
 import time
 import zlib
 
@@ -19,7 +21,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.main import app
-from converters import safeimage, tabular
+from converters import extract, safeimage, tabular
 
 
 def _grey_png(width: int, height: int) -> bytes:
@@ -140,3 +142,23 @@ def test_large_but_normal_table_still_converts():
     assert tabular._ruled_grid_cells(doc[0]) == rows * cols
     result = tabular.preview(data, "pdf", "comma", "utf8", 1, 1)
     assert result["table_count"] == 1
+
+
+@pytest.mark.parametrize("lang", ["../../evil", "C:/x/ita","ita eng", "-psm", "", "ita+eng+deu+fra+spa"])
+def test_ocr_language_must_be_a_tessdata_name(lang, monkeypatch):
+    monkeypatch.setattr(extract, "_run_tesseract", lambda *a, **k: pytest.fail("tesseract avviato"))
+    with pytest.raises(ValueError, match="non valida"):
+        extract._recognize("tesseract", b"", lang, "txt")
+
+
+@pytest.mark.parametrize("lang", ["ita", "eng", "ita+eng", "chi_sim"])
+def test_ocr_valid_languages_reach_tesseract(lang, monkeypatch):
+    seen = []
+
+    def fake(tess, *args, image=None):
+        seen.append(args)
+        return subprocess.CompletedProcess(args, 0, b"ok", b"")
+
+    monkeypatch.setattr(extract, "_run_tesseract", fake)
+    assert extract._recognize("tesseract", b"", lang, "txt") == b"ok"
+    assert seen[0][:4] == ("stdin", "stdout", "-l", lang)

@@ -291,7 +291,14 @@ def _require_tesseract(lang: str) -> str:
     return tess
 
 
+# Nomi dei file tessdata ("ita", "chi_sim"), anche combinati ("ita+eng"): niente
+# percorsi, così la lingua non può indicare un file .traineddata altrove.
+_LANG_RE = re.compile(r"[A-Za-z][A-Za-z_]{1,15}(?:\+[A-Za-z][A-Za-z_]{1,15}){0,3}")
+
+
 def _recognize(tess: str, image: bytes, lang: str, output: str, *options: str) -> bytes:
+    if not _LANG_RE.fullmatch(lang or ""):
+        raise ValueError(f"Lingua OCR non valida: {lang[:40]!r}")
     args = ("stdin", "stdout", "-l", lang, *options)
     if output != "txt":
         args += (output,)
