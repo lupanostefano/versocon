@@ -77,8 +77,55 @@ def test_cross_origin_post_rejected(client, origin):
 
 def test_same_origin_post_passes_middleware(client, monkeypatch):
     monkeypatch.setattr(m, "_open_support_in_browser", lambda: None)
-    r = client.post("/api/support", headers={"Origin": "http://127.0.0.1:54321"})
+    r = client.post("/api/support", headers={"Host": "127.0.0.1:54321", "Origin": "http://127.0.0.1:54321"})
     assert r.status_code == 200
+
+
+@pytest.mark.parametrize("origin", [
+    "http://127.0.0.1:3000",      # un altro servizio locale, porta diversa
+    "http://localhost:3000",
+    "https://127.0.0.1:54321",    # schema diverso: porta di default 443
+    "http://127.0.0.1",
+])
+def test_other_local_origin_rejected(client, monkeypatch, origin):
+    monkeypatch.setattr(m, "_open_support_in_browser", lambda: pytest.fail("must not run"))
+    r = client.post("/api/support", headers={"Host": "127.0.0.1:54321", "Origin": origin})
+    assert r.status_code == 403
+
+
+def test_same_origin_ipv6_and_default_port(client, monkeypatch):
+    monkeypatch.setattr(m, "_open_support_in_browser", lambda: None)
+    assert client.post("/api/support", headers={"Host": "[::1]:9000", "Origin": "http://[::1]:9000"}).status_code == 200
+    assert client.post("/api/support", headers={"Host": "localhost", "Origin": "http://localhost"}).status_code == 200
+
+
+def test_websocket_rejected_before_routing(client):
+    from starlette.websockets import WebSocketDisconnect
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect("/api/config", headers={"Host": "127.0.0.1:54321"}):
+            pass
+
+
+def test_security_headers_on_page_and_api(client):
+    from app.security import CONTENT_SECURITY_POLICY
+    for url in ("/", "/api/config"):
+        r = client.get(url)
+        assert r.status_code == 200
+        csp = r.headers["content-security-policy"]
+        assert csp == CONTENT_SECURITY_POLICY
+        assert "script-src 'self'" in csp and "unsafe-eval" not in csp
+        assert "'unsafe-inline'" not in csp.split("script-src", 1)[1].split(";", 1)[0]
+        assert "frame-ancestors 'none'" in csp
+        assert r.headers["x-content-type-options"] == "nosniff"
+        assert r.headers["x-frame-options"] == "DENY"
+
+
+def test_page_has_no_inline_scripts_or_handlers():
+    import re
+    html = (Path(m.BASE_DIR) / "static" / "index.html").read_text(encoding="utf-8")
+    for tag in re.findall(r"<script\b[^>]*>", html, flags=re.I):
+        assert "src=" in tag, tag
+    assert not re.search(r"\son[a-z]+\s*=", html, flags=re.I)
 
 
 def test_api_responses_never_expose_local_paths(client):

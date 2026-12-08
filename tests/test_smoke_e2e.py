@@ -862,7 +862,7 @@ def test_studio_print_renders_only_selected_pdf_pages_and_respects_permissions(s
     page.click("#printPdfPrint")
     page.fill("#pdfPrintFirst", "2")
     page.click("#pdfPrintConfirm")
-    page.wait_for_function("window.printRequests === 1", timeout=EXPECT_TIMEOUT)
+    page.wait_for_function("() => window.printRequests === 1", timeout=EXPECT_TIMEOUT)
     printed = page.pdf(prefer_css_page_size=True)
     with pymupdf.open(stream=printed, filetype="pdf") as output:
         assert len(output) == 1
