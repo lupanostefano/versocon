@@ -102,8 +102,13 @@ body::after {
   position: relative; z-index: 1;
   max-width: 820px;
   margin: 0 auto;
-  padding: 40px 24px 60px;
+  padding: 40px 24px;
   display: flex; flex-direction: column; gap: 18px;
+  /* Short content: the whole app (header, panel, footer) sits in the middle of the window.
+     Long content grows past min-height, so it starts at the top and scrolls as usual.
+     'safe' never pushes anything above the top edge. */
+  min-height: 100vh; min-height: 100dvh;
+  justify-content: safe center;
 }
 /* Editor PDF: la shell si allarga per dare spazio all'anteprima. */
 .shell.wide { max-width: min(1280px, 96vw); }
@@ -1139,7 +1144,7 @@ html.theme-pro {
 html.theme-pro ::selection { background: rgba(255, 107, 44, .28); }
 
 /* shell e masthead: contenuto più largo, respiro regolare */
-html.theme-pro .shell { max-width: 960px; padding: 32px 24px 48px; gap: 16px; }
+html.theme-pro .shell { max-width: 960px; padding: 32px 24px; gap: 16px; }
 html.theme-pro .masthead { margin-bottom: 2px; gap: 16px; }
 html.theme-pro .logo { gap: 12px; }
 html.theme-pro .logo-mark-img { width: 36px; height: 36px; }
@@ -1240,6 +1245,12 @@ html.theme-pro .ctlrow select:focus { outline: none; box-shadow: 0 0 0 3px rgba(
   align-items: start;
 }
 .app-main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+/* A stable minimum for the panel area: switching tools or adding a few files
+   does not make the centred header jump up and down. */
+@media (min-width: 901px) {
+  .app-main { min-height: min(560px, calc(100dvh - 220px)); }
+  .app-main > .foot { margin-top: auto; }
+}
 .app-body .tabs {
   flex-direction: column; flex-wrap: nowrap;
   position: sticky; top: 18px; align-self: start;
@@ -1306,6 +1317,7 @@ html.theme-pro .kofi-btn { border-radius: 999px; }
 /* ---- Drawer di navigazione sotto 900px ---- */
 @media (max-width: 900px) {
   .app-body { display: block; }
+  .shell { justify-content: flex-start; }
   .masthead { flex-direction: column; align-items: flex-start; gap: 14px; }
   .masthead-right { justify-content: flex-start; }
   html.theme-pro .nav-toggle,
