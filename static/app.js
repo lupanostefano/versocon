@@ -782,7 +782,7 @@
       button.className = "studio-tool";
       button.dataset.studioTool = shortcut;
       const title = document.createElement("strong");
-      title.textContent = name;
+      title.textContent = stripEmoji(name);
       const details = document.createElement("span");
       details.textContent = pending.length
         ? IC.t(input.multiple ? "studio.files" : "studio.first_file", { name: pending[0].name, count: pending.length })
