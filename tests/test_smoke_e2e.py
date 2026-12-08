@@ -159,6 +159,9 @@ def test_office_batch_previews_the_downloaded_pdf(smoke, base_url, office_docx, 
     expect(page.locator("#officeFit")).to_have_attribute("aria-pressed", "true")
     assert page.locator("#officePaper").evaluate("(paper) => paper.scrollHeight > paper.clientHeight")
     page.locator("#officeFit").press("Space")
+    page.click("#officePrint")
+    expect(page.locator("#pdfPrintLast")).to_have_value("2")
+    page.click("#pdfPrintCancel")
     if evidence := os.environ.get("VERSOCON_OFFICE_EVIDENCE"):
         page.screenshot(path=str(Path(evidence) / "office-desktop.png"), full_page=True)
     page.emulate_media(reduced_motion="reduce")
@@ -225,6 +228,9 @@ def test_cad_checks_batch_and_previews_the_same_vector_pdf(smoke, base_url, monk
     root.locator("[data-batch-preview]").press("Enter")
     expect(page.locator("#cadPreviewName")).to_be_focused()
     expect(page.locator("#cadPaper")).to_be_visible()
+    page.click("#cadPrint")
+    expect(page.locator("#pdfPrintLast")).to_have_value("1")
+    page.click("#pdfPrintCancel")
     if evidence := os.environ.get("VERSOCON_CAD_EVIDENCE"):
         page.screenshot(path=str(Path(evidence) / "cad-desktop.png"), full_page=True)
     if axe := os.environ.get("VERSOCON_AXE"):
@@ -806,7 +812,7 @@ def test_studio_home_routes_every_tool_and_keeps_mixed_files(smoke, base_url):
         "tables": "tabTables", "video": "tabVideo", "photos": "tabPhotos",
         "pdf-images": "subpdf-images", "images-pdf": "subimages-pdf", "pdf-compare": "subpdf-compare",
         "pdf-split": "subpdf-split", "scan": "subscan", "pdf": "cpdf", "rename": "crename",
-        "image-ocr": "subpdf-text",
+        "pdf-print": "subpdf-print", "image-ocr": "subpdf-text",
     }
     expect(page.locator(".studio-tool")).to_have_count(len(routes))
     for tool, target in routes.items():
@@ -830,6 +836,51 @@ def test_studio_home_routes_every_tool_and_keeps_mixed_files(smoke, base_url):
     page.click("#studioHomeButton")
     page.locator('[data-studio-tool="office-pdf"]').click()
     expect(page.locator("#suboffice-pdf [data-batch-files]")).to_contain_text("Relazione.xlsx")
+
+
+def test_studio_print_renders_only_selected_pdf_pages_and_respects_permissions(smoke, base_url, tmp_path):
+    import pymupdf
+
+    source = tmp_path / "Documento 日本語.pdf"
+    protected = tmp_path / "Sola lettura.pdf"
+    with pymupdf.open() as pdf:
+        for width, height, color in [(595, 842, (1, 0, 0)), (842, 595, (0, 0, 1))]:
+            sheet = pdf.new_page(width=width, height=height)
+            sheet.draw_rect(sheet.rect + (70, 70, -70, -70), color=color, fill=color)
+        pdf.save(source)
+        pdf.save(protected, encryption=pymupdf.PDF_ENCRYPT_AES_256, owner_pw="qa-print-owner",
+                 user_pw="", permissions=0)
+
+    page = smoke.page
+    page.add_init_script("window.print = () => { window.printRequests = (window.printRequests || 0) + 1; }")
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    page.set_input_files("#studioFiles", str(source))
+    page.locator('[data-studio-tool="pdf-print"]').click()
+    expect = playwright_sync.expect
+    expect(page.locator("#printPdfPaper")).to_be_visible(timeout=EXPECT_TIMEOUT)
+    page.click("#printPdfPrint")
+    page.fill("#pdfPrintFirst", "2")
+    page.click("#pdfPrintConfirm")
+    page.wait_for_function("window.printRequests === 1", timeout=EXPECT_TIMEOUT)
+    printed = page.pdf(prefer_css_page_size=True)
+    with pymupdf.open(stream=printed, filetype="pdf") as output:
+        assert len(output) == 1
+        assert abs(output[0].rect.width - 842) < 2 and abs(output[0].rect.height - 595) < 2
+        assert output[0].get_pixmap().pixel(150, 150)[:3] == (0, 0, 255)
+        assert output[0].get_text().strip() == ""
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    expect(page.locator("#pdfPrintSheet canvas")).to_have_count(0)
+    page.set_input_files("#printPdfInput", str(protected))
+    expect(page.locator("#printPdfPreviewName")).to_have_text(protected.name)
+    expect(page.locator("#printPdfPrint")).to_be_enabled(timeout=EXPECT_TIMEOUT)
+    page.click("#printPdfPrint")
+    page.click("#pdfPrintConfirm")
+    expect(page.locator("#pdfPrintStatus")).to_have_text(
+        page.evaluate("window.IC.t('print.restricted')"), timeout=EXPECT_TIMEOUT,
+    )
+    assert page.evaluate("window.printRequests") == 1
+    page.click("#pdfPrintCancel")
 
 
 def test_compressione_immagini_batch_con_errore_e_zip(smoke, base_url, png_file, tmp_path):

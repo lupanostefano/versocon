@@ -651,7 +651,7 @@
     const editing =
       !TABS.pdf.hidden && !!document.querySelector(
         '#tabPdf .subtab.active[data-sub="pdf-edit"], #tabPdf .subtab.active[data-sub="scan"], ' +
-        '#tabPdf .subtab.active:is([data-sub="office-pdf"], [data-sub="cad-pdf"])'
+        '#tabPdf .subtab.active:is([data-sub="office-pdf"], [data-sub="cad-pdf"], [data-sub="pdf-print"])'
       );
     shellEl.classList.toggle("wide", editing);
   }
@@ -718,6 +718,7 @@
     ["studio.compress_image", "compress", "image", "cImgIn", "JPEG · PNG"],
     ["table.title", "tables", "", "tableInput", "CSV · XLSX · PDF"],
     ["studio.media", "video", "", "videoIn", "MP4 · MP3 · GIF"],
+    ["print.title", "pdf", "pdf-print", "printPdfInput", "PDF"],
     ["studio.ocr_images", "pdf", "pdf-text", "txtImgIn", "JPEG · PNG · OCR", "image-ocr"],
     ["nav.photos", "photos", "", "fileInput", "HEIC · JPEG · PNG"],
     ["pdf.sub.images", "pdf", "pdf-images", "pdfIn", "PDF · JPEG"],
@@ -893,6 +894,122 @@
     },
   });
 
+  const printDialog = $("#pdfPrintDialog");
+  const printFirst = $("#pdfPrintFirst");
+  const printLast = $("#pdfPrintLast");
+  const printConfirm = $("#pdfPrintConfirm");
+  const printCancel = $("#pdfPrintCancel");
+  const printSheet = $("#pdfPrintSheet");
+  const printSizes = $("#pdfPrintSizes");
+  const maxPrintPages = 50;
+  let printDocument;
+  let printStatusKey = "";
+
+  function setPrintStatus(key) {
+    printStatusKey = key;
+    $("#pdfPrintStatus").textContent = key ? IC.t(key, { max: maxPrintPages }) : "";
+  }
+  function updatePrintLanguage() {
+    $("#pdfPrintLimit").textContent = IC.t("print.range", { max: maxPrintPages });
+    setPrintStatus(printStatusKey);
+  }
+  function clearPrintSheet() {
+    document.body.classList.remove("pdf-printing");
+    printSheet.replaceChildren();
+    printSizes.textContent = "";
+  }
+  function showPrintDialog(doc, page) {
+    if (printDialog.open || printConfirm.disabled) return;
+    printDocument = doc;
+    printFirst.max = printLast.max = doc.numPages;
+    printFirst.value = doc.numPages <= maxPrintPages ? 1 : page;
+    printLast.value = doc.numPages <= maxPrintPages ? doc.numPages : page;
+    setPrintStatus("");
+    updatePrintLanguage();
+    printDialog.showModal();
+  }
+  document.addEventListener("vscon:lang", updatePrintLanguage);
+  window.addEventListener("afterprint", clearPrintSheet);
+  printCancel.addEventListener("click", () => printDialog.close());
+  printDialog.addEventListener("cancel", (event) => {
+    if (printConfirm.disabled) event.preventDefault();
+  });
+  printDialog.addEventListener("close", () => { printDocument = null; });
+
+  $("#pdfPrintForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const doc = printDocument;
+    if (!doc || printConfirm.disabled) return;
+    const first = printFirst.valueAsNumber, last = printLast.valueAsNumber;
+    if (!Number.isInteger(first) || !Number.isInteger(last) || first > last || first < 1
+      || last > doc.numPages || last - first >= maxPrintPages) {
+      setPrintStatus("print.invalid");
+      return;
+    }
+
+    printConfirm.disabled = printCancel.disabled = true;
+    setPrintStatus("print.preparing");
+    clearPrintSheet();
+    try {
+      const permissions = await doc.getPermissions();
+      const { PRINT, PRINT_HIGH_QUALITY } = window.pdfjsLib.PermissionFlag;
+      if (permissions && !permissions.includes(PRINT) && !permissions.includes(PRINT_HIGH_QUALITY)) {
+        setPrintStatus("print.restricted");
+        return;
+      }
+
+      const pages = [];
+      let totalArea = 0;
+      for (let number = first; number <= last; number++) {
+        const page = await doc.getPage(number);
+        const { width, height } = page.getViewport({ scale: 1 });
+        if (![width, height].every((extent) => Number.isFinite(extent) && extent > 0 && extent <= 14400)) {
+          throw new Error("Unsupported print page dimensions");
+        }
+        pages.push({ page, width, height });
+        totalArea += width * height;
+      }
+      // Bound the raster buffers without changing the physical size of the printed pages.
+      const scale = Math.min(150 / 72, Math.sqrt(32000000 / totalArea),
+        8192 / Math.max(...pages.map(({ width, height }) => Math.max(width, height))));
+      const output = document.createDocumentFragment(), sizes = [];
+      const printAnnotationStorage = doc.annotationStorage.print;
+      for (const [index, { page, width, height }] of pages.entries()) {
+        const name = `vscon-page-${index}`;
+        const wrap = document.createElement("div");
+        wrap.className = "pdf-print-page";
+        wrap.style.page = name;
+        const canvas = document.createElement("canvas");
+        const viewport = page.getViewport({ scale });
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        canvas.style.width = `${width}pt`;
+        canvas.style.height = `${height}pt`;
+        await page.render({
+          canvasContext: canvas.getContext("2d", { alpha: false }),
+          viewport,
+          intent: "print",
+          annotationMode: window.pdfjsLib.AnnotationMode.ENABLE_STORAGE,
+          printAnnotationStorage,
+        }).promise;
+        sizes.push(`@page ${name} { size: ${width}pt ${height}pt; margin: 0 }`);
+        wrap.append(canvas);
+        output.append(wrap);
+      }
+      printSizes.textContent = sizes.join("\n");
+      printSheet.append(output);
+      document.body.classList.add("pdf-printing");
+      printDialog.close();
+      window.print();
+    } catch (error) {
+      clearPrintSheet();
+      if (printDialog.open) setPrintStatus("print.failed");
+      else showToast(IC.t("print.failed"), "err");
+    } finally {
+      printConfirm.disabled = printCancel.disabled = false;
+    }
+  });
+
   function bindPdfResultPreview(prefix) {
     const officePreview = $("#" + prefix + "Preview");
     const officeName = $("#" + prefix + "PreviewName");
@@ -904,6 +1021,7 @@
     const officePrevious = $("#" + prefix + "PrevPage");
     const officeNext = $("#" + prefix + "NextPage");
     const officeFit = $("#" + prefix + "Fit");
+    const printButton = $("#" + prefix + "Print");
     let officeLoading;
     let officeDocument;
     let officeRendering;
@@ -920,6 +1038,7 @@
       if (officePage) officePage.textContent = total ? IC.t("office.page", { page: officePageNumber, total }) : "";
       officePrevious?.setAttribute("aria-disabled", String(!!officeStatusKey || officePageNumber <= 1));
       officeNext?.setAttribute("aria-disabled", String(!!officeStatusKey || officePageNumber >= total));
+      printButton.disabled = !total || !!officeStatusKey;
     }
 
     function clearOfficePreview() {
@@ -976,7 +1095,8 @@
       officeName.textContent = entry.layout ? entry.source + " · " + entry.layout : entry.name;
       if (focus) officeName.focus();
       if (!window.pdfjsLib) return setOfficeStatus("dyn.pdfjs_missing");
-      const task = window.pdfjsLib.getDocument({ url: entry.download, isEvalSupported: false });
+      const source = entry.data ? { data: entry.data } : { url: entry.download };
+      const task = window.pdfjsLib.getDocument({ ...source, isEvalSupported: false });
       officeLoading = task;
       setOfficeStatus("office.previewing");
       try {
@@ -989,6 +1109,9 @@
       }
     }
 
+    printButton.addEventListener("click", () => {
+      if (officeDocument) showPrintDialog(officeDocument, officePageNumber);
+    });
     for (const [button, step] of [[officePrevious, -1], [officeNext, 1]]) {
       if (!button) continue;
       button.disabled = false;
@@ -1013,6 +1136,23 @@
       complete(entry) { if (officePreview.hidden) openOfficePreview(entry); },
     };
   }
+
+  const localPdfPreview = bindPdfResultPreview("printPdf");
+  let printFileRequest = 0;
+  $("#printPdfInput").addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    const request = ++printFileRequest;
+    localPdfPreview.clear();
+    if (file.size > 100 * 1024 * 1024) return showToast(IC.t("print.large"), "err");
+    try {
+      const data = await file.arrayBuffer();
+      if (request === printFileRequest) await localPdfPreview.open({ name: file.name, data }, true);
+    } catch (error) {
+      if (request === printFileRequest) showToast(IC.t("print.failed"), "err");
+    }
+  });
 
   const officeRoot = $("#suboffice-pdf");
   function bindEnginePicker(kind, tab, name) {

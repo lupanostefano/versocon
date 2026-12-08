@@ -188,6 +188,7 @@
       <button class="subtab" data-sub="pdf-split" data-i18n="pdf.sub.split" aria-pressed="false">Estrai pagine</button>
       <button class="subtab" data-sub="pdf-edit" data-i18n="pdf.sub.edit" aria-pressed="false">Editor PDF</button>
       <button class="subtab" data-sub="scan" data-i18n="pdf.sub.scan" aria-pressed="false">Pulizia scansioni</button>
+      <button class="subtab" data-sub="pdf-print" data-i18n="print.title" aria-controls="subpdf-print" aria-pressed="false">Stampa PDF</button>
     </div>
 
     <div class="subpane" id="suboffice-pdf" data-batch-drop hidden>
@@ -235,6 +236,7 @@
                 <output id="officePreviewPage"></output>
                 <button type="button" class="btn btn-ghost" id="officeNextPage" aria-label="Pagina successiva" data-i18n-attr="aria-label:office.next" disabled>›</button>
                 <button type="button" class="btn btn-ghost" id="officeFit" aria-controls="officePaper" aria-pressed="false" data-i18n="office.fit_width">Adatta alla larghezza</button>
+                <button type="button" class="btn btn-ghost" id="officePrint" data-i18n="print.title" disabled>Stampa PDF</button>
               </div>
             </div>
             <p id="officePreviewStatus" class="table-status" role="status"></p>
@@ -306,6 +308,7 @@
               <h4 id="cadPreviewName" tabindex="-1"></h4>
               <div class="office-page-controls">
                 <button type="button" class="btn btn-ghost" id="cadFit" aria-controls="cadPaper" aria-pressed="false" data-i18n="office.fit_width">Adatta alla larghezza</button>
+                <button type="button" class="btn btn-ghost" id="cadPrint" data-i18n="print.title" disabled>Stampa PDF</button>
               </div>
             </div>
             <p id="cadPreviewStatus" class="table-status" role="status"></p>
@@ -317,6 +320,26 @@
           </section>
         </div>
       </div>
+    </div>
+
+    <div class="subpane" id="subpdf-print" hidden>
+      <input id="printPdfInput" type="file" accept=".pdf,application/pdf" hidden>
+      <button class="btn btn-ghost" type="button" data-file-picker="printPdfInput" data-i18n="btn.pdf">Scegli PDF</button>
+      <section class="office-preview" id="printPdfPreview" aria-labelledby="printPdfPreviewName" hidden>
+        <div class="office-preview-heading">
+          <h4 id="printPdfPreviewName" tabindex="-1"></h4>
+          <div class="office-page-controls">
+            <button type="button" class="btn btn-ghost" id="printPdfPrevPage" aria-label="Pagina precedente" data-i18n-attr="aria-label:office.previous" disabled>‹</button>
+            <output id="printPdfPreviewPage"></output>
+            <button type="button" class="btn btn-ghost" id="printPdfNextPage" aria-label="Pagina successiva" data-i18n-attr="aria-label:office.next" disabled>›</button>
+            <button type="button" class="btn btn-ghost" id="printPdfFit" aria-controls="printPdfPaper" aria-pressed="false" data-i18n="office.fit_width">Adatta alla larghezza</button>
+            <button type="button" class="btn btn-primary" id="printPdfPrint" data-i18n="print.title" disabled>Stampa PDF</button>
+          </div>
+        </div>
+        <p id="printPdfPreviewStatus" class="table-status" role="status"></p>
+        <div class="office-paper" id="printPdfPaper" role="region" aria-label="Anteprima PDF" data-i18n-attr="aria-label:office.pdf_preview" hidden><canvas aria-hidden="true"></canvas></div>
+        <details id="printPdfPageText" hidden><summary data-i18n="office.text">Testo della pagina</summary><p></p></details>
+      </section>
     </div>
 
     <div class="subpane" id="subpdf-images">
@@ -1284,6 +1307,23 @@
 </div>
 
 <div id="toast" class="toast" role="status"></div>
+<dialog id="pdfPrintDialog" class="welcome" aria-labelledby="pdfPrintTitle">
+  <h2 id="pdfPrintTitle" data-i18n="print.title">Stampa PDF</h2>
+  <form id="pdfPrintForm">
+    <p class="hint" id="pdfPrintLimit"></p>
+    <div class="print-range">
+      <label><span data-i18n="print.first">Prima pagina</span><input id="pdfPrintFirst" type="number" min="1" required></label>
+      <label><span data-i18n="print.last">Ultima pagina</span><input id="pdfPrintLast" type="number" min="1" required></label>
+    </div>
+    <p class="hint" id="pdfPrintStatus" role="status"></p>
+    <div class="welcome-foot">
+      <button class="btn btn-ghost" id="pdfPrintCancel" type="button" data-i18n="job.cancel">Annulla</button>
+      <button class="btn btn-primary" id="pdfPrintConfirm" type="submit" data-i18n="print.continue">Apri finestra di stampa</button>
+    </div>
+  </form>
+</dialog>
+<div id="pdfPrintSheet" aria-hidden="true"></div>
+<style id="pdfPrintSizes"></style>
 <script src="app.js"></script>
 </body>
 </html>

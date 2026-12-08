@@ -1524,6 +1524,19 @@ html.theme-pro .jobbar { box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
   .studio-output { grid-area: output; }
   .studio-preview { grid-area: preview; }
 }
+.print-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.print-range label { display: grid; gap: .25rem; }
+.print-range input { min-width: 0; min-height: 40px; font: inherit; color: var(--ink); background: var(--paper); }
+#pdfPrintSheet { display: none; }
+@media print {
+  body.pdf-printing { display: block; position: static; min-height: 0; margin: 0; background: white; }
+  body.pdf-printing::before, body.pdf-printing::after,
+  body.pdf-printing > :not(#pdfPrintSheet) { display: none !important; }
+  body.pdf-printing #pdfPrintSheet { display: block; }
+  .pdf-print-page { break-after: page; }
+  .pdf-print-page:last-child { break-after: auto; }
+  .pdf-print-page canvas { display: block; }
+}
 html:not(.theme-pro) #tabBtn-tables .nav-ic { display: inline-block; inline-size: 1rem; block-size: 1rem; }
 
 .table-drop {
