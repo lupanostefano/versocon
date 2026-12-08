@@ -19,6 +19,13 @@ MAX_CELL_LENGTH = 32_767
 PREVIEW_ROWS = 12
 PREVIEW_COLUMNS = 12
 MAX_PDF_TABLES = 20
+# La ricerca delle tabelle di PyMuPDF non ha un tempo massimo e cresce più che
+# linearmente: con la griglia (un PDF da 88 KB con 400x400 righe la tiene
+# occupata per minuti) e con il quadrato dei disegni separati che deve unire
+# (20.000 trattini: 31 s). Si misurano entrambi e si rifiuta prima.
+MAX_PDF_PATHS = 8_000
+MAX_PDF_SEGMENTS = 20_000
+MAX_PDF_GRID_CELLS = 6_000
 DELIMITERS = {"comma": ",", "semicolon": ";", "tab": "\t"}
 ENCODINGS = {"utf8": "utf-8-sig", "windows1252": "cp1252"}
 
@@ -107,6 +114,32 @@ def _preview_rows(rows, label=None, *, csv_export=False):
     return result
 
 
+def _ruled_grid_cells(page):
+    """Stima per eccesso le celle che `find_tables` dovrebbe ricostruire:
+    coordinate distinte dei tratti orizzontali x coordinate dei verticali."""
+    xs, ys, segments = set(), set(), 0
+    paths = page.get_cdrawings()
+    if len(paths) > MAX_PDF_PATHS:
+        return MAX_PDF_GRID_CELLS + 1
+    for path in paths:
+        for item in path.get("items", ()):
+            segments += 1
+            if segments > MAX_PDF_SEGMENTS:
+                return MAX_PDF_GRID_CELLS + 1
+            kind = item[0]
+            if kind == "l":
+                (x0, y0), (x1, y1) = item[1], item[2]
+                if abs(y1 - y0) < 1:
+                    ys.add(round(y0))
+                elif abs(x1 - x0) < 1:
+                    xs.add(round(x0))
+            elif kind in ("re", "qu"):
+                r = pymupdf.Rect(item[1]) if kind == "re" else pymupdf.Quad(item[1]).rect
+                xs.update((round(r.x0), round(r.x1)))
+                ys.update((round(r.y0), round(r.y1)))
+    return max(len(xs) - 1, 0) * max(len(ys) - 1, 0)
+
+
 def _pdf_tables(data, number):
     with pymupdf.open(stream=data, filetype="pdf") as pdf:
         if pdf.needs_pass:
@@ -114,6 +147,8 @@ def _pdf_tables(data, number):
         if not 1 <= number <= len(pdf):
             raise TabularError("table.page_missing")
         page = pdf[number - 1]
+        if _ruled_grid_cells(page) > MAX_PDF_GRID_CELLS:
+            raise TabularError("table.limit")
         tables = []
         cells = 0
         # A ruled digital table has real text and vector borders. Scanned pages

@@ -2,19 +2,24 @@
 
 - VC-R2-01: un PNG da 160 KB che dichiara 169 milioni di pixel veniva decodificato
   per intero (oltre 1 GB di RAM). Il tetto si controlla sull'intestazione.
+- VC-R2-02: una griglia 400x400 in un PDF da 88 KB, o migliaia di trattini
+  separati, tenevano occupata la ricerca delle tabelle per minuti. Griglia e
+  numero di disegni si misurano e il file si rifiuta prima.
 """
 from __future__ import annotations
 
 import io
 import struct
+import time
 import zlib
 
+import pymupdf
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.main import app
-from converters import safeimage
+from converters import safeimage, tabular
 
 
 def _grey_png(width: int, height: int) -> bytes:
@@ -68,3 +73,70 @@ def test_convert_endpoint_reports_bomb_as_file_error(bomb):
     assert r.status_code in (200, 400, 422)
     assert not any("download" in e for e in entries)
     assert "troppo grande" in r.text
+
+
+def _grid_pdf(n: int) -> bytes:
+    doc = pymupdf.open()
+    page = doc.new_page(width=2000, height=2000)
+    step = 1900 / n
+    for i in range(n + 1):
+        page.draw_line((50, 50 + i * step), (1950, 50 + i * step))
+        page.draw_line((50 + i * step, 50), (50 + i * step, 1950))
+    page.insert_text((60, 60), "x")
+    return doc.tobytes(garbage=3, deflate=True)
+
+
+def test_huge_ruled_grid_is_refused_before_table_search(monkeypatch):
+    called = []
+    monkeypatch.setattr(pymupdf.Page, "find_tables", lambda self, *a, **k: called.append(1))
+    data = _grid_pdf(400)
+    assert len(data) < 150_000
+    start = time.monotonic()
+    with pytest.raises(tabular.TabularError, match="table.limit"):
+        tabular.preview(data, "pdf", "comma", "utf8", 1, 1)
+    assert not called and time.monotonic() - start < 5
+
+
+def test_too_many_vector_segments_are_refused(monkeypatch):
+    monkeypatch.setattr(tabular, "MAX_PDF_SEGMENTS", 50)
+    page = pymupdf.open(stream=_grid_pdf(30))[0]
+    assert tabular._ruled_grid_cells(page) > tabular.MAX_PDF_GRID_CELLS
+
+
+def _dash_pdf(count: int) -> bytes:
+    """Trattini da 1 pt che non si uniscono: il costo di find_tables cresce col quadrato."""
+    doc = pymupdf.open()
+    page = doc.new_page(width=2000, height=2000)
+    ops = [f"{50 + (i % 950) * 2} {1950 - (i // 950) * 10} m {51 + (i % 950) * 2} {1950 - (i // 950) * 10} l S"
+           for i in range(count)]
+    xref = doc.get_new_xref()
+    doc.update_object(xref, "<<>>")
+    doc.update_stream(xref, ("0 G 0.5 w " + " ".join(ops)).encode())
+    page.set_contents(xref)
+    return doc.tobytes(garbage=3, deflate=True)
+
+
+def test_flood_of_separate_drawings_is_refused_quickly():
+    data = _dash_pdf(20_000)
+    start = time.monotonic()
+    with pytest.raises(tabular.TabularError, match="table.limit"):
+        tabular.preview(data, "pdf", "comma", "utf8", 1, 1)
+    assert time.monotonic() - start < 5
+
+
+def test_large_but_normal_table_still_converts():
+    doc = pymupdf.open()
+    page = doc.new_page(width=842, height=595)
+    rows, cols = 40, 12
+    cw, rh = 800 / cols, 550 / rows
+    for r in range(rows + 1):
+        page.draw_line((20, 20 + r * rh), (820, 20 + r * rh))
+    for c in range(cols + 1):
+        page.draw_line((20 + c * cw, 20), (20 + c * cw, 570))
+    for r in range(rows):
+        for c in range(cols):
+            page.insert_text((22 + c * cw, 20 + (r + 0.8) * rh), f"{r}-{c}", fontsize=7)
+    data = doc.tobytes()
+    assert tabular._ruled_grid_cells(doc[0]) == rows * cols
+    result = tabular.preview(data, "pdf", "comma", "utf8", 1, 1)
+    assert result["table_count"] == 1
