@@ -1,23 +1,30 @@
 # Microsoft Store screenshots
 
-Seven 1920 × 1080 screenshots from VersoCon 0.3.6 per language.
+Ten 1920 × 1080 screenshots per language, captured from the VersoCon 0.3.11 MSIX
+(SHA-256 B2C481223550FD4C21628B679F8517E21FE5C89221A07FD80D7794B0ACBF6345) with anonymous sample files.
 
 ## it-it
 
-- `screenshots/it/01-pdf-editor.png` — Aggiungi una filigrana nel documento e controlla l’anteprima prima di applicarla.
-- `screenshots/it/02-pdf-compare.png` — Confronta il testo ricercabile di due revisioni e individua cosa è cambiato.
-- `screenshots/it/03-image-compression.png` — Comprimi più immagini con un peso obiettivo per file e scarica i risultati in un unico ZIP.
-- `screenshots/it/04-batch-ocr.png` — Trasforma più immagini scansionate in PDF ricercabili con l’OCR in italiano e inglese.
-- `screenshots/it/05-visual-signature.png` — Posiziona una firma grafica sulla pagina e verifica come apparirà.
-- `screenshots/it/06-scan-cleanup.png` — Raddrizza e ripulisci una scansione e confronta l’originale con il risultato.
-- `screenshots/it/07-media-conversion.png` — Estrai l’audio di un video in MP3. VersoCon converte anche video e crea GIF.
+- `screenshots/it/01-home.png` — Scegli cosa fare dalla Home: cerca uno strumento o trascina un file per vedere quelli compatibili.
+- `screenshots/it/02-pdf-editor.png` — Aggiungi una filigrana nel documento e controlla l’anteprima prima di applicarla.
+- `screenshots/it/03-pdf-compare.png` — Confronta il testo ricercabile di due revisioni e individua cosa è cambiato.
+- `screenshots/it/04-image-compression.png` — Comprimi più immagini con un peso obiettivo per file e scarica i risultati in un unico ZIP.
+- `screenshots/it/05-batch-ocr.png` — Trasforma più immagini scansionate in PDF ricercabili con l’OCR in italiano e inglese.
+- `screenshots/it/06-visual-signature.png` — Posiziona una firma grafica sulla pagina e verifica come apparirà.
+- `screenshots/it/07-scan-cleanup.png` — Raddrizza e ripulisci una scansione e confronta l’originale con il risultato.
+- `screenshots/it/08-media-conversion.png` — Estrai l’audio di un video in MP3. VersoCon converte anche video e crea GIF.
+- `screenshots/it/09-office-pdf.png` — Converti documenti Word, Excel e PowerPoint in PDF e sfoglia l’anteprima prima di scaricarli.
+- `screenshots/it/10-dwg-pdf.png` — Controlla un disegno DWG 2D in anteprima vettoriale ed esportalo in PDF in scala.
 
 ## en-us
 
-- `screenshots/en/01-pdf-editor.png` — Add a watermark and preview it in the document before applying it.
-- `screenshots/en/02-pdf-compare.png` — Compare searchable text across two revisions to see what changed.
-- `screenshots/en/03-image-compression.png` — Compress multiple images using a target size per file, then download the results as one ZIP.
-- `screenshots/en/04-batch-ocr.png` — Turn several scanned images into searchable PDFs with English or Italian OCR.
-- `screenshots/en/05-visual-signature.png` — Position a visual signature on the page and check how it will look.
-- `screenshots/en/06-scan-cleanup.png` — Straighten and clean up a scan, then compare it with the original.
-- `screenshots/en/07-media-conversion.png` — Extract MP3 audio from a video. VersoCon also converts video and creates GIFs.
+- `screenshots/en/01-home.png` — Start from Home: search for a tool or drop a file to see the tools that support it.
+- `screenshots/en/02-pdf-editor.png` — Add a watermark and preview it in the document before applying it.
+- `screenshots/en/03-pdf-compare.png` — Compare searchable text across two revisions to see what changed.
+- `screenshots/en/04-image-compression.png` — Compress multiple images using a target size per file, then download the results as one ZIP.
+- `screenshots/en/05-batch-ocr.png` — Turn several scanned images into searchable PDFs with English or Italian OCR.
+- `screenshots/en/06-visual-signature.png` — Position a visual signature on the page and check how it will look.
+- `screenshots/en/07-scan-cleanup.png` — Straighten and clean up a scan, then compare it with the original.
+- `screenshots/en/08-media-conversion.png` — Extract MP3 audio from a video. VersoCon also converts video and creates GIFs.
+- `screenshots/en/09-office-pdf.png` — Convert Word, Excel and PowerPoint files to PDF and page through the preview before downloading.
+- `screenshots/en/10-dwg-pdf.png` — Check a 2D DWG drawing in a vector preview and export it to a scaled PDF.
