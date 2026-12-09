@@ -2,12 +2,13 @@
 
 <img src="static/logo.png" alt="VersoCon origami dragon" width="112" height="112">
 
-**Convert photos, PDFs and videos — 100% on your own machine.**
+**Convert photos, PDFs, Office files, drawings and videos — 100% on your own machine.**
 
 VersoCon is a desktop file converter with a real PDF editor, built for people who
 don't want their documents in someone else's cloud: HEIC photos from your iPhone,
-PDFs to edit and sign, scans to clean, videos to convert. Everything runs on
-`127.0.0.1`, offline, with no account and no telemetry.
+PDFs to edit and sign, scans to clean, Word, Excel and PowerPoint files or 2D DWG
+drawings to turn into PDF, videos to convert. Everything runs on `127.0.0.1`, offline,
+with no account and no telemetry.
 
 [![Latest release](https://img.shields.io/github/v/release/lupanostefano/versocon?label=release&color=4dabf7)](https://github.com/lupanostefano/versocon/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-4dabf7?logo=mit&logoColor=white)](LICENSE.md)
@@ -22,13 +23,15 @@ PDFs to edit and sign, scans to clean, videos to convert. Everything runs on
 </p>
 
 <p align="center">
-  <img src="assets/demo/versocon-demo-0.3.6.gif" alt="VersoCon 0.3.6 demo showing live PDF editing, PDF comparison, batch image compression and visual signatures" width="900" height="547">
+  <img src="assets/demo/versocon-demo-0.3.11.gif" alt="VersoCon 0.3.11 demo: Home tool search, a live watermark preview, PDF comparison, batch image compression, Word to PDF and the Manga theme" width="900" height="506">
   <br>
-  <a href="https://github.com/lupanostefano/versocon/releases/download/v0.3.6/versocon-demo-0.3.6.mp4">Download the full-resolution demo (MP4)</a>
+  <a href="https://github.com/lupanostefano/versocon/releases/download/v0.3.11/versocon-demo-0.3.11.mp4">Watch the full-resolution demo (MP4)</a>
 </p>
 
 ## Why VersoCon
 
+- **Start from Home.** Search for a tool by name, or drop a file to see right away which
+  tools accept it.
 - **Private by design.** Files are converted on your machine; nothing is uploaded.
   No account, no cloud, no telemetry. The session folder is removed when the app closes.
 - **One app instead of five.** Photos, PDFs and video live in the same window:
@@ -45,19 +48,22 @@ PDFs to edit and sign, scans to clean, videos to convert. Everything runs on
 | Area | Highlights |
 |------|------------|
 | **Photos** | HEIC / HEIF / JPG / PNG / WebP / BMP / TIFF / GIF → JPEG, PNG, WebP, GIF. Batch up to 500 files, quality slider, max-side resize, animated GIFs preserved. One-click **EXIF/GPS removal** before saving. Download single files or a ZIP. |
-| **PDF** | PDF → images · images → PDF · merge · split / extract pages · batch rename · compress (Low / Medium / High) · text extraction and OCR. |
+| **PDF** | PDF → images · images → PDF · merge · split / extract pages · batch rename · compress (Low / Medium / High) · text extraction and OCR · print selected pages from the preview. |
+| **Office → PDF** | DOCX, XLSX and PPTX to PDF with a page-by-page preview, using the bundled LibreOffice engine. |
+| **DWG → PDF** | Supported 2D DWG drawings to vector PDF: a preflight shows page size and scale for each sheet and flags fonts, external references or unsupported features before export (bundled LibreDWG). |
+| **Tables** | Convert CSV and XLSX in a batch, or extract tables from digital PDFs, with a preview before saving. |
 | **Batch compression and OCR** | Set a target size per image or recognize Italian and English text across multiple images. Save individual results or a ZIP. OCR exports text and searchable PDF. |
 | **PDF editor** | Pages: rotate, delete, reorder, insert blank, extract. Review: highlight, sticky notes, freehand ink, text, stamps. Privacy: redaction, find & replace (background and rotated text preserved). Document: watermark, Bates numbering, header/footer, PDF forms. Sign: 8 styles generated from your name (script fonts or your initials), or draw your own. Security: password protect/unprotect, searchable PDF. |
 | **Scan cleanup** | Straighten tilted scans, remove shadows, adaptive black & white, 4-corner perspective crop — for both photos and scanned PDFs. |
 | **Video** | Transcode to MP4 / WebM, extract audio (MP3 / M4A), export animated GIFs. Long jobs show a real progress bar with a cancel button. |
-| **Comfort** | Drag & drop, keyboard navigation, WCAG-measured contrast, animated Manga theme or sober Pro theme, 8 languages. |
+| **Comfort** | Home with tool search, drag & drop, keyboard navigation, WCAG-measured contrast, animated Manga theme or sober Pro theme, 8 languages. |
 
 ## Install
 
 ### Windows (recommended)
 
 1. Install from [Microsoft Store](https://apps.microsoft.com/detail/9ngcr80nk3kc) to receive updates through the Store.
-2. Download `versocon-setup-0.3.7.exe` from [GitHub Releases](https://github.com/lupanostefano/versocon/releases/latest).
+2. Download `versocon-setup-0.3.11.exe` from [GitHub Releases](https://github.com/lupanostefano/versocon/releases/latest).
 3. Or use a package manager:
 
 ```powershell
@@ -71,7 +77,7 @@ scoop install versocon                      # Scoop, from the author's bucket (l
 
 Windows may display a SmartScreen warning for the unsigned GitHub installer.
 Verify the SHA-256 against the [Releases page](https://github.com/lupanostefano/versocon/releases/latest).
-The v0.3.7 installer SHA-256 is `f7ff28c4a0c8ced5da08cfd5dcd5d422522e54f250fe71d00ebbf95bb9c93edd`.
+The v0.3.11 installer SHA-256 is `08aa12dd8967bb1ad7c337e553eabf2fd311bbfa462884017b5a5d3262a6536d`.
 
 The full guide is in [docs/security.md](docs/security.md) (English / Italiano).
 
@@ -114,12 +120,15 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8321
 
 ## Requirements
 
-- **Windows 10/11** for the installer; **Python 3.11+** to run from source
-  (base dependencies in [requirements.txt](requirements.txt)).
-- **Optional engines**, detected automatically in PATH, WinGet, Chocolatey, Scoop and
-  standard install folders:
+- **Windows 10/11 x64** for the installer and the Microsoft Store edition. Both include
+  every engine: Tesseract (Italian and English OCR), ffmpeg, LibreOffice and LibreDWG.
+- **Python 3.11+** to run from source (base dependencies in [requirements.txt](requirements.txt)).
+  From source, these engines are optional and detected automatically in PATH, WinGet,
+  Chocolatey, Scoop and standard install folders:
   - `ffmpeg` — video conversion, audio extraction, GIF export.
   - `Tesseract` — OCR and searchable PDFs.
+- **Office and DWG engines from source**: choose a local LibreOffice (`soffice`) and LibreDWG
+  (`dwg2dxf`) in the app, or set `VERSOCON_OFFICE_CMD` and `VERSOCON_DWG2DXF`.
 
 ## Privacy and security
 
