@@ -1,9 +1,17 @@
-VersoCon brings PDF, photo, and video tools together in one free, open-source app. Compare two revisions of a document, shrink a whole batch of images, or make a scan searchable. Files are processed on your PC, with no VersoCon account, subscription, or telemetry.
+Edit and compare PDFs, make scans searchable, and create PDFs from Office documents or supported 2D DWG drawings. VersoCon processes files on your PC. It’s free and open source, with no VersoCon account, subscription, or telemetry.
 
-• Work with PDFs. Merge, split, and reorder pages. Add text, watermarks, notes, highlights, and visual signatures, or fill out forms. Preview supported edits before applying them.
-• Check what changed and what you share. Compare searchable text side by side in two PDFs. Before sending a copy, inspect and remove selected types of metadata, attachments, and annotations.
-• Recover text from scans. Straighten pages, correct shadows, and crop in perspective. Run OCR in English or Italian on multiple images and save text files or searchable PDFs.
-• Prepare images in batches. Convert files including HEIC and HEIF, resize images, or remove EXIF and GPS data. Set a target size for each image in the queue and download results individually or as a ZIP.
-• Convert video and audio. Create MP4 or WebM files, extract MP3 or M4A audio, or export an animated GIF.
+Start from Home: search for a tool by name or drop a file to see right away which tools support it.
 
-OCR and video engines are included. The interface offers eight languages, two themes, and keyboard navigation. File processing works offline. Checking for updates requires an internet connection.
+PDF tools with previews
+Organize, merge, or extract pages. Add text, watermarks, annotations, and visual signatures, or fill in forms. Compare searchable text across two revisions side by side and remove selected metadata, attachments, or annotations before sharing. Print selected pages straight from the preview.
+
+Scans and OCR
+Straighten a scan and correct shadows or perspective. Extract text with Italian and English OCR, create searchable PDFs from scanned images, or read multipage documents in continuous mode.
+
+Office files, drawings, and tables
+Create PDFs from DOCX, XLSX, and PPTX, then review the result page by page. For supported 2D DWG drawings, check the page size, scale, and required resources for each sheet before exporting a vector PDF. Convert CSV and XLSX or extract tables from digital PDFs, with previews and batch processing.
+
+Photos, video, and audio
+Convert HEIC/HEIF and other common image formats, remove EXIF/GPS data, and compress a batch with a target size for each image. Export MP4, WebM, and GIF, or extract MP3 or M4A audio.
+
+LibreOffice and LibreDWG are included. Convert Office documents and supported 2D DWG drawings as soon as you install or update VersoCon. If a drawing requires fonts, external references, or unsupported features, VersoCon flags the affected sheets before export.

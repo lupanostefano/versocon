@@ -1,9 +1,17 @@
-VersoCon riunisce in un'app gratuita e open source gli strumenti per lavorare su PDF, foto e video. Confronta due revisioni di un documento, alleggerisci un'intera cartella di immagini o cerca nel testo di una scansione. I file vengono elaborati sul tuo PC, senza account, abbonamenti o telemetria di VersoCon.
+Modifica e confronta PDF, rendi ricercabili le scansioni e crea PDF da documenti Office o disegni DWG 2D compatibili. VersoCon elabora i file sul tuo PC. È gratuito e open source, senza account VersoCon, abbonamenti o telemetria.
 
-• Lavora sui PDF. Unisci, dividi e riordina pagine. Aggiungi testo, filigrane, note ed evidenziazioni, compila moduli e apponi una firma grafica. Puoi controllare in anteprima gli interventi supportati prima di applicarli.
-• Controlla cosa è cambiato e cosa condividi. Confronta fianco a fianco il testo ricercabile di due PDF. Prima di inviare una copia, individua e rimuovi le categorie selezionate di metadati, allegati e annotazioni.
-• Recupera il testo delle scansioni. Raddrizza le pagine, correggi le ombre e ritaglia in prospettiva. Avvia l'OCR in italiano o inglese su più immagini e salva file di testo o PDF ricercabili.
-• Prepara più immagini insieme. Converti anche HEIC e HEIF, ridimensiona o rimuovi i dati EXIF/GPS. Imposta un peso obiettivo per ogni immagine nella coda e scarica i risultati singolarmente o come ZIP.
-• Converti video e audio. Crea file MP4 o WebM, estrai tracce MP3 o M4A oppure esporta una GIF animata.
+Parti dalla Home: cerca uno strumento per nome oppure trascina un file per vedere subito gli strumenti compatibili.
 
-L'app include gli strumenti per OCR e video. L'interfaccia offre otto lingue, due temi e navigazione da tastiera. Il lavoro sui file si svolge offline. Il controllo degli aggiornamenti richiede una connessione.
+PDF con anteprima
+Organizza, unisci o estrai pagine. Aggiungi testo, filigrane, annotazioni e firme grafiche, oppure compila moduli. Confronta il testo ricercabile di due revisioni affiancate e rimuovi metadati, allegati o annotazioni selezionati prima di condividere il PDF. Stampa le pagine scelte direttamente dall’anteprima.
+
+Scansioni e OCR
+Raddrizza una scansione e correggi ombre o prospettiva. Estrai testo con OCR in italiano e inglese, crea PDF ricercabili da immagini scansionate o leggi documenti multipagina in modalità continua.
+
+Office, disegni e tabelle
+Crea PDF da DOCX, XLSX e PPTX, poi controlla il risultato pagina per pagina. Per i DWG 2D compatibili, verifica formato, scala e risorse di ogni tavola prima di esportare il PDF vettoriale. Converti CSV e XLSX o estrai tabelle da PDF digitali, con anteprima e conversione in coda.
+
+Foto, video e audio
+Converti immagini HEIC/HEIF e altri formati comuni, rimuovi dati EXIF/GPS e comprimi più file con una dimensione obiettivo per ciascuna immagine. Esporta MP4, WebM e GIF oppure estrai l’audio in MP3 o M4A.
+
+LibreOffice e LibreDWG sono inclusi. Puoi convertire documenti Office e disegni DWG 2D compatibili subito dopo l’installazione o l’aggiornamento. Se un disegno richiede font, riferimenti o funzioni non supportate, VersoCon segnala le tavole interessate prima dell’esportazione.
