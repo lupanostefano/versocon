@@ -336,7 +336,7 @@ def transcode(
         raise UserError("err.video_no_picture", "Il file non contiene immagini video")
     before, after, total = _interval(start, end, _duration(info))
     args = [
-        "-i", str(src_path), "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn",
+        *before, "-i", str(src_path), *after, "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn",
         "-vf", _picture_filter(video or {}),
         "-c:v", vcodec, *_quality_args(vcodec, 23 if crf is None else int(crf)),
         "-c:a", acodec, "-b:a", "192k" if acodec == "aac" else "160k", "-ac", "2",

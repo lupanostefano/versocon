@@ -31,8 +31,8 @@ from converters import extract as exconv
 from converters import images as imgconv
 from converters import office as officeconv
 from converters import cad as cadconv
-from converters import scan as scanconv
 from converters import comparison as cmpconv
+from converters import scan as scanconv
 from converters import sign as sconv
 from converters import tabular as tabconv
 from converters import tools as toolconv
@@ -359,6 +359,19 @@ def convert(
     return {"results": results}
 
 
+@app.post("/api/thumb")
+def thumb(request: Request, file: UploadFile = File(...), side: int = Form(640)):
+    """Miniatura JPEG di un'immagine che il browser non sa aprire (HEIC, TIFF). Nessun file salvato."""
+    name = Path(file.filename or "").name
+    if not imgconv.is_convertible(name):
+        raise HTTPException(400, T(request, "api.img_format_unsupported", name=name))
+    try:
+        out = imgconv.thumbnail(_read_capped(file, compconv.MAX_BYTES), max(64, min(1600, side)))
+    except (ValueError, OSError, SyntaxError) as e:
+        raise HTTPException(400, T(request, "err.image_unreadable_named", name=name)) from e
+    return Response(out, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/file/{name}")
 def download_file(request: Request, name: str):
     p = safe_child(OUT_DIR, name)
@@ -452,6 +465,8 @@ def convert_images_to_pdf(
     request: Request,
     files: list[UploadFile] = File(...),
     max_side: int | None = Form(None),
+    page: str = Form("image"),
+    margin: float = Form(0),
 ):
     if not files:
         raise HTTPException(400, T(request, "api.no_files"))
@@ -465,8 +480,6 @@ def convert_images_to_pdf(
         size = _upload_size(f)
         if not size:
             raise HTTPException(400, T(request, "api.file_empty_named", name=fname))
-    page: str = Form("image"),
-    margin: float = Form(0),
         if size > docconv.MAX_DOC_BYTES:
             raise HTTPException(400, T(request, "api.file_100mb_limit", name=fname))
         payload.append((fname, f.file.read))
@@ -683,19 +696,6 @@ def compare_pdf_text(request: Request, original: UploadFile = File(...), revised
         raise HTTPException(400, _why(request, e)) from e
 
 
-@app.post("/api/merge-pdfs")
-def merge_pdfs(request: Request, files: list[UploadFile] = File(...)):
-    """Unisce più PDF in un unico documento (ordine di upload)."""
-    if not files:
-        raise HTTPException(400, T(request, "api.no_pdfs"))
-    if len(files) > toolconv.MAX_PDF_FILES:
-        raise HTTPException(400, T(request, "api.max_pdfs", max=toolconv.MAX_PDF_FILES, n=len(files)))
-    payload: list[tuple[str, bytes]] = []
-    for f in files:
-        try:
-            payload.append((Path(f.filename or "").name, _read_pdf_upload(request, f)))
-        except HTTPException:
-            raise
 @app.post("/api/pdf-compare-report")
 def compare_pdf_report(request: Request, original: UploadFile = File(...), revised: UploadFile = File(...)):
     """The same comparison as a PDF: each differing page, before and after, with the changed words marked."""
@@ -712,6 +712,19 @@ def compare_pdf_report(request: Request, original: UploadFile = File(...), revis
     return {"results": [_save_named_output(names[1], "_compare", "pdf", out)]}
 
 
+@app.post("/api/merge-pdfs")
+def merge_pdfs(request: Request, files: list[UploadFile] = File(...)):
+    """Unisce più PDF in un unico documento (ordine di upload)."""
+    if not files:
+        raise HTTPException(400, T(request, "api.no_pdfs"))
+    if len(files) > toolconv.MAX_PDF_FILES:
+        raise HTTPException(400, T(request, "api.max_pdfs", max=toolconv.MAX_PDF_FILES, n=len(files)))
+    payload: list[tuple[str, bytes]] = []
+    for f in files:
+        try:
+            payload.append((Path(f.filename or "").name, _read_pdf_upload(request, f)))
+        except HTTPException:
+            raise
     try:
         out = toolconv.merge_pdfs(payload)
     except ValueError as e:
@@ -987,8 +1000,11 @@ def compress_image(
     quality: int | None = Form(None),
     max_side: int | None = Form(None),
     target_bytes: int | None = Form(None),
+    preview: bool = Form(False),
 ):
-    """Comprime un'immagine; target_bytes (se presente) vince su quality."""
+    """Comprime un'immagine; target_bytes (se presente) vince su quality.
+
+    Con ``preview`` l'immagine torna nella risposta e nessun file viene salvato."""
     name = Path(file.filename or "").name
     if not compconv.image_is_compressible(name):
         raise HTTPException(400, T(request, "api.img_compress_unsupported", name=name))
@@ -1016,6 +1032,8 @@ def compress_image(
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.compress_failed", detail=_unexpected(request, e)))
     ext = imgconv.output_ext(meta["format"])
+    if preview:
+        return Response(out, media_type=f"image/{meta['format']}", headers={"Cache-Control": "no-store"})
     entry = _save_named_output(name, "_c", ext, out)
     src_size = len(data)
     saved_pct = round(100 - (len(out) / src_size * 100)) if src_size else 0
@@ -1399,6 +1417,8 @@ def job_video_convert(
     file: UploadFile = File(...),
     fmt: str = Form("mp4"),
     crf: int | None = Form(None),
+    start: float | None = Form(None),
+    end: float | None = Form(None),
 ):
     """Avvia in background il transcode video e ritorna {id} per il polling."""
     lang = lang_of(request)
@@ -1420,6 +1440,8 @@ def job_video_audio(
     request: Request,
     file: UploadFile = File(...),
     fmt: str = Form("mp3"),
+    start: float | None = Form(None),
+    end: float | None = Form(None),
 ):
     """Avvia in background l'estrazione audio e ritorna {id} per il polling."""
     lang = lang_of(request)
@@ -1438,8 +1460,6 @@ def job_video_audio(
 
 @app.post("/api/jobs/video-gif", status_code=202)
 def job_video_gif(
-    start: float | None = Form(None),
-    end: float | None = Form(None),
     request: Request,
     file: UploadFile = File(...),
     fps: int = Form(10),
@@ -1461,8 +1481,6 @@ def job_video_gif(
     )))
     return {"id": job.id}
 
-    start: float | None = Form(None),
-    end: float | None = Form(None),
 
 @app.post("/api/jobs/scan-clean", status_code=202)
 def job_scan_clean(

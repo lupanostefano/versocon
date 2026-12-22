@@ -201,6 +201,13 @@ def convert_bytes(
     return convert_pages(data, out_format, quality, max_side, strip_exif)[0]
 
 
+def thumbnail(data: bytes, side: int = 640) -> bytes:
+    """Small JPEG for the screen, for the formats a browser cannot open by itself."""
+    with open_named(data) as source:
+        image, icc = imaging.normalized(imaging.upright(source), alpha=False)
+    return imaging.encode(imaging.fit_side(image, side), "jpeg", 82, icc=icc)
+
+
 def output_ext(out_format: str) -> str:
     return "jpg" if out_format.lower() in ("jpeg", "jpg") else out_format.lower().lstrip(".")
 
