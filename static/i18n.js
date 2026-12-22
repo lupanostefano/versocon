@@ -116,7 +116,10 @@
     document.documentElement.lang = cur;
     document.title = rawLookup("app_title");
     document.querySelectorAll("[data-i18n]").forEach((el) => {
-      el.textContent = rawLookup(el.getAttribute("data-i18n"));
+      const text = rawLookup(el.getAttribute("data-i18n"));
+      /* textContent cancellerebbe i controlli dentro l'elemento (es. un menu). */
+      if (el.firstElementChild) replaceTextNodes(el, text);
+      else el.textContent = text;
     });
     document.querySelectorAll("[data-i18n-text]").forEach((el) => {
       replaceTextNodes(el, rawLookup(el.getAttribute("data-i18n-text")));

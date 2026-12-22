@@ -1929,6 +1929,8 @@
   let edPrevUrl = null;
   let edApplyBusy = false;
   let edAppliedSig = null;  /* firma dell'ultima azione applicata (vedi edFormSignature) */
+  let edUndo = [], edRedo = [];
+  let edOriginalName = "";
   let edRotPending = 0;     /* rotazione pendente accumulata dalle frecce (0/90/180/270) */
 
   if (window.pdfjsLib) {
@@ -1947,8 +1949,16 @@
   /* ---------- Editor v2: layer disegno (penna) + rettangoli redazione ---------- */
   const edInkLayer = document.getElementById("edInkLayer");
   const edRectLayer = document.getElementById("edRectLayer");
-  let edInkStrokes = [];
-  let edRedactRects = [];
+  /* Segni in attesa di «Applica», per numero di pagina: ognuno resta sulla
+     pagina su cui è stato disegnato, anche sfogliando il documento. */
+  let edInkMarks = {};
+  let edRectMarks = {};
+  const pageMarks = (marks) => marks[edCurPage] || (marks[edCurPage] = []);
+  function marksPayload(marks) {
+    const filled = Object.entries(marks).filter(([, list]) => list.length);
+    return filled.length ? JSON.stringify(Object.fromEntries(filled)) : "";
+  }
+  function clearEdMarks() { edInkMarks = {}; edRectMarks = {}; redrawInk(); redrawRects(); }
   let edInkColor = "#e2382c";
   let edInkW = 2;
   let edRectDraft = null;
@@ -1974,7 +1984,7 @@
     ctx.clearRect(0, 0, edInkLayer.width, edInkLayer.height);
     ctx.strokeStyle = ctx.fillStyle = edInkColor;
     ctx.lineWidth = lw; ctx.lineCap = ctx.lineJoin = "round";
-    edInkStrokes.forEach((st) => {
+    pageMarks(edInkMarks).forEach((st) => {
       if (st.length === 1) {
         ctx.beginPath();
         ctx.arc(st[0][0] * sx, st[0][1] * sy, lw / 2, 0, Math.PI * 2);
@@ -1993,7 +2003,7 @@
     const sx = edRectLayer.width / 100, sy = edRectLayer.height / 100;
     const fill = (document.getElementById("edRedactFill") || {}).value || "#000000";
     ctx.clearRect(0, 0, edRectLayer.width, edRectLayer.height);
-    const all = edRectDraft ? edRedactRects.concat([edRectDraft]) : edRedactRects;
+    const all = edRectDraft ? pageMarks(edRectMarks).concat([edRectDraft]) : pageMarks(edRectMarks);
     ctx.fillStyle = fill; ctx.strokeStyle = "#e2382c"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 3]);
     all.forEach((r) => {
       const x = r[0] * sx, y = r[1] * sy, w = r[2] * sx, h = r[3] * sy;
@@ -2011,6 +2021,8 @@
     }
     if (edRectLayer) {
       const on = act === "redact" && redactMode === "rect";
+      const needle = document.getElementById("edRedactNeedle");
+      if (needle) needle.hidden = needle.previousElementSibling.hidden = redactMode === "rect";
       edRectLayer.hidden = !on;
       edRectLayer.style.pointerEvents = on ? "auto" : "none";
       if (on) redrawRects();
@@ -2021,13 +2033,14 @@
     edInkLayer.addEventListener("pointerdown", (e) => {
       if (edInkLayer.hidden) return;
       drawing = true;
-      edInkStrokes.push([pctPoint(edInkLayer, e)]);
+      pageMarks(edInkMarks).push([pctPoint(edInkLayer, e)]);
       try { edInkLayer.setPointerCapture(e.pointerId); } catch (_) {}
       redrawInk();
     });
     edInkLayer.addEventListener("pointermove", (e) => {
       if (!drawing) return;
-      edInkStrokes[edInkStrokes.length - 1].push(pctPoint(edInkLayer, e));
+      const strokes = pageMarks(edInkMarks);
+      strokes[strokes.length - 1].push(pctPoint(edInkLayer, e));
       redrawInk();
     });
     const inkEnd = (e) => {
@@ -2041,7 +2054,7 @@
     const wEl = document.getElementById("edInkWidth");
     if (wEl) wEl.addEventListener("input", () => { edInkW = +wEl.value || 2; redrawInk(); });
     const clr = document.getElementById("btnInkLayerClear");
-    if (clr) clr.addEventListener("click", () => { edInkStrokes = []; redrawInk(); });
+    if (clr) clr.addEventListener("click", () => { edInkMarks[edCurPage] = []; redrawInk(); });
   }
   if (edRectLayer) {
     let start = null;
@@ -2061,7 +2074,7 @@
     });
     const rectEnd = (e) => {
       if (start && edRectDraft && edRectDraft[2] > 0.5 && edRectDraft[3] > 0.5) {
-        edRedactRects.push(edRectDraft);
+        pageMarks(edRectMarks).push(edRectDraft);
       }
       start = null; edRectDraft = null;
       try { edRectLayer.releasePointerCapture(e.pointerId); } catch (_) {}
@@ -2074,7 +2087,7 @@
     const fillEl = document.getElementById("edRedactFill");
     if (fillEl) fillEl.addEventListener("input", redrawRects);
     const clr = document.getElementById("btnRedactClear");
-    if (clr) clr.addEventListener("click", () => { edRedactRects = []; redrawRects(); });
+    if (clr) clr.addEventListener("click", () => { edRectMarks[edCurPage] = []; redrawRects(); });
   }
   /* ---------- Editor v2: anteprima posizione (timbro: riquadro, nota/testo: marker) ---------- */
   const edStampBox = document.getElementById("edStampBox");
@@ -2153,6 +2166,7 @@
   }
 
   let edRenderToken = 0;
+  let edRenderTask = null;
   const ED_ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
   let edZoom = 1;
 
@@ -2193,6 +2207,12 @@
     const token = ++edRenderToken;
     const page = await edPdfDoc.getPage(edCurPage);
     if (token !== edRenderToken) return;
+    if (edRenderTask) {
+      /* pdf.js rifiuta due disegni sullo stesso canvas: aspetta la fine del primo. */
+      edRenderTask.cancel();
+      try { await edRenderTask.promise; } catch (_) {}
+      if (token !== edRenderToken) return;
+    }
     setEmpty("");
     /* La rotazione pendente delle frecce viene mostrata anche dal canvas: così
        card e anteprima server hanno lo stesso aspect e l'immagine non si stira. */
@@ -2201,11 +2221,11 @@
     const dpr = window.devicePixelRatio || 1;
     const scale = (fitWidthCss() / vp1.width) * edZoom;
     edLastScale = scale;
-    const vp2 = page.getViewport({ scale: scale, rotation: rot });
-    const cssW = Math.round(vp2.width);
-    const cssH = Math.round(vp2.height);
-    edCanvas.width  = Math.floor(vp2.width  * dpr);
-    edCanvas.height = Math.floor(vp2.height * dpr);
+    const vp2 = page.getViewport({ scale: scale * dpr, rotation: rot });
+    const cssW = Math.round(vp2.width / dpr);
+    const cssH = Math.round(vp2.height / dpr);
+    edCanvas.width  = Math.floor(vp2.width);
+    edCanvas.height = Math.floor(vp2.height);
     edCanvas.style.width  = cssW + "px";
     edCanvas.style.height = cssH + "px";
     edPageEl.style.width = (cssW + 4) + "px";
@@ -2215,7 +2235,9 @@
     ctx.clearRect(0, 0, edCanvas.width, edCanvas.height);
     edCanvas.hidden = false;
     try {
-      await page.render({ canvasContext: ctx, viewport: vp2 }).promise;
+      const task = page.render({ canvasContext: ctx, viewport: vp2 });
+      edRenderTask = task;
+      try { await task.promise; } finally { if (edRenderTask === task) edRenderTask = null; }
     } catch (e) {
       if (token === edRenderToken) {
         setEmpty(IC.t("dyn.render_err", { msg: (e && e.message ? e.message : e) }));
@@ -2289,16 +2311,33 @@
     applySigBoxToDom();
   }
 
+  /* I campi «Pagina» degli strumenti seguono sempre la pagina visibile (e
+     viceversa): ciò che si vede è ciò che si modifica. */
+  const ED_PAGE_INPUTS = ["edSigPage", "edAnnoPage", "edNotePage", "edInkPage",
+    "edStampPage", "edTextPage", "edRedactPage"].map((id) => document.getElementById(id)).filter(Boolean);
+  function goToEdPage(n) {
+    const page = Math.min(Math.max(1, Math.round(+n) || 1), edPageCount || 1);
+    if (page !== edCurPage) {
+      edCurPage = page;
+      resetWrapScroll();
+      scheduleEdPreview(0, true);
+      renderEdPage();
+    }
+    syncPager();
+  }
+  ED_PAGE_INPUTS.forEach((el) => el.addEventListener("change", () => goToEdPage(el.value)));
+
   function syncPager() {
+    ED_PAGE_INPUTS.forEach((el) => { el.max = edPageCount || 1; el.value = edCurPage; });
     if (edPgLabel) edPgLabel.textContent = edPageCount ? `${edCurPage} / ${edPageCount}` : "-";
     if (edPgSel && edPgSel.options.length) edPgSel.value = String(edCurPage);
     if (edPgPrev) edPgPrev.disabled = !edPageCount || edCurPage <= 1;
     if (edPgNext) edPgNext.disabled = !edPageCount || edCurPage >= edPageCount;
   }
 
-  edPgPrev.addEventListener("click", () => { if (edCurPage > 1) { edCurPage--; syncPager(); resetWrapScroll(); scheduleEdPreview(0, true); renderEdPage(); } });
-  edPgNext.addEventListener("click", () => { if (edCurPage < edPageCount) { edCurPage++; syncPager(); resetWrapScroll(); scheduleEdPreview(0, true); renderEdPage(); } });
-  edPgSel.addEventListener("change", () => { edCurPage = +edPgSel.value; syncPager(); resetWrapScroll(); scheduleEdPreview(0, true); renderEdPage(); });
+  edPgPrev.addEventListener("click", () => goToEdPage(edCurPage - 1));
+  edPgNext.addEventListener("click", () => goToEdPage(edCurPage + 1));
+  edPgSel.addEventListener("change", () => goToEdPage(edPgSel.value));
 
   if (edZoomIn) edZoomIn.addEventListener("click", () => stepZoom(1));
   if (edZoomOut) edZoomOut.addEventListener("click", () => stepZoom(-1));
@@ -2396,6 +2435,11 @@
 
   $("input#edPdfIn").addEventListener("change", function () {
     edPdfFile = this.files[0] || null;
+    edOriginalName = edPdfFile ? edPdfFile.name : "";
+    edUndo = []; edRedo = []; syncEdHistory();
+    edAppliedSig = null;
+    edRotPending = 0; edUpdateRotUI();
+    clearEdMarks();
     edDownload.hidden = true;
     resetEdCleanupStatus();
     edPdfPw = "";
@@ -2608,8 +2652,8 @@
   let inkColor = "#1a1a2e";
   let inkSize = 4;
   function inkWhite() {
-    inkCtx.fillStyle = "#fff";
-    inkCtx.fillRect(0, 0, inkPad.width, inkPad.height);
+    /* Fondo trasparente: la firma non deve coprire il documento. */
+    inkCtx.clearRect(0, 0, inkPad.width, inkPad.height);
     inkStrokes = [];
   }
   function inkPoint(e) {
@@ -2625,6 +2669,18 @@
     inkCtx.beginPath();
     st.points.forEach((p, idx) => { if (idx === 0) inkCtx.moveTo(p.x, p.y); else inkCtx.lineTo(p.x, p.y); });
     inkCtx.stroke();
+  }
+  /* Solo il tratto, senza i margini vuoti: la larghezza scelta è quella della firma. */
+  function inkCropped() {
+    const pts = inkStrokes.flatMap((st) => st.points.map((p) => [p.x, p.y, st.s]));
+    const x0 = Math.max(0, Math.floor(Math.min(...pts.map((p) => p[0] - p[2]))));
+    const y0 = Math.max(0, Math.floor(Math.min(...pts.map((p) => p[1] - p[2]))));
+    const x1 = Math.min(inkPad.width, Math.ceil(Math.max(...pts.map((p) => p[0] + p[2]))));
+    const y1 = Math.min(inkPad.height, Math.ceil(Math.max(...pts.map((p) => p[1] + p[2]))));
+    const out = document.createElement("canvas");
+    out.width = Math.max(1, x1 - x0); out.height = Math.max(1, y1 - y0);
+    out.getContext("2d").drawImage(inkPad, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+    return out;
   }
   if (inkPad) {
     inkWhite();
@@ -2669,8 +2725,9 @@
     const undoEl = document.getElementById("inkUndo");
     if (undoEl) undoEl.addEventListener("click", () => {
       if (!inkStrokes.length) return;
-      inkStrokes = inkStrokes.slice(0, -1);
+      const left = inkStrokes.slice(0, -1);
       inkWhite();
+      inkStrokes = left;
       inkStrokes.forEach(inkStroke);
     });
     const okEl = document.getElementById("inkOk");
@@ -2679,7 +2736,7 @@
       let pngBlob;
       try {
         pngBlob = await new Promise((res, rej) =>
-          inkPad.toBlob((b) => (b ? res(b) : rej(new Error("pad vuoto"))), "image/png"));
+          inkCropped().toBlob((b) => (b ? res(b) : rej(new Error("pad vuoto"))), "image/png"));
       } catch (e) { return showToast(IC.t("dyn.no_pad_export"), "err"); }
       const name = "firma_disegnata_" + Date.now() + ".png";
       edSigFile = new File([pngBlob], name, { type: "image/png" });
@@ -2743,6 +2800,28 @@
   }
 
   /* ---------- Compila modulo: elenco campi dal PDF ---------- */
+  /* Ogni campo col suo controllo: casella, elenco di scelte o testo. */
+  function formControl(f) {
+    if (f.type === "checkbox") {
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = !["", "Off"].includes(f.value || "");
+      return box;
+    }
+    if (f.options) {
+      const sel = document.createElement("select");
+      const known = f.options.some(([value]) => value === f.value);
+      if (!known) sel.appendChild(new Option(f.type === "radiobutton" ? "—" : (f.value || "—"), f.value || ""));
+      f.options.forEach(([value, label]) => sel.appendChild(new Option(label, value)));
+      sel.value = f.value || "";
+      return sel;
+    }
+    const text = document.createElement(f.multiline ? "textarea" : "input");
+    if (!f.multiline) text.type = "text";
+    text.className = "numin";
+    text.value = f.value || "";
+    return text;
+  }
   const btnFormLoad = document.getElementById("btnFormLoad");
   if (btnFormLoad) btnFormLoad.addEventListener("click", async () => {
     if (!edPdfFile) return showToast(IC.t("dyn.pick_pdf_first"), "err");
@@ -2759,14 +2838,14 @@
       if (!fields.length) {
         showToast(IC.t("pdf.edit.form_none"), "warn");
       } else {
-        fields.forEach((f) => {
+        fields.forEach((f, index) => {
           const lab = document.createElement("label");
-          lab.textContent = f.name + (f.page ? " · p." + f.page : "");
-          const inp = document.createElement("input");
-          inp.type = "text";
-          inp.className = "numin";
+          lab.textContent = (f.label || f.name) + (f.page ? " · p." + f.page : "");
+          const inp = formControl(f);
+          inp.id = "edField-" + index;
+          lab.htmlFor = inp.id;
           inp.setAttribute("data-field", f.name);
-          inp.value = f.value || "";
+          inp.disabled = !!f.readonly;
           box.appendChild(lab);
           box.appendChild(inp);
         });
@@ -2779,29 +2858,23 @@
     }
   });
 
+  /* «1-3, 7, 12-»: l'intervallo lo espande il server, che conosce le pagine. */
   function pagesToPayload(raw) {
     const v = (raw || "").trim();
-    const low = v.toLowerCase();
-    if (low === "" || low === "tutte" || low === "all" || low === "*") return v === "" ? "" : low;
-    const nums = v.split(",").map((s) => s.trim()).filter(Boolean).map(Number);
-    if (nums.some((n) => !Number.isInteger(n) || n < 1)) {
-      throw new Error(IC.t("dyn.pages_invalid"));
-    }
-    return JSON.stringify(nums);
+    if (/^(tutte|all|\*)?$/i.test(v)) return v.toLowerCase();
+    if (!/\d/.test(v) || /[^\d\s,;–—-]/.test(v)) throw new Error(IC.t("dyn.pages_invalid"));
+    return v;
   }
   function orderToPayload(raw) {
-    const v = (raw || "").trim();
+    const v = pagesToPayload(raw);
     if (!v) throw new Error(IC.t("dyn.order_required"));
-    const nums = v.split(",").map((s) => s.trim()).filter(Boolean).map(Number);
-    if (nums.some((n) => !Number.isInteger(n) || n < 1)) {
-      throw new Error(IC.t("dyn.order_invalid"));
-    }
-    return JSON.stringify(nums);
+    return v;
   }
 
   function buildEdForm() {
     const fd = new FormData();
-    fd.append("file", edPdfFile);
+    /* Nome originale: senza, ogni modifica aggiungerebbe un suffisso al precedente. */
+    fd.append("file", edPdfFile, edOriginalName || edPdfFile.name);
     fd.append("action", edAction.value);
     buildEdParams(fd);
     return fd;
@@ -2888,9 +2961,9 @@
       fd.append("y_pct", $("#edNoteY").value);
       fd.append("color", $("#edNoteColor").value);
     } else if (act === "ink") {
-      if (!edInkStrokes.length) throw new Error(IC.t("dyn.ink_empty"));
-      fd.append("page_num", $("#edInkPage").value);
-      fd.append("ink_strokes", JSON.stringify(edInkStrokes));
+      const strokes = marksPayload(edInkMarks);
+      if (!strokes) throw new Error(IC.t("dyn.ink_empty"));
+      fd.append("ink_strokes", strokes);
       fd.append("color", edInkColor);
       fd.append("text_size", String(edInkW));
     } else if (act === "stamp") {
@@ -2917,9 +2990,9 @@
       fd.append("color", $("#edTextColor").value);
     } else if (act === "redact") {
       if ($("#edRedactMode").value === "rect") {
-        if (!edRedactRects.length) throw new Error(IC.t("dyn.redact_rects_empty"));
-        fd.append("redact_rects", JSON.stringify(edRedactRects));
-        fd.append("page_num", $("#edRedactPage").value);
+        const rects = marksPayload(edRectMarks);
+        if (!rects) throw new Error(IC.t("dyn.redact_rects_empty"));
+        fd.append("redact_rects", rects);
       } else {
         const needle = $("#edRedactNeedle").value.trim();
         if (!needle) throw new Error(IC.t("dyn.needle_required"));
@@ -2954,14 +3027,14 @@
       fd.append("color", $("#edHfColor").value);
       fd.append("pages", pagesToPayload($("#edHfPages").value));
     } else if (act === "insertpage") {
-      fd.append("insert_at", $("#edInsertAt").value);
+      fd.append("insert_at", String((+$("#edInsertAt").value || 0) + 1)); /* il server inserisce PRIMA di insert_at */
       fd.append("insert_count", $("#edInsertCount").value);
     } else if (act === "extract") {
       fd.append("pages", pagesToPayload($("#edExtractPages").value));
     } else if (act === "form") {
       const vals = {};
       document.querySelectorAll("#edFormFields [data-field]").forEach((el) => {
-        vals[el.getAttribute("data-field")] = el.value;
+        if (!el.disabled) vals[el.getAttribute("data-field")] = el.type === "checkbox" ? el.checked : el.value;
       });
       if (!Object.keys(vals).length) throw new Error(IC.t("dyn.form_no_fields"));
       fd.append("form_values", JSON.stringify(vals));
@@ -3096,6 +3169,61 @@
     loadEdPreview(edPdfFile);
   });
 
+  /* ---------- Annulla / ripeti: ogni passo conserva il documento precedente ---------- */
+  const btnEdUndo = document.getElementById("btnEdUndo");
+  const btnEdRedo = document.getElementById("btnEdRedo");
+  const ED_HISTORY_BYTES = 400 * 1024 * 1024;
+  function syncEdHistory() {
+    if (btnEdUndo) btnEdUndo.disabled = !edUndo.length || edApplyBusy;
+    if (btnEdRedo) btnEdRedo.disabled = !edRedo.length || edApplyBusy;
+  }
+  const edSnapshot = () => ({
+    file: edPdfFile, href: edDownload.getAttribute("href"), name: edDownload.download,
+    ready: !edDownload.hidden, page: edCurPage,
+  });
+  function edPushUndo(snapshot) {
+    edUndo.push(snapshot);
+    edRedo = [];
+    /* I File restano su disco o in memoria del browser: tetto complessivo. */
+    let total = edUndo.reduce((sum, step) => sum + step.file.size, 0);
+    while (edUndo.length > 1 && total > ED_HISTORY_BYTES) total -= edUndo.shift().file.size;
+  }
+  async function edTravel(from, to) {
+    if (!from.length || edApplyBusy) return;
+    to.push(edSnapshot());
+    const step = from.pop();
+    edPdfFile = step.file;
+    edDownload.href = step.href || "#";
+    edDownload.download = step.name;
+    edDownload.hidden = !step.ready;
+    edAppliedSig = null;
+    edStatus.textContent = "";
+    resetEdCleanupStatus();
+    syncEdHistory();
+    edCurPage = step.page;
+    await loadEdPreview(edPdfFile, true);
+  }
+  if (btnEdUndo) btnEdUndo.addEventListener("click", () => edTravel(edUndo, edRedo));
+  if (btnEdRedo) btnEdRedo.addEventListener("click", () => edTravel(edRedo, edUndo));
+  document.addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || !edPreview || !edPreview.offsetParent) return;
+    if (/^(input|textarea|select)$/i.test(e.target.tagName || "")) return; /* lì annulla il testo */
+    const key = e.key.toLowerCase();
+    if (key === "z" && !e.shiftKey) { e.preventDefault(); edTravel(edUndo, edRedo); }
+    else if (key === "y" || (key === "z" && e.shiftKey)) { e.preventDefault(); edTravel(edRedo, edUndo); }
+  });
+
+  /* Esito della censura: cosa è stato tolto e cosa resta da controllare. */
+  function redactionSummary(r) {
+    const pages = (list) => list.slice(0, 12).join(", ") + (list.length > 12 ? "…" : "");
+    const lines = [IC.t("ed.redact_done", { zones: r.zones, pages: pages(r.pages) || "—" })];
+    if (r.hidden) lines.push(IC.t("ed.redact_hidden", { n: r.hidden }));
+    if (r.still_on.length) lines.push(IC.t("ed.redact_still", { pages: pages(r.still_on) }));
+    if (r.unreadable.length) lines.push(IC.t("ed.redact_unread", { pages: pages(r.unreadable) }));
+    if (r.attachments) lines.push(IC.t("ed.redact_attach", { n: r.attachments }));
+    return lines.join("\n");
+  }
+
   btnEdApply.addEventListener("click", async () => {
     if (!edPdfFile) return showToast(IC.t("dyn.pick_pdf_first"), "err");
     const sourceFile = edPdfFile;
@@ -3105,9 +3233,10 @@
       /* Evita il doppio effetto involontario (es. secondo click su Ruota). */
       return showToast(IC.t("dyn.edit_already_applied"), "info");
     }
-    edDownload.hidden = true;
+    const before = edSnapshot();
     edStatus.textContent = "";
     edApplyBusy = true;
+    syncEdHistory();
     btnEdApply.disabled = true;
     btnEdApply.textContent = IC.t("btn.applying");
     try {
@@ -3116,6 +3245,11 @@
       if (edPdfFile !== sourceFile) return;
       if (!r.ok) throw new Error((data && data.detail) || IC.t("dyn.generic_error"));
       const res = data.results && data.results[0];
+      edPushUndo(before);
+      if (edAction.value === "ink") edInkMarks = {};
+      if (edAction.value === "redact") edRectMarks = {};
+      if (["delete", "reorder", "insertpage", "extract"].includes(edAction.value)) clearEdMarks();
+      const warn = data.redaction && (data.redaction.still_on.length || data.redaction.unreadable.length || data.redaction.attachments);
       edDownload.href = res.download;
       edDownload.download = res.name;
       edDownload.hidden = false;
@@ -3138,11 +3272,13 @@
       } catch (e) {
         // anteprima non aggiornata: restano disponibili download e stato
       }
-      showToast(IC.t("dyn.pdf_modified"), "ok");
+      if (data.redaction) edStatus.textContent = redactionSummary(data.redaction);
+      showToast(IC.t(warn ? "ed.redact_check" : "dyn.pdf_modified"), warn ? "warn" : "ok");
     } catch (err) {
       showToast(err.message || String(err), "err");
     } finally {
       edApplyBusy = false;
+      syncEdHistory();
       btnEdApply.disabled = false;
       btnEdApply.textContent = IC.t("btn.apply");
       scheduleEdPreview(0);

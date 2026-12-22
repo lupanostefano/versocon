@@ -880,7 +880,10 @@ input[type="color"] { padding: 2px 4px; }
 .scan-out-card [hidden] { display: none; }
 .ed-form-fields { display: flex; flex-direction: column; gap: 6px; flex-basis: 100%; }
 .ed-form-fields label { font-size: .85em; }
-.ed-form-fields input { width: 100%; }
+.ed-form-fields input, .ed-form-fields select, .ed-form-fields textarea { width: 100%; }
+.ed-form-fields input[type="checkbox"] { width: 20px; height: 20px; }
+#edNoteText, #edTextBody { resize: vertical; min-height: 44px; font: inherit; }
+.ed-status { white-space: pre-line; }
 #edSignPad h4 { margin: 0 0 8px; font-family: var(--font-title); }
 #inkPad {
   width: 100%; max-width: 520px; height: 160px;

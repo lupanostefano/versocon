@@ -341,7 +341,7 @@
       <button class="btn btn-ghost" type="button" data-file-picker="pdfIn" data-i18n="btn.pdf">Scegli PDF</button>
       <input type="file" id="pdfIn" accept="application/pdf,.pdf" hidden />
       <div class="ctlrow">
-        <label data-i18n="pdf.fmt">Formato
+        <label data-i18n-text="pdf.fmt">Formato
           <select id="pdfFmt">
             <option value="jpeg" selected>JPEG</option>
             <option value="png">PNG</option>
@@ -663,7 +663,7 @@
           <option value="Star">Star</option>
         </select>
         <label data-i18n="pdf.edit.note_text">Testo nota</label>
-        <input type="text" id="edNoteText" class="numin grow" />
+        <textarea id="edNoteText" class="numin grow" rows="2"></textarea>
         <label data-i18n="pdf.edit.pos_x">X (%)</label>
         <input type="number" id="edNoteX" min="0" max="100" step="0.1" value="50" class="numin" />
         <label data-i18n="pdf.edit.pos_y">Y (%)</label>
@@ -715,7 +715,7 @@
         <label data-i18n="pdf.edit.sig_page">Pagina</label>
         <input type="number" id="edTextPage" min="1" value="1" class="numin" />
         <label data-i18n="pdf.edit.text_body">Testo</label>
-        <input type="text" id="edTextBody" class="numin grow" />
+        <textarea id="edTextBody" class="numin grow" rows="2"></textarea>
         <label data-i18n="pdf.edit.pos_x">X (%)</label>
         <input type="number" id="edTextX" min="0" max="100" step="0.1" value="10" class="numin" />
         <label data-i18n="pdf.edit.pos_y">Y (%)</label>
@@ -893,6 +893,8 @@
       <div class="ed-foot">
         <div class="outrow">
           <button class="btn btn-primary" id="btnEdApply" data-i18n="btn.apply">Applica</button>
+          <button class="btn btn-ghost" id="btnEdUndo" type="button" disabled title="Ctrl+Z" data-i18n="ed.undo">Annulla</button>
+          <button class="btn btn-ghost" id="btnEdRedo" type="button" disabled title="Ctrl+Y" data-i18n="ed.redo">Ripeti</button>
           <a class="btn btn-ghost" id="edDownload" href="#" download hidden data-i18n="pdf.edit.dl">⬇ Scarica PDF modificato</a>
         </div>
         <p class="hint ed-status" id="edStatus" role="status" aria-live="polite"></p>
