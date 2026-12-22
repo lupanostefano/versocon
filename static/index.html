@@ -215,8 +215,8 @@
           <p class="table-status" role="status" data-batch-status></p>
           <section class="table-results office-results" data-batch-output aria-labelledby="officeResultsHeading" hidden>
             <div class="table-results-header">
-              <h4 id="officeResultsHeading" data-i18n="table.results">File convertiti</h4>
-              <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">Scarica ZIP</button>
+              <h4 id="officeResultsHeading" data-i18n="table.results">Risultati</h4>
+              <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">⬇ Scarica ZIP</button>
             </div>
             <ul class="filelist" data-batch-results hidden></ul>
           </section>
@@ -291,7 +291,7 @@
           <section class="table-results office-results" data-batch-output aria-labelledby="cadResultsHeading" hidden>
             <div class="table-results-header">
               <h4 id="cadResultsHeading" data-i18n="cad.results">Tavole controllate</h4>
-              <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">Scarica ZIP</button>
+              <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">⬇ Scarica ZIP</button>
             </div>
             <ul class="filelist" data-batch-results hidden></ul>
           </section>
@@ -356,7 +356,7 @@
       <div class="outrow">
         <button class="btn btn-primary" id="btnPdfConvert" data-i18n="btn.convert">Converti</button>
       </div>
-      <p class="hint" data-i18n="pdf.pages_hint">Una foto per pagina, max 60 pagine.</p>
+      <p class="hint" data-i18n="pdf.pages_hint">Un'immagine per ogni pagina del PDF.</p>
     </div>
 
     <div class="subpane" id="subimages-pdf" hidden>
@@ -372,7 +372,7 @@
       <div class="outrow">
         <button class="btn btn-primary" id="btnImgToPdf" data-i18n="btn.img2pdf">Crea PDF</button>
       </div>
-      <p class="hint" data-i18n="pdf.img2pdf_hint">Max 50 immagini per PDF.</p>
+      <p class="hint" data-i18n="pdf.img2pdf_hint">Fino a 300 immagini, anche HEIC. L'ordine dell'elenco è l'ordine delle pagine.</p>
     </div>
 
     <div class="subpane" id="subpdf-text" hidden>
@@ -441,16 +441,16 @@
         </div>
         <p class="hint" data-batch-status role="status" aria-atomic="true"></p>
         <ul class="filelist" data-batch-results hidden></ul>
-        <button class="btn btn-ghost" type="button" data-batch-zip data-i18n="btn.zip" hidden>Scarica ZIP</button>
+        <button class="btn btn-ghost" type="button" data-batch-zip data-i18n="btn.zip" hidden>⬇ Scarica ZIP</button>
         <div id="imgOcrTextResult" class="txtbox" hidden>
           <pre id="imgOcrTextPreview"></pre>
-          <button class="btn btn-ghost" id="imgOcrTextCopy" type="button" data-i18n="btn.copy">Copia testo</button>
+          <button class="btn btn-ghost" id="imgOcrTextCopy" type="button" data-i18n="btn.copy">⧉ Copia testo</button>
         </div>
       </div>
     </div>
 
     <div class="subpane" id="subpdf-compare" hidden>
-      <p class="hint" data-i18n="pdf.compare.hint">Confronta il testo ricercabile. Per le scansioni esegui prima l’OCR. Le anteprime mostrano fino a 4.000 caratteri per pagina.</p>
+      <p class="hint" data-i18n="pdf.compare.hint">Confronta il testo ricercabile. Per le scansioni esegui prima l’OCR. Anteprima fino a 4.000 caratteri per pagina.</p>
       <div class="outrow">
         <button class="btn btn-ghost" type="button" data-file-picker="compareOld" data-i18n="pdf.compare.original">PDF originale</button>
         <input type="file" id="compareOld" accept="application/pdf,.pdf" hidden />
@@ -484,7 +484,7 @@
     </div>
 
     <div class="subpane" id="subpdf-split" hidden>
-      <p class="hint" data-i18n="pdf.split_hint">Estrae le pagine dall'intervallo indicato (1-based, incluse) in un nuovo PDF.</p>
+      <p class="hint" data-i18n="pdf.split_hint">Scegli le pagine da tenere, per esempio 1-3, 7. Vuoto = tutte.</p>
       <button class="btn btn-ghost" type="button" data-file-picker="splitIn" data-i18n="btn.pdf">Scegli PDF</button>
       <input type="file" id="splitIn" accept="application/pdf,.pdf" hidden />
       <div class="ctlrow">
@@ -521,7 +521,7 @@
           <option value="ink" data-i18n="pdf.edit.ink">🖊 Penna libera</option>
           <option value="stamp" data-i18n="pdf.edit.stamp">🏷 Timbro</option>
           <option value="text" data-i18n="pdf.edit.text">🔤 Testo libero</option>
-          <option value="redact" data-i18n="pdf.edit.redact">⬛ Redazione</option>
+          <option value="redact" data-i18n="pdf.edit.redact">⬛ Censura</option>
           <option value="replace" data-i18n="pdf.edit.replace">🔁 Trova e sostituisci</option>
           <option value="number" data-i18n="pdf.edit.number">🔢 Numerazione (Bates)</option>
           <option value="headerfooter" data-i18n="pdf.edit.hf">📑 Intestazione/piè pagina</option>
@@ -542,7 +542,7 @@
         <label for="edReOrder" data-i18n="pdf.edit.reorder_label">Nuovo ordine</label>
         <input type="text" id="edReOrder" placeholder="es. 3,1,2" class="numin grow"
                data-i18n-attr="placeholder:pdf.edit.reorder_ph" />
-        <span class="hint" data-i18n="pdf.edit.reorder_hint">Permutazione 1-based dei N° pagina, nella nuova sequenza (es. 3 pagine: 3,1,2).</span>
+        <span class="hint" data-i18n="pdf.edit.reorder_hint">Scrivi tutte le pagine nel nuovo ordine. Valgono gli intervalli: 5-1 le inverte.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-rotate">
@@ -561,7 +561,7 @@
         <label for="edDelPages" data-i18n="pdf.edit.del_pages">Pagine da eliminare</label>
         <input type="text" id="edDelPages" placeholder="es. 2 o 1,3" class="numin grow"
                data-i18n-attr="placeholder:pdf.edit.del_ph" />
-        <span class="hint" data-i18n="pdf.edit.del_hint">N° pagina 1-based; separa le virgole senza spazi.</span>
+        <span class="hint" data-i18n="pdf.edit.del_hint">Singole pagine o intervalli, separati da virgole.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-watermark" hidden>
@@ -620,7 +620,7 @@
       </div>
 
       <div class="ctlrow" id="edSignPad" hidden>
-        <h4 data-i18n="pdf.edit.ink_title">Firma disegnatrice</h4>
+        <h4 data-i18n="pdf.edit.ink_title">Disegna la firma</h4>
         <canvas id="inkPad" width="480" height="160"></canvas>
         <div class="outrow">
           <input type="color" id="inkColor" value="#1a1a2e" aria-label="Colore pennello" data-i18n-attr="aria-label:pdf.edit.ink_color" />
@@ -648,7 +648,7 @@
         <input type="color" id="edAnnoColor" value="#ffd400" />
         <label for="edAnnoOpacity" data-i18n-text="pdf.edit.wm_op">Opacità <span id="edAnnoOpVal" class="ctl-val">35</span></label>
         <input type="range" id="edAnnoOpacity" min="5" max="100" value="35" step="5" class="slider grow" />
-        <span class="hint" data-i18n="pdf.edit.annotate_hint">Cerca il testo solo nella pagina indicata: se non lo trova, nessuna annotazione.</span>
+        <span class="hint" data-i18n="pdf.edit.annotate_hint">Cerca il testo nella pagina che vedi.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-note" hidden>
@@ -750,7 +750,7 @@
         <label for="edRedactFill" data-i18n="pdf.edit.fill">Colore copertura</label>
         <input type="color" id="edRedactFill" value="#000000" />
         <button class="btn btn-ghost" id="btnRedactClear" type="button" data-i18n="pdf.edit.ink_clear">Pulisci</button>
-        <span class="hint" data-i18n="pdf.edit.redact_hint">Testo: su tutte le pagine. Rettangoli: trascina sull'anteprima (pagina indicata).</span>
+        <span class="hint" data-i18n="pdf.edit.redact_hint">Testo: su tutte le pagine, compresi titolo, segnalibri, note e moduli. Rettangoli: trascina sulla pagina che vedi, anche su più pagine, poi «Applica».</span>
       </div>
 
       <div class="ctlrow" id="edBlock-replace" hidden>
@@ -799,7 +799,7 @@
         <input type="text" id="edHfHeader" class="numin grow" data-i18n-attr="placeholder:pdf.edit.hf_ph" />
         <label for="edHfFooter" data-i18n="pdf.edit.hf_footer">Piè di pagina</label>
         <input type="text" id="edHfFooter" class="numin grow" data-i18n-attr="placeholder:pdf.edit.hf_ph" />
-        <label for="edHfPos" data-i18n="pdf.edit.hf_position">Allineamento</label>
+        <label for="edHfPos" data-i18n="pdf.edit.hf_position">Posizione</label>
         <select id="edHfPos">
           <option value="left" data-i18n="pdf.edit.hf_left">Sinistra</option>
           <option value="center" selected data-i18n="pdf.edit.hf_center">Centro</option>
@@ -894,7 +894,7 @@
       <div class="ed-foot">
         <div class="outrow">
           <button class="btn btn-primary" id="btnEdApply" data-i18n="btn.apply">Applica</button>
-          <button class="btn btn-ghost" id="btnEdUndo" type="button" disabled title="Ctrl+Z" data-i18n="ed.undo">Annulla</button>
+          <button class="btn btn-ghost" id="btnEdUndo" type="button" disabled title="Ctrl+Z" data-i18n="ed.undo">Annulla modifica</button>
           <button class="btn btn-ghost" id="btnEdRedo" type="button" disabled title="Ctrl+Y" data-i18n="ed.redo">Ripeti</button>
           <a class="btn btn-ghost" id="edDownload" href="#" download hidden data-i18n="pdf.edit.dl">⬇ Scarica PDF modificato</a>
         </div>
@@ -977,7 +977,7 @@
         <label for="scanDpi" data-i18n="pdf.dpi">DPI</label>
         <input type="number" id="scanDpi" min="72" max="600" value="200" step="8" class="numin" />
       </div>
-      <p class="hint" data-i18n="scan.crop_hint">Clicca sull'anteprima i 4 angoli del documento: in alto a sinistra, in alto a destra, in basso a destra, in basso a sinistra. Un quinto clic ricomincia.</p>
+      <p class="hint" data-i18n="scan.crop_hint">Nell'anteprima, clicca i 4 angoli del documento: in alto a sinistra, in alto a destra, in basso a destra, in basso a sinistra. Un quinto clic ricomincia.</p>
       <p class="hint" id="scanStatus" hidden role="status" aria-live="polite"></p>
       <div class="ed-foot">
         <div class="outrow">
@@ -1070,7 +1070,7 @@
       </div>
       <p class="hint" data-batch-status role="status" aria-atomic="true"></p>
       <ul class="filelist" data-batch-results hidden></ul>
-      <button class="btn btn-ghost" type="button" data-batch-zip data-i18n="btn.zip" hidden>Scarica ZIP</button>
+      <button class="btn btn-ghost" type="button" data-batch-zip data-i18n="btn.zip" hidden>⬇ Scarica ZIP</button>
     </div>
 
     <div class="subpane" id="cpdf" hidden>
@@ -1079,15 +1079,15 @@
       <div class="ctlrow">
         <label for="cPdfLevel" data-i18n="cp.level">Livello</label>
         <select id="cPdfLevel">
-          <option value="low" data-i18n="cp.level_low">Basso — minime modifiche</option>
-          <option value="medium" selected data-i18n="cp.level_med">Medio — bilanciato (default)</option>
-          <option value="high" data-i18n="cp.level_high">Alto — massima compressione (qualità minore)</option>
+          <option value="low" data-i18n="cp.level_low">Basso — stessa qualità</option>
+          <option value="medium" selected data-i18n="cp.level_med">Medio — immagini a 150 dpi (consigliato)</option>
+          <option value="high" data-i18n="cp.level_high">Alto — immagini a 100 dpi, file più piccolo</option>
         </select>
       </div>
       <div class="outrow">
         <button class="btn btn-primary" id="btnCPdf" data-i18n="btn.cpdf">Comprimi PDF</button>
       </div>
-      <p class="hint" data-i18n="cp.hint_pdf">Deflazione stream, immagini e font; nessun cambio di contenuto.</p>
+      <p class="hint" data-i18n="cp.hint_pdf">Testo, link, segnalibri e moduli restano. Cambia solo la risoluzione delle immagini.</p>
     </div>
 
     <div class="subpane" id="crename" hidden>
@@ -1155,7 +1155,7 @@
         </select>
       </label>
       <label data-table-for="csv" data-i18n-text="table.encoding">Codifica CSV in ingresso
-        <select id="tableEncoding"><option value="auto" selected data-i18n="table.auto">Automatica</option><option value="utf8">UTF-8</option><option value="windows1252">Windows-1252</option></select>
+        <select id="tableEncoding"><option value="auto" selected data-i18n="table.auto">Automatico</option><option value="utf8">UTF-8</option><option value="windows1252">Windows-1252</option></select>
       </label>
       <label data-table-for="xlsx" data-i18n-text="table.sheet">Foglio XLSX (numero)
         <input id="tableSheet" type="number" min="1" max="1000" value="1" step="1" required>
@@ -1167,7 +1167,7 @@
       </div>
       <p class="muted" data-table-for="csv pdf" data-i18n="table.csv_hint">I codici con zeri iniziali e i valori ambigui restano testo.</p>
       <p class="muted" data-table-for="xlsx" data-i18n="table.values">Il CSV esporta i valori salvati del foglio XLSX scelto.</p>
-      <p class="muted" data-table-for="pdf" data-i18n="table.pdf_hint">Dal PDF esporta in XLSX le tabelle con bordi e testo selezionabile della pagina scelta.</p>
+      <p class="muted" data-table-for="pdf" data-i18n="table.pdf_hint">Dal PDF esporta in XLSX le tabelle con bordi e testo selezionabile, un foglio per tabella.</p>
     </fieldset>
     <div id="tableActions" class="table-actions" hidden>
       <div class="table-preview-tools">
@@ -1185,8 +1185,8 @@
     </div>
     <section class="table-results" data-batch-output hidden aria-labelledby="tableResultsHeading">
       <div class="table-results-header">
-        <h4 id="tableResultsHeading" data-i18n="table.results">File convertiti</h4>
-        <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">Scarica ZIP</button>
+        <h4 id="tableResultsHeading" data-i18n="table.results">Risultati</h4>
+        <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">⬇ Scarica ZIP</button>
       </div>
       <ul class="filelist" data-batch-results hidden></ul>
     </section>
@@ -1222,7 +1222,7 @@
         <input type="number" id="videoGifFps" min="1" max="30" value="10" class="numin" />
       </span>
       <span class="pair">
-        <label for="videoGifWidth" data-i18n="vid.gif_width">Larghezza GIF (px)</label>
+        <label for="videoGifWidth" data-i18n="vid.gif_width">Larghezza (px)</label>
         <input type="number" id="videoGifWidth" min="64" max="1920" value="480" class="numin" />
       </span>
       <span class="pair">
@@ -1290,7 +1290,7 @@
       <input type="checkbox" id="welcomeUpdate" />
       <span data-i18n="welcome.update">Controlla gli aggiornamenti all'avvio</span>
     </label>
-    <p class="hint" id="welcomeUpdateHint" data-i18n="welcome.update_hint">Se attivo, all'avvio viene chiesta a GitHub l'ultima versione pubblicata. Disattivato (predefinito): nessuna connessione.</p>
+    <p class="hint" id="welcomeUpdateHint" data-i18n="welcome.update_hint">Se attivo, all'avvio VersoCon chiede a GitHub l'ultima versione pubblicata. Disattivato (predefinito): nessuna connessione.</p>
     <div class="welcome-check-row">
       <button type="button" class="btn btn-ghost" id="welcomeCheckBtn" data-i18n="welcome.check_now">Controlla ora</button>
       <button type="button" class="btn btn-ghost" id="welcomeOpenBtn" hidden data-i18n="update.open">Aggiorna</button>
