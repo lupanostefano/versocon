@@ -545,6 +545,33 @@ dialog::backdrop { background: rgba(12, 6, 7, .6); }
 
 /* ---- print ---- */
 #pdfPrintSheet { display: none; }
+/* ---- guided tour ---- */
+.tour-shade { position: fixed; inset: 0; z-index: 90; background: rgba(12, 6, 7, .66); transition: clip-path .45s var(--ease); }
+.tour-ring { position: fixed; z-index: 91; border: 3px solid var(--red); border-radius: 14px; pointer-events: none; transition: left .45s var(--ease), top .45s var(--ease), width .45s var(--ease), height .45s var(--ease); }
+.tour-card {
+  position: fixed; left: 0; top: 0; z-index: 92; width: min(380px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+  padding: 22px 24px 20px; background: linear-gradient(225deg, transparent 27px, var(--paper) 27.5px); color: var(--on-paper); border-radius: 6px;
+  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, .5)); transition: transform .45s var(--ease);
+}
+.tour-card::before { content: ""; position: absolute; top: 0; right: 0; width: 39px; height: 39px; background: linear-gradient(45deg, var(--red) 50%, transparent 50.5%); }
+.tour-card h2 { font-size: 23px; line-height: 1.15; letter-spacing: -.03em; font-weight: 680; margin: 10px 30px 10px 0; text-wrap: balance; }
+.tour-card h2:focus { outline: 0; }
+#tourText { display: grid; gap: 8px; font-size: 15px; line-height: 1.5; color: var(--on-paper-2); }
+#tourText b { color: var(--on-paper); font-weight: 650; }
+.tour-count { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--on-paper-2); margin-right: 36px; }
+.tour-count progress { appearance: none; flex: 1; height: 4px; border: 0; border-radius: 4px; overflow: hidden; background: rgba(42, 10, 12, .16); }
+.tour-count progress::-webkit-progress-bar { background: rgba(42, 10, 12, .16); }
+.tour-count progress::-webkit-progress-value { background: #c9000c; border-radius: 4px; transition: inline-size .4s var(--ease); }
+.tour-done { margin-top: 10px; color: #17592c; font-weight: 650; }
+.tour-done:empty { display: none; }
+.tour-foot { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
+.tour-skip { margin-right: auto; min-height: 38px; color: var(--on-paper-2); text-decoration: underline; text-underline-offset: 3px; }
+.tour-card .btn { background: rgba(42, 10, 12, .1); color: var(--on-paper); box-shadow: none; border-color: transparent; }
+.tour-card .btn:hover { background: rgba(42, 10, 12, .18) !important; }
+.tour-card .btn.main { background: var(--on-paper); color: #fff8ec; }
+.tour-card .btn.main:hover { background: #55181b !important; }
+.tour-card :focus-visible { outline-color: var(--on-paper); }
+
 @media print {
   body.pdf-printing { display: block; position: static; height: auto; overflow: visible; background: white; }
   body.pdf-printing > :not(#pdfPrintSheet) { display: none !important; }

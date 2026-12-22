@@ -492,7 +492,7 @@ def test_primo_avvio_benvenuto_lingua_e_optin_off(smoke, base_url):
     dlg = page.locator("#welcomeDlg")
     expect = playwright_sync.expect
     expect(dlg).to_be_visible(timeout=EXPECT_TIMEOUT)
-    assert page.evaluate("document.activeElement && document.activeElement.id") == "welcomeOk"
+    assert page.evaluate("document.activeElement && document.activeElement.id") == "welcomeTour"
 
     lang = page.evaluate("window.IC.lang")
     target = "en" if lang == "it" else "it"
@@ -627,6 +627,50 @@ def test_find_a_function_with_the_keyboard(smoke, base_url):
     page.fill("#palInput", "watermark")
     page.keyboard.press("Enter")
     expect(page.locator("#subpdf-edit")).to_be_visible()
+
+
+def test_guided_tour_visits_every_job_and_leaves_nothing_behind(smoke, base_url):
+    from app.main import unsaved_results
+
+    page = smoke.page
+    page.set_viewport_size({"width": 1366, "height": 800})
+    expect = playwright_sync.expect
+    before = unsaved_results()
+    smoke.goto(base_url)
+    page.locator("#welcomeTour").wait_for(state="visible", timeout=EXPECT_TIMEOUT)
+    page.keyboard.press("Enter")   # the button has the focus
+    card = page.locator(".tour-card")
+    title = page.locator("#tourTitle")
+    expect(card).to_be_visible(timeout=EXPECT_TIMEOUT)
+    total = page.locator(".tour-count progress").evaluate("bar => bar.max")
+    seen = []
+    for step in range(int(total)):
+        page.wait_for_function("n => document.querySelector('.tour-count progress').value === n", arg=step + 1)
+        page.wait_for_function("() => document.querySelector('.tour-ring').getBoundingClientRect().width > 0")
+        seen.append(title.text_content())
+        if title.text_content() == page.evaluate("IC.t('tour.select.t')"):
+            line = page.locator("#edText span").filter(has_text="Studio Aurora").first
+            line.wait_for(timeout=EXPECT_TIMEOUT)
+            page.wait_for_timeout(700)
+            box = line.bounding_box()
+            page.mouse.move(box["x"] + 2, box["y"] + box["height"] / 2)
+            page.mouse.down()
+            page.mouse.move(box["x"] + box["width"] * .8, box["y"] + box["height"] / 2, steps=6)
+            page.mouse.up()
+            page.click('#edBubble [data-bubble="highlight"]')
+            expect(page.locator(".tour-done")).to_have_text(page.evaluate("IC.t('tour.done')"), timeout=EXPECT_TIMEOUT)
+        page.click(".tour-next")
+    expect(card).to_be_hidden()
+    assert len(set(seen)) == total
+    expect(page.locator("#studioHome")).to_be_visible()
+    page.wait_for_function("() => Object.keys(window.VDesk).length && !['pdf-edit','image','photos','images-pdf',"
+                           "'pdf-split','pdf-text','tables'].some(key => window.VDesk.count(key))")
+    assert unsaved_results() == before, "closing the app must not warn about practice files"
+    open_tool(page, "tables")
+    page.click("#btnHelp")
+    expect(title).to_have_text(page.evaluate("IC.t('tour.file.t')"))
+    page.keyboard.press("Escape")
+    expect(card).to_be_hidden()
 
 
 @pytest.mark.parametrize("theme", ["pro", "light", "manga"])

@@ -11,7 +11,7 @@ import pytest
 STATIC = Path(__file__).resolve().parent.parent / "static"
 LANGS = ("it", "en", "es", "fr", "de", "pt", "zh", "ja")
 THEMES = ("pro", "light", "manga")
-SCRIPTS = ("app.js", "stage.js", "theme.js", "i18n.js")
+SCRIPTS = ("app.js", "stage.js", "tour.js", "theme.js", "i18n.js")
 
 
 def _read(name: str) -> str:
@@ -59,10 +59,15 @@ def test_every_text_exists(lang):
     tools = re.findall(r'^    "?([\w-]+)"?: \{ pane:', app, re.M)
     assert len(tools) == 18
     keys |= {f"tool.{tool}" for tool in tools} | {f"x.{tool}.p" for tool in tools}
+    keys |= {f"how.{tool}" for tool in tools if tool != "pdf-edit"}
     for group in ("edit", "small", "photo", "make", "merge", "ocr", "table", "film"):
         keys |= {f"group.{group}.t", f"group.{group}.p"}
     for mode in ("edit", "sign", "redact", "pages", "doc"):
         keys.add(f"mode.{mode}")
+    for stop in re.findall(r'\{ id: "(\w+)"', _read("tour.js")):
+        keys.add(f"tour.{stop}.t")
+        if stop not in ("pick", "modes"):   # these two show a list or the tool's own words
+            keys.add(f"tour.{stop}.p")
     assert not sorted(key for key in keys if not texts.get(key))
 
 
@@ -129,3 +134,11 @@ def test_motion_stops_when_the_system_asks():
 def test_keyboard_focus_is_visible():
     assert re.search(r"^:focus-visible \{ outline: 2px solid var\(--strong\)", _read("style.css"), re.M)
 
+
+# --- guided tour -----------------------------------------------------------
+
+def test_the_welcome_window_offers_the_tour_first():
+    html = _read("index.html")
+    button = re.search(r'<button[^>]*id="welcomeTour"[^>]*>', html).group(0)
+    assert "autofocus" in button and "main" in button
+    assert 'VTour.start()' in _read("app.js")

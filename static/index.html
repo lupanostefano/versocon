@@ -79,6 +79,7 @@
     <button class="ico" id="btnEdRedo" type="button" disabled hidden data-i18n-attr="title:ed.redo;aria-label:ed.redo"><svg class="i" aria-hidden="true"><use href="#i-redo"/></svg></button>
     <button class="find" id="palOpen" type="button" aria-haspopup="dialog" data-i18n-attr="aria-label:studio.search;title:studio.search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="home.find">Cerca una funzione</span><kbd>Ctrl K</kbd></button>
     <button class="ico theme-toggle" id="themeToggle" type="button" data-i18n-attr="title:theme.title"><svg class="i" aria-hidden="true"><use href="#i-theme"/></svg><span class="sr" id="themeLabel">Notte</span></button>
+    <button class="ico" id="btnHelp" type="button" data-i18n-attr="title:tour.help;aria-label:tour.help"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg></button>
     <button class="ico" id="btnAboutHead" type="button" aria-haspopup="dialog" data-i18n-attr="title:about.title;aria-label:about.title"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button>
     <button class="btn" id="deskAdd" type="button" hidden data-i18n="desk.add">Aggiungi file</button>
     <a class="btn main" id="edDownload" href="#" download hidden data-i18n="ed.save">Salva</a>
@@ -1128,7 +1129,8 @@
   </div>
   <p class="welcome-ver" id="welcomeVer"></p>
   <div class="welcome-foot">
-    <button type="button" class="btn" id="welcomeOk" autofocus>Inizia</button>
+    <button type="button" class="btn" id="welcomeOk">Inizia</button>
+    <button type="button" class="btn main" id="welcomeTour" data-i18n="tour.go" autofocus>Fai il giro guidato</button>
   </div>
 </dialog>
 
@@ -1158,6 +1160,7 @@
 <div id="pdfPrintSheet" aria-hidden="true"></div>
 <style id="pdfPrintSizes"></style>
 <script src="stage.js"></script>
+<script src="tour.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

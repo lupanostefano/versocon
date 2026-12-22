@@ -452,6 +452,7 @@
           run() { openTool("pdf-edit"); edSetMode(mode, action); } });
       }
     }
+    items.push({ name: IC.t("tour.name"), more: "", image: "help", words: IC.t("tour.help"), run: () => VTour.start() });
     items.push({ name: IC.t("about.title"), more: "", image: "gear", words: IC.t("theme.title") + " " + IC.t("welcome.lang"), run: () => openWelcome(false) });
     return items;
   }
@@ -4414,7 +4415,7 @@
     welcomeFirstRun = !!firstRun;
     const title = $("#welcomeTitle");
     if (title) title.textContent = IC.t(firstRun ? "welcome.title" : "about.title");
-    if (welcomeOk) welcomeOk.textContent = IC.t("welcome.cta_close");
+    if (welcomeOk) welcomeOk.textContent = IC.t(firstRun ? "tour.alone" : "welcome.cta_close");
     const wl = $("#welcomeLang");
     if (wl) setSelect(wl, IC.lang);
     const wt = $("#welcomeTheme");
@@ -4449,6 +4450,8 @@
       if (sel && window.VTheme) setSelect(sel, VTheme.get());
     });
   }
+  $("#welcomeTour").addEventListener("click", () => { welcomeDlg.close(); VTour.start(); });
+  $("#btnHelp").addEventListener("click", () => VTour.start(activeTool()));
   const btnAbout = $("#btnAbout");
   if (btnAbout) btnAbout.addEventListener("click", () => openWelcome(false));
   const btnAboutHead = $("#btnAboutHead");
@@ -4576,7 +4579,7 @@
     renderConfigStatus(bootCfg);
     const welcomeT = $("#welcomeTitle");
     if (welcomeT) welcomeT.textContent = IC.t(welcomeFirstRun ? "welcome.title" : "about.title");
-    if (welcomeOk) welcomeOk.textContent = IC.t("welcome.cta_close");
+    if (welcomeOk) welcomeOk.textContent = IC.t(welcomeFirstRun ? "tour.alone" : "welcome.cta_close");
     if (updateNote && !updateNote.hidden && updateNotice) {
       updateNoteText.textContent = IC.t(updateNotice.key, updateNotice.params);
     }
@@ -4590,6 +4593,32 @@
   function stripEmoji(s) {
     return String(s).replace(/^[^\p{L}\p{N}]+/u, "").trim();
   }
+  /* What the guided tour may do. */
+  window.VDesk = {
+    open: (key) => openTool(key),
+    home: showStudioHome,
+    current: activeTool,
+    count: (key) => (deskFiles[key] || []).length,
+    feed,
+    pane: (key) => TOOLS[key].pane,
+    tools: (group) => GROUPS.find(([name]) => name === group)[1],
+    title: toolName,
+    mode: (mode) => edSetMode(mode),
+    pages: () => edPageCount,
+    changes: () => edUndo.length,
+    /** Take back the practice files. Reading the edited copy once marks it as handled, or closing would warn about it. */
+    async empty(key) {
+      if (key === "pdf-edit" && !edDownload.hidden) await fetch(edDownload.href).catch(() => {});
+      const { input, pane } = TOOLS[key];
+      give(input, []);
+      for (let i = 0; i < 40 && deskFiles[key]?.length; i++) {
+        const button = pane.querySelector(".file .rm:not([data-move]):not(:disabled)");
+        if (!button) break;
+        button.click();
+      }
+      setResults(key, []);
+    },
+  };
   showStudioHome();
   renderStudioTools();
 })();
