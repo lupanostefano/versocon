@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from PIL import Image
 
+from .errors import UserError
+
 # Tetto esplicito di pixel per immagine. Un PNG da 160 KB può dichiarare 169
 # milioni di pixel: Pillow da solo blocca solo oltre ~179 MP e sotto si limita a
 # un avviso, quindi la decodifica costa più di 1 GB di RAM. 120 MP coprono le
@@ -17,7 +19,7 @@ MAX_INPUT_PIXELS = 120_000_000
 Image.MAX_IMAGE_PIXELS = MAX_INPUT_PIXELS
 
 
-class ImageTooLargeError(ValueError):
+class ImageTooLargeError(UserError):
     pass
 
 # HEIF esiste solo se pillow-heif è registrato; MPO (foto multi-immagine dei
@@ -38,6 +40,8 @@ def open_image(fp) -> Image.Image:
     if width * height > MAX_INPUT_PIXELS:
         img.close()
         raise ImageTooLargeError(
-            f"Immagine troppo grande: {width}x{height} pixel (massimo {MAX_INPUT_PIXELS // 1_000_000} milioni)"
+            "err.image_too_large",
+            f"Immagine troppo grande: {width}x{height} pixel (massimo {MAX_INPUT_PIXELS // 1_000_000} milioni)",
+            width=width, height=height, max=MAX_INPUT_PIXELS // 1_000_000,
         )
     return img

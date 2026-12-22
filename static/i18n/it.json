@@ -107,7 +107,7 @@
   "pdf.sub.edit": "Editor PDF",
   "pdf.sub.scan": "Pulizia scansioni",
 
-  "pdf.pages_hint": "Una foto per pagina, max 60 pagine.",
+  "pdf.pages_hint": "Un'immagine per ogni pagina del PDF.",
 
   "pdf.fmt": "Formato",
   "pdf.q": "Qualità",
@@ -115,7 +115,7 @@
   "pdf.maxside": "Max lato (px)",
   "pdf.maxside_hint": "0 o vuoto = niente ridimensionamento",
   "btn.img2pdf": "Crea PDF",
-  "pdf.img2pdf_hint": "Max 50 immagini per PDF.",
+  "pdf.img2pdf_hint": "Fino a 300 immagini, anche HEIC. L'ordine dell'elenco è l'ordine delle pagine.",
   "pdf.ocr": "OCR",
   "pdf.ocr_auto": "Automatico (solo pagine senza testo)",
   "pdf.ocr_on": "Forza OCR su tutte le pagine",
@@ -137,9 +137,7 @@
   "pdf.merge_hint": "Unisci 2–40 PDF in un unico documento, nell'ordine scelto.",
   "btn.merge": "Unisci",
 
-  "pdf.split_hint": "Estrae le pagine dall'intervallo indicato (1-based, incluse) in un nuovo PDF.",
-  "pdf.split_from": "Da pagina",
-  "pdf.split_to": "A pagina",
+  "pdf.split_hint": "Scegli le pagine da tenere, per esempio 1-3, 7. Vuoto = tutte.",
   "btn.split": "Estrai",
 
   "scan.hint": "Raddrizza, correggi le ombre, converti in bianco/nero; ritaglio prospettico con 4 angoli.",
@@ -668,5 +666,19 @@
   "err.text_no_room": "Il testo non entra nella pagina da questo punto.",
   "err.form_none": "Questo PDF non ha campi modulo da compilare.",
   "err.form_missing": "Campi non trovati: {names}.",
-  "err.font_missing": "Non posso scrivere questi caratteri: {chars}. Nessun font incluso li contiene."
+  "err.font_missing": "Non posso scrivere questi caratteri: {chars}. Nessun font incluso li contiene.",
+  "pdf.split_into": "Crea",
+  "pdf.split_one": "Un solo PDF",
+  "pdf.split_each": "Un PDF per pagina",
+  "cp.rn.replace": "Sostituisci con",
+  "list.up": "Sposta su: {name}",
+  "list.down": "Sposta giù: {name}",
+  "dyn.files_over_limit": "Il massimo è {max} file: {n} non aggiunti.",
+  "err.named": "{name}: {reason}",
+  "err.split_too_many": "Puoi creare al massimo {max} PDF separati alla volta.",
+  "err.image_too_large": "Immagine troppo grande: {width}×{height} pixel. Il massimo è {max} milioni di pixel.",
+  "err.image_unreadable": "Immagine non leggibile: il file è danneggiato o il formato non corrisponde al nome.",
+  "err.image_unreadable_named": "{name}: immagine non leggibile.",
+  "err.heic_missing": "Su questo PC manca il supporto alle foto HEIC. Reinstalla VersoCon.",
+  "err.too_many_frames": "L'animazione ha {n} fotogrammi: il massimo è {max}."
 }

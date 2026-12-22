@@ -4,6 +4,7 @@ from __future__ import annotations
 import atexit
 import io
 import json
+import logging
 import os
 import re
 import shutil
@@ -16,7 +17,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path, PureWindowsPath
 from typing import Annotated
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -110,6 +111,7 @@ _purge_stale_outputs()
 # Viene cancellata alla chiusura: i file convertiti vivono solo finché l'app è aperta.
 OUT_DIR = Path(tempfile.mkdtemp(prefix="versocon-"))
 atexit.register(shutil.rmtree, OUT_DIR, ignore_errors=True)
+_LOG = logging.getLogger("versocon")
 # Job in background (progresso + annullo): stato in memoria, file in OUT_DIR.
 JOBS = JobManager(OUT_DIR / "jobs")
 
@@ -117,7 +119,10 @@ JOBS = JobManager(OUT_DIR / "jobs")
 def _why(where: Request | str, error: Exception) -> str:
     """Error text for the user (request or language), translated when it has a key."""
     if isinstance(error, UserError):
-        return t_lang(where if isinstance(where, str) else lang_of(where), error.key, error.params)
+        lang = where if isinstance(where, str) else lang_of(where)
+        params = {name: _why(lang, value) if isinstance(value, UserError) else value
+                  for name, value in error.params.items()}
+        return t_lang(lang, error.key, params)
     return str(error)
 
 
@@ -269,6 +274,13 @@ def _image_size(data: bytes) -> tuple[int, int] | None:
         return None
 
 
+def _upload_size(uf: UploadFile) -> int:
+    uf.file.seek(0, os.SEEK_END)
+    size = uf.file.tell()
+    uf.file.seek(0)
+    return size
+
+
 def _read_upload(request: Request, uf: UploadFile) -> bytes:
     data = _read_capped(uf, 200 * 1024 * 1024)
     name = Path(uf.filename or "").name
@@ -304,40 +316,29 @@ def convert(
     max_side = _sanitize_max_side(max_side)
 
     results = []
-    used: set[str] = set()
-    for i, uf in enumerate(files):
-        stem = Path(uf.filename).stem or f"img{i + 1}"
-        base, n = stem, 1
-        while f"{base}.{imgconv.output_ext(fmt_l)}" in used:
-            n += 1
-            base = f"{stem}-{n}"
+    ext = imgconv.output_ext(fmt_l)
+    for uf in files:
+        name = Path(uf.filename or "").name
         try:
-            data = _read_upload(request, uf)
-        except HTTPException as e:
-            results.append({"name": uf.filename, "error": str(e.detail)})
-            continue
-        ext = imgconv.output_ext(fmt_l)
-        dst_name = f"{base}.{ext}"
-        try:
-            out = imgconv.convert_bytes(
-                data, fmt_l, quality=quality, max_side=max_side, strip_exif=strip_exif
+            pages = imgconv.convert_pages(
+                _read_upload(request, uf), fmt_l, quality=quality, max_side=max_side, strip_exif=strip_exif
             )
-        except Exception as e:  # noqa: BLE001 - report per-file errors to UI
-            results.append({"name": uf.filename, "error": f"decode failed: {e}"})
+        except HTTPException as e:
+            results.append({"name": name, "error": str(e.detail)})
             continue
-        dst = OUT_DIR / dst_name
-        dst.write_bytes(out)
-        used.add(dst_name)
-        entry = {
-            "name": dst_name,
-            "src": uf.filename,
-            "size": len(out),
-            "download": f"/api/file/{dst_name}",
-        }
-        dims = _image_size(out)
-        if dims:
-            entry["width"], entry["height"] = dims
-        results.append(entry)
+        except UserError as e:
+            results.append({"name": name, "error": _why(request, e)})
+            continue
+        except Exception:  # noqa: BLE001 - un file guasto non ferma gli altri
+            _LOG.exception("conversione immagine")
+            results.append({"name": name, "error": T(request, "err.image_unreadable")})
+            continue
+        for number, out in enumerate(pages, start=1):
+            entry = _save_named_output(name, f"-pag{number:02d}" if len(pages) > 1 else "", ext, out)
+            dims = _image_size(out)
+            if dims:
+                entry["width"], entry["height"] = dims
+            results.append(entry)
 
     ok = [r for r in results if "error" not in r]
     if not ok:
@@ -354,22 +355,19 @@ def download_file(request: Request, name: str):
 
 
 @app.get("/api/download")
-def download_zip(request: Request, names: str):
-    """Zip dei file separati da virgola (parametro names)."""
-    items = [n.strip() for n in (names or "").split(",") if n.strip()]
+def download_zip(request: Request, names: list[str] = Query(...)):
+    """Zip dei file indicati: ripetere `names`, o separarli con una virgola.
+
+    Una virgola può far parte del nome: il nome intero, se esiste, ha la precedenza.
+    """
+    items: list[str] = []
+    for value in names:
+        path = safe_child(OUT_DIR, value)
+        items += [value] if path is not None and path.is_file() else [n.strip() for n in value.split(",") if n.strip()]
+    items = [name for name in items if (path := safe_child(OUT_DIR, name)) is not None and path.is_file()]
     if not items:
         raise HTTPException(400, T(request, "api.no_files_specified"))
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        for n in items:
-            p = safe_child(OUT_DIR, n)
-            if p is not None and p.is_file():
-                zf.write(p, p.name)
-    return Response(
-        buf.getvalue(),
-        media_type="application/zip",
-        headers={"Content-Disposition": 'attachment; filename="versocon.zip"'},
-    )
+    return download_selected_zip(request, items)
 
 
 @app.post("/api/download")
@@ -414,29 +412,19 @@ def convert_pdf_to_images(
         ext = docconv.pdf_to_image_ext(fmt)
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
+    results: list[dict] = []
     try:
-        pages = docconv.pdf_to_images(data, ext, dpi=dpi, quality=quality)
+        total = toolconv.pdf_page_count(data)
+        digits = max(2, len(str(total)))
+        for number, image in enumerate(docconv.iter_pdf_images(data, ext, dpi=dpi, quality=quality), start=1):
+            suffix = f"-pag{number:0{digits}d}"
+            results.append(_save_named_output(name, suffix, imgconv.output_ext(ext), image))
     except Exception as e:  # noqa: BLE001 - PDF corrotto / non supportato
-        raise HTTPException(400, T(request, "api.pdf_unreadable", detail=str(e)))
-
-    results = []
-    used: set[str] = set()
-    stem = Path(file.filename).stem or "pagina"
-    for i, page_bytes in enumerate(pages, start=1):
-        base, n = f"{stem}-pag{i:02d}", 1
-        while f"{base}.{ext}" in used:
-            n += 1
-            base = f"{stem}-pag{i:02d}-{n}"
-        name = f"{base}.{ext}"
-        dst = OUT_DIR / name
-        dst.write_bytes(page_bytes)
-        used.add(name)
-        results.append({
-            "name": name,
-            "src": file.filename,
-            "size": len(page_bytes),
-            "download": f"/api/file/{name}",
-        })
+        for entry in results:
+            (OUT_DIR / entry["name"]).unlink(missing_ok=True)
+        if isinstance(e, UserError):
+            raise HTTPException(400, _why(request, e)) from e
+        raise HTTPException(400, T(request, "api.pdf_unreadable", detail=str(e))) from e
     if not results:
         raise HTTPException(422, T(request, "api.no_pages_found"))
     return {"results": results, "pages": len(results)}
@@ -452,17 +440,17 @@ def convert_images_to_pdf(
         raise HTTPException(400, T(request, "api.no_files"))
     if len(files) > docconv.MAX_IMAGES_PER_PDF:
         raise HTTPException(400, T(request, "api.max_images_per_pdf", max=docconv.MAX_IMAGES_PER_PDF, n=len(files)))
-    payload: list[tuple[str, bytes]] = []
+    payload = []
     for f in files:
         fname = Path(f.filename or "").name
         if not docconv.image_is_supported(fname):
             raise HTTPException(400, T(request, "api.img_format_unsupported", name=fname))
-        raw = _read_capped(f, docconv.MAX_DOC_BYTES)
-        if not raw:
+        size = _upload_size(f)
+        if not size:
             raise HTTPException(400, T(request, "api.file_empty_named", name=fname))
-        if len(raw) > docconv.MAX_DOC_BYTES:
+        if size > docconv.MAX_DOC_BYTES:
             raise HTTPException(400, T(request, "api.file_100mb_limit", name=fname))
-        payload.append((fname, raw))
+        payload.append((fname, f.file.read))
     ms = None
     if max_side is not None and max_side != "":
         try:
@@ -476,15 +464,8 @@ def convert_images_to_pdf(
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001 - PDF generation failure
         raise HTTPException(500, T(request, "api.pdf_gen_failed", detail=str(e)))
-    name = "versocon.pdf"
-    dst = OUT_DIR / name
-    dst.write_bytes(out)
     return {
-        "results": [{
-            "name": name,
-            "size": len(out),
-            "download": f"/api/file/{name}",
-        }],
+        "results": [_save_named_output("versocon.pdf", "", "pdf", out)],
         "images": len(payload),
     }
 
@@ -518,37 +499,19 @@ def _save_video_upload(request: Request, file: UploadFile, dest_dir: Path | None
     return src, vname
 
 
-def _video_out_path(stem: str, ext: str) -> tuple[str, Path]:
-    """Nome di uscita univoco in OUT_DIR per il video dato."""
-    dst_name, n = f"{stem}.{ext}", 1
-    while (OUT_DIR / dst_name).exists():
-        n += 1
-        dst_name = f"{stem}-{n}.{ext}"
-    return dst_name, OUT_DIR / dst_name
-
-
-def _video_result(dst_name: str, src_name: str, dst: Path, size: int) -> dict:
-    """Payload standard di risposta per un output video."""
-    return {
-        "results": [{
-            "name": dst_name,
-            "src": src_name,
-            "size": size,
-            "download": f"/api/file/{dst_name}",
-        }],
-    }
-
-
 def _video_run(src_name: str, src: Path, out_ext: str, task) -> dict:
     """Esegue un'operazione video con uscita univoca e pulizia del sorgente."""
-    stem = Path(src_name).stem or "video"
-    dst_name, dst = _video_out_path(stem, out_ext)
+    dst = None
     try:
-        size = task(dst)
+        dst = _reserve_output(src_name, "", out_ext)
+        task(dst)
+        return {"results": [_output_entry(dst, src_name)]}
+    except BaseException:
+        if dst is not None:
+            dst.unlink(missing_ok=True)
+        raise
     finally:
-        if src.exists():
-            src.unlink()
-    return _video_result(dst_name, src_name, dst, size)
+        src.unlink(missing_ok=True)
 
 
 def _video_convert_run(lang: str, src: Path, src_name: str, fmt: str, crf,
@@ -582,7 +545,7 @@ def _video_audio_run(lang: str, src: Path, src_name: str, fmt: str,
     """Estrazione audio mp3/m4a, condivisa tra endpoint sincrono e job."""
     out_ext = (fmt or "mp3").lower().lstrip(".")
     if out_ext not in vidconv._AUDIO_OUT:
-        raise HTTPException(400, f"Formato audio di uscita non supportato: {fmt}")
+        raise HTTPException(400, t_lang(lang, "api.out_format_unsupported", fmt=fmt))
 
     def task(dst):
         try:
@@ -719,15 +682,8 @@ def merge_pdfs(request: Request, files: list[UploadFile] = File(...)):
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.merge_failed", detail=str(e)))
-    name = "versocon_merged.pdf"
-    dst = OUT_DIR / name
-    dst.write_bytes(out)
     return {
-        "results": [{
-            "name": name,
-            "size": len(out),
-            "download": f"/api/file/{name}",
-        }],
+        "results": [_save_named_output("versocon_merged.pdf", "", "pdf", out)],
         "inputs": len(payload),
         "pages": toolconv.pdf_page_count(out),
     }
@@ -737,29 +693,28 @@ def merge_pdfs(request: Request, files: list[UploadFile] = File(...)):
 def split_pdf(
     request: Request,
     file: UploadFile = File(...),
+    pages: str = Form(""),
+    separate: bool = Form(False),
     start: int | None = Form(None),
     end: int | None = Form(None),
 ):
-    """Estrae le pagine [start, end] (1-based, incluse) in un nuovo PDF."""
+    """Estrae le pagine scritte come "1-3, 7" (o da `start` a `end`).
+
+    Con `separate` crea un PDF per ogni pagina.
+    """
     data = _read_pdf_upload(request, file)
+    if not pages.strip() and (start is not None or end is not None):
+        pages = f"{1 if start is None else start}-{'' if end is None else end}"
     try:
-        out, pages, total = toolconv.split_pdf(data, start=start, end=end)
+        parts, count, total = toolconv.split_pages(data, pages, separate=separate)
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.pages_extract_failed", detail=str(e)))
-    stem = Path(file.filename).stem or "pdf"
-    name = f"{stem}_pag{start}-{end}.pdf"
-    dst = OUT_DIR / name
-    dst.write_bytes(out)
+    name = Path(file.filename or "").name
     return {
-        "results": [{
-            "name": name,
-            "src": file.filename,
-            "size": len(out),
-            "download": f"/api/file/{name}",
-        }],
-        "pages": pages,
+        "results": [_save_named_output(name, f"_pag{label}", "pdf", out) for label, out in parts],
+        "pages": count,
         "total_pages_source": total,
     }
 
@@ -773,19 +728,19 @@ def rename_preview_endpoint(
     start: int = Form(1),
     step: int = Form(1),
     sep: str = Form("-"),
+    replace: str = Form(""),
 ):
     """Anteprima della rinomina: restituisce la corrispondenza vecchio→nuovo."""
     if not names:
         raise HTTPException(400, T(request, "api.no_names"))
     if len(names) > MAX_BATCH_FILES:
         raise HTTPException(400, T(request, "api.too_many_names", max=MAX_BATCH_FILES))
-    payload = [(n, b"") for n in names]
     try:
-        renamed = toolconv.rename_files(payload, mode=mode, value=value, start=start, step=step)
+        renamed = toolconv.rename_preview(names, mode=mode, value=value, start=start, step=step,
+                                          sep=sep, replace=replace)
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
-    mapping = [(o, n) for (o, _), (n, _) in zip(payload, renamed)]
-    return {"mapping": [{"from": o, "to": n} for o, n in mapping]}
+    return {"mapping": [{"from": o, "to": n} for o, n in zip(names, renamed)]}
 
 
 @app.post("/api/rename-batch")
@@ -797,6 +752,7 @@ def rename_batch(
     start: int = Form(1),
     step: int = Form(1),
     sep: str = Form("-"),
+    replace: str = Form(""),
 ):
     """Rinomina un batch di file secondo pattern e restituisce uno ZIP."""
     if not files:
@@ -805,15 +761,14 @@ def rename_batch(
         raise HTTPException(400, T(request, "api.too_many_files", max=MAX_BATCH_FILES, n=len(files)))
     names = [Path(f.filename or "").name for f in files]
     for name, f in zip(names, files):
-        f.file.seek(0, os.SEEK_END)
-        size = f.file.tell()
-        f.file.seek(0)
+        size = _upload_size(f)
         if not size:
             raise HTTPException(400, T(request, "api.file_empty_named", name=name))
         if size > MAX_RENAME_FILE_BYTES:
             raise HTTPException(400, T(request, "api.file_200mb_limit", name=name))
     try:
-        renamed = toolconv.rename_preview(names, mode=mode, value=value, start=start, step=step)
+        renamed = toolconv.rename_preview(names, mode=mode, value=value, start=start, step=step,
+                                          sep=sep, replace=replace)
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
     # Lo ZIP va su disco a blocchi: in RAM resta un solo blocco alla volta,
@@ -842,8 +797,8 @@ def rename_batch(
 # ──────────────────────────────────────────────────────────────────────────────
 # Compressione: immagine + PDF
 # ──────────────────────────────────────────────────────────────────────────────
-def _save_named_output(name: str, suffix: str, ext: str, data: bytes) -> dict:
-    """Save a portable output name without overwriting an earlier result."""
+def _reserve_output(name: str, suffix: str, ext: str) -> Path:
+    """Create an empty file with a portable name no other result is using."""
     stem = Path(name.replace("\\", "/")).stem
     stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", stem)
     stem = stem.encode("utf-8")[:180].decode("utf-8", errors="ignore").strip(" .") or "image"
@@ -854,20 +809,29 @@ def _save_named_output(name: str, suffix: str, ext: str, data: bytes) -> dict:
     while True:
         dst = OUT_DIR / (f"{base}.{ext}" if n == 1 else f"{base}-{n}.{ext}")
         try:
-            output = dst.open("xb")
+            dst.open("xb").close()
+            return dst
         except FileExistsError:
             n += 1
-            continue
-        try:
-            with output:
-                output.write(data)
-        except OSError:
-            dst.unlink(missing_ok=True)
-            raise
-        return {
-            "name": dst.name, "src": name, "size": len(data),
-            "download": f"/api/file/{urllib.parse.quote(dst.name, safe='')}",
-        }
+
+
+def _output_entry(dst: Path, src: str) -> dict:
+    """Result as the interface expects it, with a link that survives any name."""
+    return {
+        "name": dst.name, "src": src, "size": dst.stat().st_size,
+        "download": f"/api/file/{urllib.parse.quote(dst.name, safe='')}",
+    }
+
+
+def _save_named_output(name: str, suffix: str, ext: str, data: bytes) -> dict:
+    """Save a result without overwriting an earlier one."""
+    dst = _reserve_output(name, suffix, ext)
+    try:
+        dst.write_bytes(data)
+    except OSError:
+        dst.unlink(missing_ok=True)
+        raise
+    return _output_entry(dst, name)
 
 
 @app.post("/api/convert-table")
@@ -1031,22 +995,13 @@ def compress_pdf(
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.pdf_compress_failed", detail=str(e)))
-    stem = Path(name).stem or "pdf"
-    lvl = (level or "medium").lower()
-    dst_name, n = f"{stem}_c-{lvl}.pdf", 1
-    while (OUT_DIR / dst_name).exists():
-        n += 1
-        dst_name = f"{stem}_c-{lvl}-{n}.pdf"
-    dst = OUT_DIR / dst_name
-    dst.write_bytes(out)
+    entry = _save_named_output(name, f"_c-{meta['level']}", "pdf", out)
     src_size = len(data)
     saved_pct = round(100 - (len(out) / src_size * 100)) if src_size else 0
     return {
         "results": [{
-            "name": dst_name, "src": name,
-            "size": len(out), "src_size": src_size,
+            **entry, "src_size": src_size,
             "saved_pct": max(0, saved_pct),
-            "download": f"/api/file/{dst_name}",
             **{k: v for k, v in meta.items() if k != "size"},
         }],
     }
@@ -1095,14 +1050,7 @@ def pdf_to_text(
         if native:
             warning = T(request, "api.ocr_forced_native", n=native, total=len(pages_text))
 
-    stem = Path(name).stem or "pdf"
-    dst_name, n = f"{stem}.txt", 1
-    while (OUT_DIR / dst_name).exists():
-        n += 1
-        dst_name = f"{stem}-{n}.txt"
-    dst = OUT_DIR / dst_name
     text = "\n\n".join(t.strip("\n") for t in pages_text if t.strip())
-    dst.write_text(text, encoding="utf-8", newline="\n")
 
     pages_out = [
         {
@@ -1115,11 +1063,7 @@ def pdf_to_text(
     payload = {
         "pages": pages_out,
         "text": text,
-        "results": [{
-            "name": dst_name, "src": name,
-            "size": dst.stat().st_size,
-            "download": f"/api/file/{dst_name}",
-        }],
+        "results": [_save_named_output(name, "", "txt", text.encode("utf-8"))],
         "ocr_available": ocr_available,
     }
     if warning:
@@ -1239,7 +1183,6 @@ def _scan_clean_core(
     Errore per-file dentro i results; 422 se nessun file riesce.
     """
     results = []
-    used: set[str] = set()
     total = len(payload)
     for i, (name, load, err) in enumerate(payload):
         check_cancelled(cancel)
@@ -1250,7 +1193,6 @@ def _scan_clean_core(
         if not scanconv.is_scan_input(name):
             results.append({"name": name, "error": t_lang(lang, "api.file_type_unsupported", name=name)})
             continue
-        stem = Path(name).stem or f"scan{i + 1}"
         try:
             data = load()
             if Path(name).suffix.lower() == ".pdf":
@@ -1258,32 +1200,25 @@ def _scan_clean_core(
                     data, deskew=deskew, antishadow=antishadow, binarize=binarize,
                     corners=corners, dpi=dpi_v, progress=progress, cancel=cancel,
                 )
-                ext = ".pdf"
+                ext = "pdf"
             else:
                 out = scanconv.clean_bytes(
                     data, deskew=deskew, antishadow=antishadow, binarize=binarize,
                     corners=corners, fmt=fmt_l, quality=quality, cancel=cancel,
                 )
-                ext = scanconv.output_ext(fmt_l)
+                ext = scanconv.output_ext(fmt_l).lstrip(".")
         except OperationCancelled:
             raise
         except HTTPException as e:
             results.append({"name": name, "error": str(e.detail)})
             continue
+        except UserError as e:
+            results.append({"name": name, "error": _why(lang, e)})
+            continue
         except Exception as e:  # noqa: BLE001 - errore per-file riportato alla UI
             results.append({"name": name, "error": t_lang(lang, "api.scan_clean_failed", detail=str(e))})
             continue
-        dst_name, n = f"{stem}_clean{ext}", 1
-        while (OUT_DIR / dst_name).exists() or dst_name in used:
-            n += 1
-            dst_name = f"{stem}_clean-{n}{ext}"
-        dst = OUT_DIR / dst_name
-        dst.write_bytes(out)
-        used.add(dst_name)
-        results.append({
-            "name": dst_name, "src": name, "size": len(out),
-            "download": f"/api/file/{dst_name}",
-        })
+        results.append(_save_named_output(name, "_clean", ext, out))
         report(progress, i + 1, total, "files")
 
     ok = [r for r in results if "error" not in r]

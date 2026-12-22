@@ -286,9 +286,59 @@
   }
 
   function downloadResultsZip() {
-    const names = results.filter((r) => !r.error).map((r) => r.name).join(",");
-    if (!names) return;
-    window.location.href = `/api/download?names=${encodeURIComponent(names)}`;
+    downloadZip(results);
+  }
+
+  /** One ZIP with exactly these results; names travel one by one, so commas are safe. */
+  function downloadZip(entries) {
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = "/api/download";
+    form.hidden = true;
+    for (const entry of entries.filter((item) => !item.error)) {
+      const field = document.createElement("input");
+      field.type = "hidden";
+      field.name = "names";
+      field.value = entry.name;
+      form.append(field);
+    }
+    if (!form.childElementCount) return;
+    document.body.append(form);
+    form.requestSubmit();
+    form.remove();
+  }
+
+  /** Add files to a list without silent losses: duplicates are ignored, the limit is announced. */
+  function addFiles(list, added, max) {
+    const same = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+    const fresh = added.filter((file) => !list.some((known) => same(known, file)));
+    const room = Math.max(0, max - list.length);
+    list.push(...fresh.slice(0, room));
+    if (fresh.length > room) showToast(IC.t("dyn.files_over_limit", { max, n: fresh.length - room }), "warn");
+  }
+
+  /** File list whose order matters: each row can move up, move down or be removed. */
+  function renderOrderedList(root, files, changed) {
+    root.hidden = !files.length;
+    const row = (file, i) => `<li class="file" data-i="${i}"><span class="ficon">${i + 1}</span>
+      <span class="fname" title="${esc(file.name)}">${esc(file.name)}</span><span class="fsize">${fmtBytes(file.size)}</span>
+      <button type="button" class="rm" data-move="-1" aria-label="${esc(IC.t("list.up", { name: file.name }))}" ${i ? "" : "disabled"}>↑</button>
+      <button type="button" class="rm" data-move="1" aria-label="${esc(IC.t("list.down", { name: file.name }))}" ${i < files.length - 1 ? "" : "disabled"}>↓</button>
+      <button type="button" class="rm" data-rm aria-label="${esc(IC.t("list.remove"))}: ${esc(file.name)}">✕</button></li>`;
+    root.innerHTML = files.map(row).join("");
+    root.onclick = (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      const i = Number(button.closest("[data-i]").dataset.i);
+      const [file] = files.splice(i, 1);
+      const step = Number(button.dataset.move || 0);
+      if (step) files.splice(i + step, 0, file);
+      changed();
+      const next = step
+        ? root.children[i + step].querySelector(`[data-move="${step}"]:not(:disabled), [data-move]:not(:disabled)`)
+        : root.children[Math.min(i, files.length - 1)]?.querySelector("[data-rm]");
+      next?.focus();
+    };
   }
 
   btnZip.addEventListener("click", downloadResultsZip);
@@ -467,20 +517,7 @@
       setStatus("job.cancelling");
     });
     zip.addEventListener("click", () => {
-      const form = document.createElement("form");
-      form.method = "POST";
-      form.action = "/api/download";
-      form.hidden = true;
-      for (const entry of entries.filter((item) => !item.error)) {
-        const field = document.createElement("input");
-        field.type = "hidden";
-        field.name = "names";
-        field.value = entry.name;
-        form.append(field);
-      }
-      document.body.append(form);
-      form.requestSubmit();
-      form.remove();
+      downloadZip(entries);
     });
     start.addEventListener("click", async () => {
       if (busy || !queue.length) return;
@@ -1368,7 +1405,6 @@
   const pdfDpi = $("#pdfDpi");
   const pdfDpiVal = $("#pdfDpiVal");
   const btnPdfConvert = $("#btnPdfConvert");
-  const btnPdfZip = $("#btnPdfZip");
   let pdfFile = null;
 
   function syncPdfQuality() {
@@ -1410,53 +1446,24 @@
     }
   });
 
-  btnPdfZip.addEventListener("click", () => {
-    const names = results.filter((r) => !r.error).map((r) => r.name).join(",");
-    window.location.href = `/api/download?names=${encodeURIComponent(names)}`;
-  });
-
   /* ---------- Immagini -> PDF ---------- */
   const imgToPdfListEl = $("#imgToPdfList");
   const btnImgToPdf = $("#btnImgToPdf");
   const imgToPdfMaxSide = $("#imgToPdfMaxSide");
-  let imgToPdfFiles = [];
-  const IMG_PDF_EXT_RE = /\.(jpe?g|png|webp|bmp|tiff?)$/i;
+  const imgToPdfFiles = [];
+  const IMG_PDF_EXT_RE = /\.(jpe?g|png|webp|bmp|tiff?|gif|hei[cf])$/i;
 
   $("input#imgToPdfIn").addEventListener("change", function () {
     const added = [...this.files];
     this.value = "";
-    for (const f of added) {
-      if (!IMG_PDF_EXT_RE.test(f.name)) {
-        showToast(IC.t("dyn.fmt_unsupported", { name: f.name }), "err");
-        continue;
-      }
-      if (imgToPdfFiles.some((x) => x.name === f.name && x.size === f.size)) continue;
-      imgToPdfFiles.push(f);
-    }
-    imgToPdfFiles = imgToPdfFiles.slice(0, 50);
+    const wrong = added.find((f) => !IMG_PDF_EXT_RE.test(f.name));
+    if (wrong) showToast(IC.t("dyn.fmt_unsupported", { name: wrong.name }), "err");
+    addFiles(imgToPdfFiles, added.filter((f) => IMG_PDF_EXT_RE.test(f.name)), 300);
     renderImgToPdf();
   });
 
   function renderImgToPdf() {
-    if (!imgToPdfFiles.length) {
-      imgToPdfListEl.hidden = true;
-      return;
-    }
-    imgToPdfListEl.hidden = false;
-    imgToPdfListEl.innerHTML = imgToPdfFiles
-      .map(
-        (f, i) => `<li class="file" data-i="${i}"><span class="ficon">${i + 1}</span>
-          <span class="fname">${esc(f.name)}</span><span class="fsize">${fmtBytes(f.size)}</span>
-          <button class="rm" data-rm aria-label="${IC.t("list.remove")}">✕</button></li>`
-      )
-      .join("");
-    imgToPdfListEl.onclick = (e) => {
-      const btn = e.target.closest(".rm");
-      if (!btn) return;
-      const li = btn.closest("[data-i]");
-      imgToPdfFiles.splice(+li.dataset.i, 1);
-      renderImgToPdf();
-    };
+    renderOrderedList(imgToPdfListEl, imgToPdfFiles, renderImgToPdf);
   }
 
   btnImgToPdf.addEventListener("click", async () => {
@@ -1662,32 +1669,17 @@
   const mergeIn = $("input#mergeIn");
   const mergeListEl = $("#mergeList");
   const btnMerge = $("#btnMerge");
-  let mergeFiles = [];
+  const mergeFiles = [];
   mergeIn.addEventListener("change", function () {
-    for (const f of [...this.files]) {
-      if (!f.name.toLowerCase().endsWith(".pdf")) { showToast(IC.t("dyn.not_pdf", { name: f.name }), "err"); continue; }
-      if (mergeFiles.some((x) => x.name === f.name && x.size === f.size)) continue;
-      mergeFiles.push(f);
-    }
-    mergeFiles = mergeFiles.slice(0, 40);
+    const added = [...this.files];
+    const wrong = added.find((f) => !f.name.toLowerCase().endsWith(".pdf"));
+    if (wrong) showToast(IC.t("dyn.not_pdf", { name: wrong.name }), "err");
+    addFiles(mergeFiles, added.filter((f) => f.name.toLowerCase().endsWith(".pdf")), 40);
     this.value = "";
     renderMergeList();
   });
   function renderMergeList() {
-    if (!mergeFiles.length) { mergeListEl.hidden = true; return; }
-    mergeListEl.hidden = false;
-    mergeListEl.innerHTML = mergeFiles
-      .map((f, i) => `<li class="file" data-i="${i}"><span class="ficon">${i + 1}</span>
-        <span class="fname">${esc(f.name)}</span><span class="fsize">${fmtBytes(f.size)}</span>
-        <button class="rm" data-rm aria-label="${IC.t("list.remove")}">✕</button></li>`)
-      .join("");
-    mergeListEl.onclick = (e) => {
-      const btn = e.target.closest(".rm");
-      if (!btn) return;
-      const li = btn.closest("[data-i]");
-      mergeFiles.splice(+li.dataset.i, 1);
-      renderMergeList();
-    };
+    renderOrderedList(mergeListEl, mergeFiles, renderMergeList);
   }
   btnMerge.addEventListener("click", async () => {
     if (mergeFiles.length < 2) return showToast(IC.t("dyn.need_2_pdfs"), "err");
@@ -1710,8 +1702,8 @@
 
   /* --- Estrai pagine --- */
   const splitIn = $("input#splitIn");
-  const splitStart = $("#splitStart");
-  const splitEnd = $("#splitEnd");
+  const splitPages = $("#splitPages");
+  const splitMode = $("#splitMode");
   const btnSplit = $("#btnSplit");
   let splitFile = null;
   splitIn.addEventListener("change", function () { splitFile = this.files[0] || null; this.value = ""; });
@@ -1719,8 +1711,8 @@
     if (!splitFile) return showToast(IC.t("dyn.pick_pdf_first"), "err");
     const fd = new FormData();
     fd.append("file", splitFile);
-    if (splitStart.value) fd.append("start", splitStart.value);
-    if (splitEnd.value) fd.append("end", splitEnd.value);
+    fd.append("pages", splitPages.value.trim());
+    fd.append("separate", String(splitMode.value === "each"));
     btnSplit.disabled = true; btnSplit.textContent = IC.t("btn.extracting_pages");
     try {
       const res = await fetch("/api/split-pdf", { method: "POST", body: fd });
@@ -1741,6 +1733,8 @@
   const renameValue = $("#renameValue");
   const renameValueLabel = $("#renameValueLabel");
   const renameNumRow = $("#renameNumRow");
+  const renameReplaceRow = $("#renameReplaceRow");
+  const renameReplace = $("#renameReplace");
   const renameStart = $("#renameStart");
   const renameStep = $("#renameStep");
   const renameSep = $("#renameSep");
@@ -1749,20 +1743,17 @@
   const renamePreviewEl = $("#renamePreview");
   const btnRename = $("#btnRename");
   const btnRenamePreview = $("#btnRenamePreview");
-  let renameFiles = [];
+  const renameFiles = [];
   renameIn.addEventListener("change", function () {
-    for (const f of [...this.files]) {
-      if (renameFiles.some((x) => x.name === f.name && x.size === f.size)) continue;
-      renameFiles.push(f);
-    }
-    renameFiles = renameFiles.slice(0, 500);
+    addFiles(renameFiles, [...this.files], 500);
     this.value = "";
-    renameListEl.hidden = !renameFiles.length;
-    renameListEl.innerHTML = renameFiles
-      .map((f) => `<li class="file"><span class="fname">${esc(f.name)}</span><span class="fsize">${fmtBytes(f.size)}</span></li>`)
-      .join("");
-    btnRenamePreview.hidden = !renameFiles.length;
+    renderRenameList();
   });
+  function renderRenameList() {
+    renderOrderedList(renameListEl, renameFiles, renderRenameList);
+    btnRenamePreview.hidden = !renameFiles.length;
+    renamePreviewEl.hidden = true;
+  }
   function renameLabelFor(mode) {
     if (mode === "prefix") return IC.t("cp.rn.label_prefix");
     if (mode === "suffix") return IC.t("cp.rn.label_suffix");
@@ -1772,16 +1763,21 @@
   renameMode.addEventListener("change", () => {
     renameValueLabel.textContent = renameLabelFor(renameMode.value);
     renameNumRow.hidden = renameMode.value !== "number";
+    renameReplaceRow.hidden = renameMode.value !== "find";
   });
   function buildRenameForm() {
     const fd = new FormData();
     renameFiles.forEach((f) => fd.append("files", f));
+    return addRenameRule(fd);
+  }
+  function addRenameRule(fd) {
     fd.append("mode", renameMode.value);
     fd.append("value", renameValue.value || "");
+    if (renameMode.value === "find") fd.append("replace", renameReplace.value);
     if (renameMode.value === "number") {
       fd.append("start", renameStart.value || "1");
       fd.append("step", renameStep.value || "1");
-      fd.append("sep", renameSep.value || "-");
+      fd.append("sep", renameSep.value);
     }
     return fd;
   }
@@ -1790,13 +1786,7 @@
     const names = renameFiles.map((f) => f.name);
     const fd = new FormData();
     names.forEach((n) => fd.append("names", n));
-    fd.append("mode", renameMode.value);
-    fd.append("value", renameValue.value || "");
-    if (renameMode.value === "number") {
-      fd.append("start", renameStart.value || "1");
-      fd.append("step", renameStep.value || "1");
-      fd.append("sep", renameSep.value || "-");
-    }
+    addRenameRule(fd);
     try {
       const res = await fetch("/api/rename-preview", { method: "POST", body: fd });
       const data = await res.json();
@@ -3419,7 +3409,7 @@
         .then(() => { scanOutCanvas.hidden = false; })
         .catch(() => { scanOut.hidden = true; });
     } else {
-      scanOutImg.src = encodeURI(entry.download);
+      scanOutImg.src = entry.download;
       scanOutImg.hidden = false;
     }
   }

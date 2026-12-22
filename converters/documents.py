@@ -2,21 +2,27 @@
 from __future__ import annotations
 
 import io
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 import pymupdf
 from PIL import Image
 
+from . import imaging
+from .errors import UserError
+from .images import _open
+from .pdfdoc import open_pdf
 from .raster import fit_zoom
-from .safeimage import open_image
 
 PDF_TO_IMAGE_OUT = ("jpeg", "png", "webp")
-IMAGES_TO_PDF_IN = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff")
+IMAGES_TO_PDF_IN = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".gif", ".heic", ".heif")
 MAX_DOC_BYTES = 100 * 1024 * 1024
-MAX_DOC_PAGES = 60
-MAX_IMAGES_PER_PDF = 50
+MAX_DOC_PAGES = 1000
+MAX_IMAGES_PER_PDF = 300
 DEFAULT_DPI = 150
 JPEG_Q = 92
+A4 = (595.0, 842.0)  # points, portrait
+SCREEN_DPI = 96
 
 
 def pdf_to_image_ext(out_format: str) -> str:
@@ -40,82 +46,91 @@ def sanitize_dpi(dpi) -> int:
     return max(72, min(600, v))
 
 
-def _pil_to_bytes(img: Image.Image, out: str, quality: int | None) -> bytes:
-    if out not in ("png",) and img.mode not in ("RGB", "L"):
-        bg = Image.new("RGB", img.size, (255, 255, 255))
-        fg = img.convert("RGBA")
-        bg.paste(fg, mask=fg.split()[-1])
-        img = bg
-    buf = io.BytesIO()
-    if out == "jpeg":
-        img.save(buf, format="JPEG", quality=quality or JPEG_Q, optimize=True)
-    elif out == "png":
-        img.save(buf, format="PNG")
-    else:
-        img.save(buf, format="WEBP", quality=quality or JPEG_Q)
-    return buf.getvalue()
-
-
-def pdf_to_images(
-    data: bytes,
-    out_format: str = "jpeg",
-    dpi: int | None = None,
-    quality: int | None = None,
-) -> list[bytes]:
-    """Ogni pagina del PDF diventa un'immagine (max MAX_DOC_PAGES pagine)."""
+def iter_pdf_images(
+    data: bytes, out_format: str = "jpeg", dpi: int | None = None, quality: int | None = None,
+) -> Iterator[bytes]:
+    """One image per page, produced one at a time so long documents fit in memory."""
     out = pdf_to_image_ext(out_format)
-    if not data:
-        raise ValueError("PDF vuoto")
-    doc = pymupdf.Document(stream=data, filetype="pdf")
+    doc = open_pdf(data, max_pages=MAX_DOC_PAGES)
     try:
-        n = min(doc.page_count, MAX_DOC_PAGES)
         zoom = sanitize_dpi(dpi) / 72.0
-        out_bytes = []
-        for i in range(n):
-            page = doc[i]
+        for page in doc:
             z = fit_zoom(page.rect.width, page.rect.height, zoom)
             pix = page.get_pixmap(matrix=pymupdf.Matrix(z, z), alpha=False)
             img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
-            out_bytes.append(_pil_to_bytes(img, out, quality))
-        return out_bytes
+            yield imaging.encode(img, out, quality or JPEG_Q, dpi=(z * 72, z * 72))
     finally:
         doc.close()
 
 
-def images_to_pdf(files: list[tuple[str, bytes]], max_side: int | None = None) -> bytes:
-    """Immagini -> un unico PDF, un'immagine per pagina."""
-    if not isinstance(files, (list, tuple)) or not files:
+def pdf_to_images(
+    data: bytes, out_format: str = "jpeg", dpi: int | None = None, quality: int | None = None,
+) -> list[bytes]:
+    """Every page of the PDF as an image."""
+    return list(iter_pdf_images(data, out_format, dpi, quality))
+
+
+def _page_size(width: int, height: int, dpi: tuple[float, float] | None) -> tuple[float, float]:
+    """Printed size of the image, never larger than an A4 sheet turned like it."""
+    x, y = dpi or (SCREEN_DPI, SCREEN_DPI)
+    w, h = width * 72 / x, height * 72 / y
+    sheet = A4 if h >= w else A4[::-1]
+    scale = min(1.0, sheet[0] / w, sheet[1] / h)
+    return w * scale, h * scale
+
+
+def _pdf_image(img: Image.Image, raw: bytes, max_side: int | None) -> tuple[bytes, tuple[int, int]]:
+    """Bytes to embed: the original JPEG when possible, otherwise the lightest faithful copy."""
+    turned = imaging.upright(img)
+    page, icc = imaging.normalized(turned, alpha=False)
+    sized = imaging.fit_side(page, max_side)
+    untouched = sized is page and turned.size == img.size and img.getexif().get(0x0112, 1) == 1
+    if untouched and img.format == "JPEG" and img.mode in ("RGB", "L"):
+        return raw, sized.size
+    jpeg = imaging.encode(sized, "jpeg", JPEG_Q, icc=icc)
+    if img.format in ("PNG", "GIF", "BMP", "TIFF"):
+        # Screenshots and line art: lossless is both sharper and smaller.
+        png = imaging.encode(sized, "png", JPEG_Q, icc=icc)
+        if len(png) <= len(jpeg):
+            return png, sized.size
+    return jpeg, sized.size
+
+
+def images_to_pdf(files: Iterable[tuple[str, bytes | Callable[[], bytes]]], max_side: int | None = None) -> bytes:
+    """Images -> one PDF, one page each; every page of a multi-page TIFF is kept.
+
+    The content may be a function returning the bytes, read only when needed.
+    """
+    files = list(files or [])
+    if not files:
         raise ValueError("Nessuna immagine da convertire")
     if len(files) > MAX_IMAGES_PER_PDF:
         raise ValueError(f"Massimo {MAX_IMAGES_PER_PDF} immagini per PDF (ne sono {len(files)})")
-
-    pages: list[bytes] = []
-    for _name, raw in files:
-        if not raw:
-            raise ValueError("File vuoto")
-        img = open_image(io.BytesIO(raw))
-        if img.format not in ("JPEG", "JPG", "PNG", "WEBP", "BMP", "TIFF"):
-            raise ValueError("Formato immagine non supportato")
-        if max_side:
-            try:
-                ms = int(max_side)
-            except (TypeError, ValueError):
-                ms = 0
-            if ms > 0:
-                w, h = img.size
-                m = max(w, h)
-                if m > ms:
-                    s = ms / m
-                    img = img.resize((max(1, round(w * s)), max(1, round(h * s))), Image.LANCZOS)
-        if img.mode not in ("RGB", "L"):
-            img = img.convert("RGB")
-        pages.append(_pil_to_bytes(img, "jpeg", JPEG_Q))
-
     doc = pymupdf.Document()
-    for raw in pages:
-        img = open_image(io.BytesIO(raw))
-        page = doc.new_page(width=img.width, height=img.height)
-        page.insert_image(pymupdf.Rect(0, 0, img.width, img.height), stream=raw, keep_proportion=False)
-    out = doc.tobytes(garbage=3, deflate=True)
-    doc.close()
-    return out
+    try:
+        for name, content in files:
+            raw = content() if callable(content) else content
+            if not raw:
+                raise ValueError("File vuoto")
+            try:
+                with _open(raw) as img:
+                    frames = imaging.frame_count(img) if img.format == "TIFF" else 1
+                    if doc.page_count + frames > MAX_DOC_PAGES:
+                        raise UserError("err.pdf_too_many_pages", f"Più di {MAX_DOC_PAGES} pagine",
+                                        n=doc.page_count + frames, max=MAX_DOC_PAGES)
+                    for index in range(frames):
+                        if frames > 1:
+                            img.seek(index)
+                        dpi = imaging.print_dpi(img)
+                        stream, size = _pdf_image(img, raw, max_side)
+                        if dpi and max(size) != max(img.size):
+                            ratio = max(size) / max(img.size)
+                            dpi = (dpi[0] * ratio, dpi[1] * ratio)
+                        width, height = _page_size(*size, dpi)
+                        page = doc.new_page(width=width, height=height)
+                        page.insert_image(page.rect, stream=stream, keep_proportion=False)
+            except (OSError, SyntaxError) as e:
+                raise UserError("err.image_unreadable_named", f"{name}: immagine non leggibile", name=name) from e
+        return doc.tobytes(garbage=3, deflate=True)
+    finally:
+        doc.close()

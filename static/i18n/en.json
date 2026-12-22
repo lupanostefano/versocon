@@ -105,7 +105,7 @@
   "pdf.sub.split": "Extract pages",
   "pdf.sub.edit": "PDF editor",
   "pdf.sub.scan": "Scan cleanup",
-  "pdf.pages_hint": "One photo per page, max 60 pages.",
+  "pdf.pages_hint": "One image for every page of the PDF.",
 
   "pdf.fmt": "Format",
   "pdf.q": "Quality",
@@ -113,7 +113,7 @@
   "pdf.maxside": "Max side (px)",
   "pdf.maxside_hint": "0 or empty = no resize",
   "btn.img2pdf": "Create PDF",
-  "pdf.img2pdf_hint": "Max 50 images per PDF.",
+  "pdf.img2pdf_hint": "Up to 300 images, HEIC included. Pages follow the order of the list.",
   "pdf.ocr": "OCR",
   "pdf.ocr_auto": "Automatic (only pages without text)",
   "pdf.ocr_on": "Force OCR on all pages",
@@ -135,9 +135,7 @@
   "pdf.merge_hint": "Merge 2–40 PDFs into one document, in the chosen order.",
   "btn.merge": "Merge",
 
-  "pdf.split_hint": "Extracts pages from the given range (1-based, inclusive) into a new PDF.",
-  "pdf.split_from": "From page",
-  "pdf.split_to": "To page",
+  "pdf.split_hint": "Choose the pages to keep, for example 1-3, 7. Empty = all.",
   "btn.split": "Extract",
 
   "scan.hint": "Deskew, fix shadows, convert to black & white; perspective crop with 4 corners.",
@@ -666,5 +664,19 @@
   "err.text_no_room": "The text does not fit on the page from this point.",
   "err.form_none": "This PDF has no fields to fill in.",
   "err.form_missing": "Fields not found: {names}.",
-  "err.font_missing": "These characters cannot be written: {chars}. No included font has them."
+  "err.font_missing": "These characters cannot be written: {chars}. No included font has them.",
+  "pdf.split_into": "Create",
+  "pdf.split_one": "A single PDF",
+  "pdf.split_each": "One PDF per page",
+  "cp.rn.replace": "Replace with",
+  "list.up": "Move up: {name}",
+  "list.down": "Move down: {name}",
+  "dyn.files_over_limit": "The limit is {max} files: {n} not added.",
+  "err.named": "{name}: {reason}",
+  "err.split_too_many": "You can create at most {max} separate PDFs at a time.",
+  "err.image_too_large": "Image too large: {width}×{height} pixels. The limit is {max} million pixels.",
+  "err.image_unreadable": "Unreadable image: the file is damaged or its format does not match its name.",
+  "err.image_unreadable_named": "{name}: unreadable image.",
+  "err.heic_missing": "HEIC photo support is missing on this PC. Reinstall VersoCon.",
+  "err.too_many_frames": "The animation has {n} frames: the limit is {max}."
 }

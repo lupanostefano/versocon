@@ -90,11 +90,10 @@ def test_split_defaults_full():
     assert pages == 3
 
 
-def test_split_clamps_highbound():
+def test_split_refuses_pages_that_do_not_exist():
     data = _three_pages_pdf()
-    out, pages, total = toolconv.split_pdf(data, start=1, end=99)
-    assert total == 3
-    assert pages == 3
+    with pytest.raises(toolconv.SplitRangeError):
+        toolconv.split_pdf(data, start=1, end=99)
 
 
 def test_split_empty_error():
@@ -141,13 +140,6 @@ def test_rename_cleans_invalid_chars():
 def test_rename_rejects_bad_mode():
     with pytest.raises(ValueError):
         toolconv.rename_preview(["a.jpg"], mode="nonsense")
-
-
-def test_rename_files_applies_preview():
-    files = [("a.jpg", b"x"), ("b.jpg", b"y")]
-    out = toolconv.rename_files(files, mode="number", value="f", start=1, step=1)
-    assert [n for n, _ in out] == ["f-1.jpg", "f-2.jpg"]
-    assert [d for _, d in out] == [b"x", b"y"]
 
 
 def test_rename_preserves_extension():

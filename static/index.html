@@ -354,7 +354,6 @@
         <input type="number" id="pdfDpi" min="72" max="600" value="150" step="8" class="numin" />
       </div>
       <div class="outrow">
-        <button class="btn btn-ghost" id="btnPdfZip" hidden data-i18n="btn.zip">⬇ Scarica ZIP</button>
         <button class="btn btn-primary" id="btnPdfConvert" data-i18n="btn.convert">Converti</button>
       </div>
       <p class="hint" data-i18n="pdf.pages_hint">Una foto per pagina, max 60 pagine.</p>
@@ -362,7 +361,7 @@
 
     <div class="subpane" id="subimages-pdf" hidden>
       <button class="btn btn-ghost" type="button" data-file-picker="imgToPdfIn" data-i18n="btn.images">Scegli immagini (in ordine)</button>
-      <input type="file" id="imgToPdfIn" multiple accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden />
+      <input type="file" id="imgToPdfIn" multiple accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif,.heic,.heif" hidden />
       <div class="ctlrow">
         <label data-i18n="pdf.maxside">Max lato (px)</label>
         <input type="number" id="imgToPdfMaxSide" min="0" step="1" placeholder="nessuno" class="numin"
@@ -489,11 +488,13 @@
       <button class="btn btn-ghost" type="button" data-file-picker="splitIn" data-i18n="btn.pdf">Scegli PDF</button>
       <input type="file" id="splitIn" accept="application/pdf,.pdf" hidden />
       <div class="ctlrow">
-        <label data-i18n="pdf.split_from">Da pagina</label>
-        <input type="number" id="splitStart" min="1" step="1" class="numin" placeholder="1" />
-        <label data-i18n="pdf.split_to">A pagina</label>
-        <input type="number" id="splitEnd" min="1" step="1" class="numin" placeholder="tutte"
-               data-i18n-attr="placeholder:ctl.all" />
+        <label for="splitPages" data-i18n="pdf.edit.pages">Pagine</label>
+        <input type="text" id="splitPages" class="numin" placeholder="1-3, 7" autocomplete="off" />
+        <label for="splitMode" data-i18n="pdf.split_into">Crea</label>
+        <select id="splitMode">
+          <option value="one" data-i18n="pdf.split_one">Un solo PDF</option>
+          <option value="each" data-i18n="pdf.split_each">Un PDF per pagina</option>
+        </select>
       </div>
       <div class="outrow">
         <button class="btn btn-primary" id="btnSplit" data-i18n="btn.split">Estrai</button>
@@ -1104,6 +1105,10 @@
         <label id="renameValueLabel">Valore</label>
         <input type="text" id="renameValue" class="numin" placeholder="prefisso/suffisso/testo/base"
                data-i18n-attr="placeholder:cp.rn.value_ph" />
+      </div>
+      <div class="ctlrow" id="renameReplaceRow" hidden>
+        <label for="renameReplace" data-i18n="cp.rn.replace">Sostituisci con</label>
+        <input type="text" id="renameReplace" class="numin" />
       </div>
       <div class="ctlrow" id="renameNumRow" hidden>
         <label data-i18n="cp.rn.start">Inizia da</label>

@@ -169,7 +169,7 @@ def test_convert_pdf_to_images_jpeg_all_pages(client):
     assert body["pages"] == 3
     names = [r["name"] for r in body["results"]]
     assert len(names) == 3
-    assert all(n.endswith(".jpeg") for n in names)
+    assert all(n.endswith(".jpg") for n in names)
     # download funziona e restituisce immagine valida
     dl = client.get(body["results"][0]["download"])
     assert dl.status_code == 200
