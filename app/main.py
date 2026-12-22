@@ -5,6 +5,7 @@ import atexit
 import io
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -464,6 +465,8 @@ def convert_images_to_pdf(
         size = _upload_size(f)
         if not size:
             raise HTTPException(400, T(request, "api.file_empty_named", name=fname))
+    page: str = Form("image"),
+    margin: float = Form(0),
         if size > docconv.MAX_DOC_BYTES:
             raise HTTPException(400, T(request, "api.file_100mb_limit", name=fname))
         payload.append((fname, f.file.read))
@@ -475,7 +478,8 @@ def convert_images_to_pdf(
         except (TypeError, ValueError):
             ms = None
     try:
-        out = docconv.images_to_pdf(payload, max_side=ms)
+        out = docconv.images_to_pdf(payload, max_side=ms, page=page,
+                                    margin=max(0.0, min(72.0, margin)) if math.isfinite(margin) else 0.0)
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001 - PDF generation failure
@@ -692,10 +696,6 @@ def merge_pdfs(request: Request, files: list[UploadFile] = File(...)):
             payload.append((Path(f.filename or "").name, _read_pdf_upload(request, f)))
         except HTTPException:
             raise
-    try:
-        out = toolconv.merge_pdfs(payload)
-    except ValueError as e:
-        raise HTTPException(400, _why(request, e))
 @app.post("/api/pdf-compare-report")
 def compare_pdf_report(request: Request, original: UploadFile = File(...), revised: UploadFile = File(...)):
     """The same comparison as a PDF: each differing page, before and after, with the changed words marked."""
@@ -712,6 +712,10 @@ def compare_pdf_report(request: Request, original: UploadFile = File(...), revis
     return {"results": [_save_named_output(names[1], "_compare", "pdf", out)]}
 
 
+    try:
+        out = toolconv.merge_pdfs(payload)
+    except ValueError as e:
+        raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.merge_failed", detail=_unexpected(request, e)))
     return {

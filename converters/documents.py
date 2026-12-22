@@ -96,8 +96,11 @@ def _pdf_image(img: Image.Image, raw: bytes, max_side: int | None) -> tuple[byte
     return jpeg, sized.size
 
 
-def images_to_pdf(files: Iterable[tuple[str, bytes | Callable[[], bytes]]], max_side: int | None = None) -> bytes:
+def images_to_pdf(files: Iterable[tuple[str, bytes | Callable[[], bytes]]], max_side: int | None = None,
+                  page: str = "image", margin: float = 0) -> bytes:
     """Images -> one PDF, one page each; every page of a multi-page TIFF is kept.
+
+    ``page="a4"`` centres each image on an A4 sheet turned like it; ``margin`` is in points.
 
     The content may be a function returning the bytes, read only when needed.
     """
@@ -127,8 +130,14 @@ def images_to_pdf(files: Iterable[tuple[str, bytes | Callable[[], bytes]]], max_
                             ratio = max(size) / max(img.size)
                             dpi = (dpi[0] * ratio, dpi[1] * ratio)
                         width, height = _page_size(*size, dpi)
-                        page = doc.new_page(width=width, height=height)
-                        page.insert_image(page.rect, stream=stream, keep_proportion=False)
+                        if page == "a4":
+                            sheet = A4 if height >= width else A4[::-1]
+                            leaf = doc.new_page(width=sheet[0], height=sheet[1])
+                            leaf.insert_image(leaf.rect + (margin, margin, -margin, -margin), stream=stream)
+                        else:
+                            leaf = doc.new_page(width=width + 2 * margin, height=height + 2 * margin)
+                            leaf.insert_image(leaf.rect + (margin, margin, -margin, -margin),
+                                              stream=stream, keep_proportion=False)
             except (OSError, SyntaxError) as e:
                 raise UserError("err.image_unreadable_named", f"{name}: immagine non leggibile", name=name) from e
         return doc.tobytes(garbage=3, deflate=True)
