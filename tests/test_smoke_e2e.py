@@ -1252,6 +1252,10 @@ def test_new_signature_is_on_screen(smoke, base_url):
     expect(page.locator("#edLogList li")).to_have_count(1, timeout=EXPECT_TIMEOUT)
     page.wait_for_timeout(600)
     assert abs(desk.evaluate("el => el.scrollTop") - seen) < 2   # applied: still looking at the signature
+    page.click('#deskModes [data-mode="edit"]')
+    expect(page.locator("#edSigOverlay")).to_be_hidden()   # it is on the page now, not floating over every tool
+    page.click('#deskModes [data-mode="sign"]')
+    expect(page.locator("#edSigOverlay")).to_be_visible()
 
 
 def test_pages_on_the_table(smoke, base_url):

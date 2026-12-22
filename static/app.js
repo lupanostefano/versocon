@@ -2547,8 +2547,9 @@
   edPageEl.addEventListener("click", edPlaceFromClick);
 
   function   applySigBoxToDom() {
-    edSigOverlay.hidden = !edSigFile;
-    if (!edSigFile) return;
+    /* Only while signing: elsewhere it would look like a signature that is not in the file. */
+    edSigOverlay.hidden = !edSigFile || edAction.value !== "signature";
+    if (edSigOverlay.hidden) return;
     edSigOverlay.style.left = edSigBox.x + "%";
     edSigOverlay.style.top = edSigBox.y + "%";
     edSigOverlay.style.width = edSigBox.w + "%";
@@ -3063,6 +3064,7 @@
     if (pad) pad.hidden = (act !== "signature" || !inkPadOpen);
     const sigHint = document.getElementById("edHintSig");
     if (sigHint) sigHint.hidden = (act !== "signature");
+    applySigBoxToDom();
     edUpdateRotUI();
     syncDrawLayers();
     redrawPlacePreview();
