@@ -87,7 +87,7 @@
       cur = lang;
       try { localStorage.setItem(STORE_KEY, lang); } catch (e) {}
       apply();
-      for (const id of ["langSel", "welcomeLang"]) {
+      for (const id of ["welcomeLang"]) {
         const sel = document.getElementById(id);
         if (sel) sel.value = lang;
       }
@@ -146,7 +146,7 @@
     await load("en"); // ensure fallback loaded
     if (cur !== "it") await load("it");
 
-    for (const id of ["langSel", "welcomeLang"]) {
+    for (const id of ["welcomeLang"]) {
       const el = document.getElementById(id);
       if (!el) continue;
       el.innerHTML = SUPPORTED.map(

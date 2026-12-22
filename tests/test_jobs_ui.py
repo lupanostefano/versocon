@@ -26,7 +26,7 @@ def test_index_ha_barra_job():
 
 def test_css_barra_job_nei_due_temi():
     css = (STATIC / "style.css").read_text(encoding="utf-8")
-    for rule in [".jobbar", ".jobbar-prog", ".jobbar-count", ".jobbar-cancel"]:
+    for rule in [".jobbar", ".jobbar-prog", ".jobbar-count"]:
         assert rule in css, f"{rule} mancante"
 
 

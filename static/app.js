@@ -6,13 +6,9 @@
   const IC = window.IC || { t: (k) => k };
   const fileBatchEnqueue = new Map();
 
-  const dropCard = $("#dropCard");
-  const dropzone = $("#dropzone");
   const fileInput = $("#fileInput");
   const fileList = $("#fileList");
-  const controlsCard = $("#controlsCard");
   const btnConvert = $("#btnConvert");
-  const btnZip = $("#btnZip");
   const resultsCard = $("#resultsCard");
   const resultsList = $("#resultsList");
   const btnResultsZip = $("#btnResultsZip");
@@ -157,6 +153,425 @@
     });
   }
 
+  /* ---------- what is on the desk ---------- */
+  const icon = (name) => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  const plain = (key, values) => stripEmoji(IC.t(key, values));
+  const deskFiles = {};   // tool -> files in use
+  /** The tool has these files: the stage opens and the header names them. */
+  function setFiles(key, files) {
+    deskFiles[key] = [...files];
+    TOOLS[key].pane.classList.toggle("filled", files.length > 0);
+    if (key === activeTool()) syncDesk();
+  }
+
+  /* Eight jobs, eighteen tools: pane, file input, formats shown on the cards. */
+  const GROUPS = [
+    ["edit", ["pdf-edit", "pdf-print"]],
+    ["small", ["image", "pdf"]],
+    ["photo", ["photos", "pdf-images", "rename"]],
+    ["make", ["images-pdf", "office-pdf", "cad-pdf"]],
+    ["merge", ["pdf-merge", "pdf-split", "pdf-compare"]],
+    ["ocr", ["pdf-text", "image-ocr", "scan"]],
+    ["table", ["tables"]],
+    ["film", ["video"]],
+  ];
+  const TOOLS = {
+    "pdf-edit": { pane: "subpdf-edit", input: "edPdfIn", formats: "PDF" },
+    "pdf-print": { pane: "subpdf-print", input: "printPdfInput", formats: "PDF" },
+    image: { pane: "cimg", input: "cImgIn", formats: "HEIC · JPG · PNG" },
+    pdf: { pane: "cpdf", input: "cPdfIn", formats: "PDF" },
+    photos: { pane: "tabPhotos", input: "fileInput", formats: "HEIC · JPG · PNG · WebP" },
+    "pdf-images": { pane: "subpdf-images", input: "pdfIn", formats: "PDF → JPG · PNG" },
+    rename: { pane: "crename", input: "renameIn", formats: "JPG · PDF · DOCX" },
+    "images-pdf": { pane: "subimages-pdf", input: "imgToPdfIn", formats: "JPG · HEIC → PDF" },
+    "office-pdf": { pane: "suboffice-pdf", input: "officeInput", formats: "DOCX · XLSX · PPTX" },
+    "cad-pdf": { pane: "subcad-pdf", input: "cadInput", formats: "DWG" },
+    "pdf-merge": { pane: "subpdf-merge", input: "mergeIn", formats: "PDF" },
+    "pdf-split": { pane: "subpdf-split", input: "splitIn", formats: "PDF" },
+    "pdf-compare": { pane: "subpdf-compare", input: "compareOld", formats: "PDF" },
+    "pdf-text": { pane: "subpdf-text", input: "txtPdfIn", formats: "PDF · OCR" },
+    "image-ocr": { pane: "ocrImageBatch", input: "txtImgIn", formats: "JPG · PNG · OCR" },
+    scan: { pane: "subscan", input: "scanIn", formats: "JPG · PDF" },
+    tables: { pane: "tabTables", input: "tableInput", formats: "CSV · XLSX · PDF" },
+    video: { pane: "tabVideo", input: "videoIn", formats: "MP4 · MP3 · GIF" },
+  };
+  for (const [group, keys] of GROUPS) {
+    for (const key of keys) {
+      const tool = TOOLS[key];
+      tool.group = group;
+      tool.pane = document.getElementById(tool.pane);
+      tool.input = document.getElementById(tool.input);
+      tool.opened = [];   // called each time the tool comes to the front
+    }
+  }
+  const studioHome = $("#studioHome");
+  const studioHomeButton = $("#studioHomeButton");
+  const deskModes = $("#deskModes");
+  const deskAdd = $("#deskAdd");
+  let current = "";
+  function activeTool() { return current; }
+  const toolName = (key) => plain("tool." + key);
+  /** The full name, where the group is not on screen: "Foto" alone would say too little. */
+  const TOOL_OF_GROUP = { "pdf-edit": "edit", image: "small", pdf: "small", photos: "photo", tables: "table", video: "film" };
+  const toolTitle = (key) => TOOL_OF_GROUP[key] ? IC.t(`group.${TOOL_OF_GROUP[key]}.t`) : toolName(key);
+
+  function syncDesk() {
+    const tool = TOOLS[current];
+    const editing = current === "pdf-edit";
+    const files = deskFiles[current] || [];
+    const body = document.body;
+    body.dataset.view = current || "home";
+    if (!editing) body.classList.remove("focus");
+    studioHomeButton.toggleAttribute("aria-current", !current);
+    $("#deskTitle").textContent = !current ? "VersoCon" : editing && files.length ? edOriginalName : toolName(current);
+    $("#deskFile").textContent = !files.length ? ""
+      : editing ? (edPageCount ? IC.t(edUndo.length ? "desk.changed" : "desk.pages", { n: edPageCount }) : "")
+        : files.length === 1 ? files[0].name : IC.t("desk.files", { n: files.length });
+    deskAdd.hidden = !files.length || current === "pdf-compare";
+    deskAdd.textContent = IC.t(tool?.input.multiple ? "desk.add" : "desk.change");
+    $("#btnEdUndo").hidden = $("#btnEdRedo").hidden = !editing || !files.length;
+    const inEditor = tool?.group === "edit";
+    body.dataset.light = !tool ? "home" : inEditor ? (editing ? edModeLight() : "edit") : tool.group;
+    const empty = !files.length;
+    const buttons = !tool ? [] : inEditor && empty
+      ? ["pdf-edit", "pdf-print"].map((key) => [key, toolName(key), key === current, "tool"])
+      : inEditor
+      ? [...ED_MODES.map(([mode]) => [mode, IC.t("mode." + mode), editing && edMode === mode, "mode"]),
+        ["pdf-print", toolName("pdf-print"), !editing, "tool"]]
+      : GROUPS.find(([group]) => group === tool.group)[1].map((key) => [key, toolName(key), key === current, "tool"]);
+    deskModes.hidden = buttons.length < 2;
+    const focused = deskModes.contains(document.activeElement) && document.activeElement.dataset.key;
+    deskModes.replaceChildren(...buttons.map(([key, label, on, kind]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.dataset.key = key;
+      button.dataset[kind] = key;
+      button.setAttribute("aria-pressed", String(on));
+      return button;
+    }));
+    if (focused) deskModes.querySelector(`[data-key="${focused}"]`)?.focus();
+  }
+
+  function openTool(key, files = []) {
+    const tool = TOOLS[key];
+    const changed = key !== current;
+    current = key;
+    studioHome.hidden = true;
+    for (const [name, other] of Object.entries(TOOLS)) other.pane.hidden = name !== key;
+    syncDesk();
+    renderResults();
+    if (changed) {
+      toast.classList.remove("show");
+      tool.pane.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+      for (const run of tool.opened) run();
+    }
+    return !files.length || feed(key, files);
+  }
+  function showStudioHome(focus = false) {
+    current = "";
+    for (const tool of Object.values(TOOLS)) tool.pane.hidden = true;
+    studioHome.hidden = false;
+    syncDesk();
+    renderResults();
+    if (focus) {
+      $("#studioTitle").focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function studioMatches(file, input) {
+    if (!input.accept) return true;
+    return input.accept.split(",").some((accept) => {
+      const rule = accept.trim().toLowerCase();
+      if (rule.startsWith(".")) return file.name.toLowerCase().endsWith(rule);
+      if (rule.endsWith("/*")) return file.type.toLowerCase().startsWith(rule.slice(0, -1));
+      return !!rule && file.type.toLowerCase() === rule;
+    });
+  }
+  function give(input, files) {
+    const enqueue = fileBatchEnqueue.get(input);
+    if (enqueue) return enqueue(files);
+    const transfer = new DataTransfer();
+    for (const file of files) transfer.items.add(file);
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  }
+  /** Files dropped, carried over or chosen at home reach the tool the same way. */
+  function feed(key, files) {
+    const { input } = TOOLS[key];
+    const good = files.filter((file) => studioMatches(file, input));
+    const wrong = files.find((file) => !studioMatches(file, input));
+    if (wrong) showToast(IC.t("dyn.fmt_unsupported", { name: wrong.name }), "err");
+    if (!good.length) return false;
+    if (key === "pdf-compare") {
+      const [first, second] = good;
+      if (second) give(compareNew, [second]);
+      return give(second || !compareOld.files.length ? compareOld : compareNew, [first]);
+    }
+    return give(input, input.multiple ? good : good.slice(0, 1));
+  }
+
+  deskModes.addEventListener("click", (event) => {
+    const { mode, tool } = event.target.closest("button")?.dataset || {};
+    const carried = deskFiles[current] || [];
+    const next = mode ? "pdf-edit" : tool;
+    if (!next) return;
+    if (next !== current) {
+      /* The document follows: from the editor to print it is the edited one. */
+      const same = current === "pdf-edit" || current === "pdf-print";
+      const files = carried.filter((file) => studioMatches(file, TOOLS[next].input));
+      const take = files.length && (same ? deskFiles[next]?.[0] !== files[0] : !deskFiles[next]?.length);
+      openTool(next, take ? files : []);
+    }
+    if (mode) edSetMode(mode);
+  });
+  deskAdd.addEventListener("click", () => TOOLS[current]?.input.click());
+  studioHomeButton.addEventListener("click", () => showStudioHome(true));
+
+  let dragDepth = 0;
+  const dragsFiles = (event) => event.dataTransfer?.types.includes("Files");
+  const endDrag = () => {
+    dragDepth = 0;
+    document.body.classList.remove("dragging");
+    studioDrop.classList.remove("is-dragging");
+  };
+  document.addEventListener("dragenter", (event) => {
+    if (!dragsFiles(event)) return;
+    dragDepth++;
+    document.body.classList.add("dragging");
+    studioDrop.classList.toggle("is-dragging", !current);
+  });
+  document.addEventListener("dragleave", (event) => {
+    if (dragsFiles(event) && --dragDepth <= 0) endDrag();
+  });
+  document.addEventListener("dragover", (event) => { if (dragsFiles(event)) event.preventDefault(); });
+  document.addEventListener("drop", (event) => {
+    if (!dragsFiles(event)) return;
+    event.preventDefault();
+    endDrag();
+    const files = [...event.dataTransfer.files];
+    if (!files.length || document.querySelector("dialog[open]")) return;
+    const half = event.target.closest?.("[data-drop-into]");
+    if (half) {
+      const input = document.getElementById(half.dataset.dropInto);
+      if (files.length === 1 && studioMatches(files[0], input)) return give(input, files);
+    }
+    if (current) feed(current, files);
+    else selectStudioFiles(files);
+  });
+
+  /* ---------- home ---------- */
+  const studioFiles = $("#studioFiles");
+  const studioDrop = $("#studioDrop");
+  let studioSelection = [];
+
+  function openStudioTool(key, pending) {
+    const taken = TOOLS[key].input.multiple || key === "pdf-compare" ? pending : pending.slice(0, 1);
+    if (openTool(key, taken) && taken.length) {
+      studioSelection = studioSelection.filter((file) => !taken.includes(file));
+      renderStudioTools();
+    }
+  }
+  function homeRow(name, image, title, details) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "act";
+    button.innerHTML = `${icon(image)}<span><b></b><span></span></span>${icon("right")}`;
+    button.querySelector("b").textContent = title;
+    button.querySelector("span span").textContent = details;
+    button.dataset.studioTool = name;
+    return button;
+  }
+  function renderStudioTools() {
+    const previous = document.activeElement?.dataset.studioTool;
+    const rows = [];
+    for (const [group, keys] of GROUPS) {
+      if (!studioSelection.length) {
+        const row = homeRow(keys[0], group, IC.t(`group.${group}.t`), IC.t(`group.${group}.p`));
+        row.addEventListener("click", () => openTool(keys[0]));
+        rows.push(row);
+        continue;
+      }
+      for (const key of keys) {
+        const { input } = TOOLS[key];
+        const pending = studioSelection.filter((file) => studioMatches(file, input));
+        if (!pending.length) continue;
+        const many = input.multiple || key === "pdf-compare";
+        const row = homeRow(key, group, toolTitle(key), pending.length === studioSelection.length && (many || pending.length === 1)
+          ? IC.t(`x.${key}.p`)
+          : IC.t(many ? "studio.files" : "studio.first_file", { name: pending[0].name, count: pending.length }));
+        row.addEventListener("click", () => openStudioTool(key, pending));
+        rows.push(row);
+      }
+    }
+    /* A tool that opens anything (rename) comes last. */
+    if (studioSelection.length) rows.sort((a, b) => (a.dataset.studioTool === "rename") - (b.dataset.studioTool === "rename"));
+    $("#studioTools").replaceChildren(...rows);
+    if (previous) rows.find((row) => row.dataset.studioTool === previous)?.focus({ preventScroll: true });
+    const chosen = studioSelection.length;
+    $("#studioSelection").hidden = $("#studioReset").hidden = !chosen;
+    $("#studioToolsTitle").textContent = chosen === 1 ? studioSelection[0].name : IC.t("desk.files", { n: chosen });
+    $("#studioFilterStatus").textContent = chosen ? IC.t("home.what") : "";
+    $("#studioNoTools").hidden = !!rows.length;
+  }
+  function selectStudioFiles(selected) {
+    studioSelection = [...selected];
+    renderStudioTools();
+    (studioSelection.length ? $("#studioToolsTitle") : $("#studioTitle")).focus();
+  }
+  $("#studioPick").addEventListener("click", () => studioFiles.click());
+  studioFiles.addEventListener("change", () => {
+    if (studioFiles.files.length) selectStudioFiles(studioFiles.files);
+    studioFiles.value = "";
+  });
+  $("#studioReset").addEventListener("click", () => selectStudioFiles([]));
+
+  /* ---------- Ctrl+K: every function by name ---------- */
+  const pal = $("#pal");
+  const palInput = $("#palInput");
+  const palList = $("#palList");
+  let palItems = [];
+  let palAt = 0;
+  const fold = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+  function palAll() {
+    const items = [];
+    for (const [group, keys] of GROUPS) {
+      for (const key of keys) {
+        items.push({ name: toolTitle(key), more: TOOLS[key].formats, image: group, run: () => openTool(key),
+          words: [IC.t(`x.${key}.t`), IC.t(`x.${key}.p`), IC.t(`group.${group}.t`)].join(" ") });
+      }
+    }
+    for (const [mode, actions] of ED_MODES) {
+      for (const action of actions) {
+        if (action === "select") continue;
+        items.push({ name: edToolLabel(action), more: IC.t("tool.pdf-edit") + " · " + IC.t("mode." + mode),
+          image: ED_ICONS[action] || action, words: edActionName(action),
+          run() { openTool("pdf-edit"); edSetMode(mode, action); } });
+      }
+    }
+    items.push({ name: IC.t("about.title"), more: "", image: "gear", words: IC.t("theme.title") + " " + IC.t("welcome.lang"), run: () => openWelcome(false) });
+    return items;
+  }
+  function palRender() {
+    const query = fold(palInput.value.trim()).split(/\s+/).filter(Boolean);
+    const score = (item) => query.every((word) => fold(item.name).includes(word)) ? 0 : 1;
+    palItems = palAll()
+      .filter((item) => query.every((word) => fold(`${item.name} ${item.more} ${item.words}`).includes(word)))
+      .sort((a, b) => score(a) - score(b));
+    palAt = 0;
+    palList.innerHTML = palItems.map((item, i) => `<li role="option" id="pal-${i}" data-i="${i}">${icon(item.image)}${esc(item.name)}<span>${esc(item.more)}</span></li>`).join("");
+    $("#palNone").hidden = palItems.length > 0;
+    palMark();
+  }
+  function palMark() {
+    [...palList.children].forEach((row, i) => row.setAttribute("aria-selected", String(i === palAt)));
+    const row = palList.children[palAt];
+    if (row) palInput.setAttribute("aria-activedescendant", row.id); else palInput.removeAttribute("aria-activedescendant");
+    row?.scrollIntoView({ block: "nearest" });
+  }
+  function palRun() {
+    const item = palItems[palAt];
+    if (!item) return;
+    pal.close();
+    item.run();
+  }
+  function palOpen() {
+    if (document.querySelector("dialog[open]")) return;
+    palInput.value = "";
+    palRender();
+    pal.showModal();
+  }
+  $("#palOpen").addEventListener("click", palOpen);
+  palInput.addEventListener("input", palRender);
+  palInput.addEventListener("keydown", (event) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step && palItems.length) {
+      event.preventDefault();
+      palAt = (palAt + step + palItems.length) % palItems.length;
+      palMark();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      palRun();
+    }
+  });
+  palList.addEventListener("click", (event) => {
+    const row = event.target.closest("li");
+    if (!row) return;
+    palAt = +row.dataset.i;
+    palRun();
+  });
+  pal.addEventListener("click", (event) => { if (event.target === pal) pal.close(); });
+  document.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      if (pal.open) pal.close(); else palOpen();
+    }
+  });
+
+  /* ---------- choices as buttons: the <select> stays the state ---------- */
+  document.querySelectorAll("select[data-seg]").forEach((select) => {
+    const cards = select.dataset.seg === "pick";
+    const box = document.createElement("div");
+    box.className = cards ? "pick" : "seg";
+    box.setAttribute("role", "radiogroup");
+    select.classList.add("held");
+    select.tabIndex = -1;
+    select.setAttribute("aria-hidden", "true");
+    select.after(box);
+    function draw() {
+      const at = [...box.children].indexOf(document.activeElement);
+      const label = document.querySelector(`label[for="${select.id}"]`);
+      if (label) box.setAttribute("aria-label", label.textContent.trim());
+      box.replaceChildren(...[...select.options].map((option) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.value = option.value;
+        button.setAttribute("role", "radio");
+        button.setAttribute("aria-checked", String(option.selected));
+        button.tabIndex = option.selected ? 0 : -1;
+        button.disabled = select.disabled;
+        const [name, ...rest] = option.text.split(" — ");
+        if (cards) {
+          button.innerHTML = "<b></b>" + (rest.length ? "<span></span>" : "");
+          button.firstChild.textContent = name;
+          if (rest.length) button.lastChild.textContent = rest.join(" — ");
+        } else button.textContent = option.text;
+        return button;
+      }));
+      if (at >= 0) box.querySelector('[aria-checked="true"]')?.focus();
+    }
+    function choose(value) {
+      if (select.disabled || select.value === value) return;
+      select.value = value;
+      select.dispatchEvent(new Event("input", { bubbles: true }));
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    box.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (button) { button.focus(); choose(button.dataset.value); }
+    });
+    box.addEventListener("keydown", (event) => {
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const next = (select.selectedIndex + step + select.options.length) % select.options.length;
+      box.children[next].focus();
+      choose(select.options[next].value);
+    });
+    select.addEventListener("change", draw);
+    select.addEventListener("vscon:sync", draw);
+    new MutationObserver(draw).observe(select, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["disabled"] });
+    draw();
+  });
+  /** A value set by the program, not by a person: only the buttons follow. */
+  function setSelect(select, value) {
+    select.value = value;
+    select.dispatchEvent(new Event("vscon:sync"));
+  }
+
   /* ---------- queue ---------- */
   function addFiles(list) {
     for (const f of list) {
@@ -170,27 +585,16 @@
     renderQueue();
   }
 
+  /** A file on the desk: picture, name, weight. */
+  const removeButton = (attribute, label) => `<button type="button" class="rm" ${attribute} aria-label="${esc(label)}">${icon("x")}</button>`;
   function renderQueue() {
-    if (files.length === 0) {
-      fileList.hidden = true;
-      controlsCard.hidden = true;
-      dropCard.classList.remove("has-files");
-      return;
-    }
-    fileList.hidden = false;
-    controlsCard.hidden = false;
-    dropCard.classList.add("has-files");
-    fileList.innerHTML = files
-      .map(
-        (f, i) => `
-      <li class="file" data-i="${i}">
-        <span class="ficon">🖼</span>
-        <span class="fname" title="${esc(f.name)}">${esc(f.name)}</span>
-        <span class="fsize">${fmtBytes(f.size)}</span>
-        <button class="rm" data-rm aria-label="${IC.t("list.remove")}">✕</button>
-      </li>`
-      )
-      .join("");
+    fileList.hidden = !files.length;
+    fileList.innerHTML = files.map((f, i) => `
+      <li class="file" data-i="${i}"><span class="ph"></span>
+        <span class="cap"><span class="fname" title="${esc(f.name)}">${esc(f.name)}</span><span class="fsize">${fmtBytes(f.size)}</span></span>
+        ${removeButton("data-rm", IC.t("batch.remove", { name: f.name }))}</li>`).join("");
+    window.VStage.fill(fileList, files);
+    setFiles("photos", files);
   }
 
   fileList.addEventListener("click", (e) => {
@@ -211,10 +615,9 @@
       b.classList.add("active");
       b.setAttribute("aria-checked", "true");
       fmt = b.dataset.fmt;
-      const q = qualityInput, w = q.closest(".ctl");
-      const noQ = fmt === "png" || fmt === "gif";
-      q.disabled = noQ;
-      w.style.opacity = noQ ? ".45" : "1";
+      const noQuality = fmt === "png" || fmt === "gif";
+      qualityInput.disabled = noQuality;
+      $("#qualityRow").hidden = noQuality;
     });
   });
 
@@ -256,12 +659,6 @@
 
   /* Ogni strumento mostra i propri risultati: gli altri restano ad aspettare. */
   const resultsByTool = {};
-  function activeTool() {
-    const tab = document.querySelector(".tabs .tab.active");
-    if (!tab) return "";
-    const sub = TABS[tab.dataset.tab].querySelector(".subtab.active");
-    return sub ? sub.dataset.sub || sub.dataset.csub : tab.dataset.tab;
-  }
   function setResults(tool, list) {
     resultsByTool[tool] = list;
     results = list;
@@ -269,32 +666,25 @@
   }
   function renderResults() {
     results = resultsByTool[activeTool()] || [];
-    const ok = results.filter((r) => !r.error);
-    if (!results.length) {
-      resultsCard.hidden = true;
-      btnZip.hidden = true;
-      return;
-    }
-    resultsCard.hidden = false;
+    resultsCard.hidden = !results.length;
+    if (!results.length) return;
+    TOOLS[activeTool()].pane.querySelector(".go").append(resultsCard);
     resultsList.innerHTML = results.map((entry) => resultRow(entry)).join("");
-    btnZip.hidden = ok.length < 2;
-    btnResultsZip.hidden = ok.length < 2;
+    btnResultsZip.hidden = results.filter((r) => !r.error).length < 2;
   }
 
   function resultRow(r, index, showPreview = false) {
     if (r.error) {
-      return `<li class="file"><span class="ficon" aria-hidden="true">⚠</span>
-        <span class="fname" title="${esc(r.name)}">${esc(r.name)}</span><span class="ferr">${esc(r.error)}</span></li>`;
+      return `<li class="file"><span class="fname" title="${esc(r.name)}">${esc(r.name)}</span><span class="ferr">${esc(r.error)}</span></li>`;
     }
-    return `<li class="file"><span class="ficon" aria-hidden="true">✓</span>
-      <span class="fname" title="${esc(r.name)}">${esc(r.name)}</span>
+    return `<li class="file"><span class="fname" title="${esc(r.name)}">${esc(r.name)}</span>
       ${r.src_size ? `<span class="fsize muted">${fmtBytes(r.src_size)} → </span>` : ""}
       <span class="fsize">${fmtBytes(r.size)}</span>
       ${r.saved_pct > 0 ? `<span class="fsaved">-${r.saved_pct}%</span>` : ""}
       ${r.src_size && r.size >= r.src_size ? `<span class="fsize muted">${esc(IC.t("dyn.already_small"))}</span>` : ""}
       ${r.warning ? `<span class="ferr">${esc(r.warning)}</span>` : ""}
       ${r.reached_target === false ? `<span class="ferr">${esc(IC.t("batch.target_missed"))}</span>` : ""}
-      ${showPreview ? `<button type="button" class="btn btn-ghost office-result-preview" data-batch-preview="${index}" aria-label="${esc(IC.t("office.preview_named", { name: r.name }))}">${esc(IC.t("table.preview"))}</button>` : ""}
+      ${showPreview ? `<button type="button" class="btn office-result-preview" data-batch-preview="${index}" aria-label="${esc(IC.t("office.preview_named", { name: r.name }))}">${esc(IC.t("table.preview"))}</button>` : ""}
       <a href="${esc(r.download)}" aria-label="${esc(IC.t("dyn.download_named", { name: r.name }))}" download>${esc(IC.t("dyn.download"))}</a></li>`;
   }
 
@@ -330,34 +720,76 @@
     if (fresh.length > room) showToast(IC.t("dyn.files_over_limit", { max, n: fresh.length - room }), "warn");
   }
 
-  /** File list whose order matters: each row can move up, move down or be removed. */
-  function renderOrderedList(root, files, changed) {
+  /** Files whose order matters: drag them, or use the arrows. `look.picture` shows them as sheets. */
+  function renderOrderedList(root, files, changed, look = {}) {
     root.hidden = !files.length;
-    const row = (file, i) => `<li class="file" data-i="${i}"><span class="ficon">${i + 1}</span>
-      <span class="fname" title="${esc(file.name)}">${esc(file.name)}</span><span class="fsize">${fmtBytes(file.size)}</span>
-      <button type="button" class="rm" data-move="-1" aria-label="${esc(IC.t("list.up", { name: file.name }))}" ${i ? "" : "disabled"}>↑</button>
-      <button type="button" class="rm" data-move="1" aria-label="${esc(IC.t("list.down", { name: file.name }))}" ${i < files.length - 1 ? "" : "disabled"}>↓</button>
-      <button type="button" class="rm" data-rm aria-label="${esc(IC.t("list.remove"))}: ${esc(file.name)}">✕</button></li>`;
+    const arrow = (file, i, step, ok) => `<button type="button" class="rm" data-move="${step}" aria-label="${esc(IC.t(step < 0 ? "list.up" : "list.down", { name: file.name }))}" ${ok ? "" : "disabled"}>${icon(look.picture ? (step < 0 ? "left" : "right") : (step < 0 ? "up" : "down"))}</button>`;
+    const row = (file, i) => {
+      const name = `<span class="fname" title="${esc(file.name)}">${esc(file.name)}</span>`;
+      const before = arrow(file, i, -1, i > 0);
+      const after = arrow(file, i, 1, i < files.length - 1);
+      const remove = removeButton("data-rm", `${IC.t("list.remove")}: ${file.name}`);
+      return look.picture
+        ? `<li class="file" data-i="${i}" draggable="true"><span class="ph"></span><span class="mv">${before}<span class="num">${i + 1}</span>${after}${remove}</span>${name}<span class="fsize">${fmtBytes(file.size)}</span></li>`
+        : `<li class="file" data-i="${i}"><span>${name}<span class="to"></span></span><span class="fsize">${fmtBytes(file.size)}</span>${before}${after}${remove}</li>`;
+    };
     root.innerHTML = files.map(row).join("");
+    if (look.picture) window.VStage.fill(root, files, look.ready);
+    const moveTo = (from, to) => {
+      const [file] = files.splice(from, 1);
+      files.splice(to, 0, file);
+      changed();
+    };
     root.onclick = (event) => {
       const button = event.target.closest("button");
       if (!button) return;
       const i = Number(button.closest("[data-i]").dataset.i);
-      const [file] = files.splice(i, 1);
       const step = Number(button.dataset.move || 0);
-      if (step) files.splice(i + step, 0, file);
-      changed();
+      if (step) moveTo(i, i + step);
+      else { files.splice(i, 1); changed(); }
       const next = step
         ? root.children[i + step].querySelector(`[data-move="${step}"]:not(:disabled), [data-move]:not(:disabled)`)
         : root.children[Math.min(i, files.length - 1)]?.querySelector("[data-rm]");
       next?.focus();
     };
+    if (look.picture) bindReorder(root, moveTo);
+  }
+  /** Drag a sheet before another one; `move(from, to)` with positions counted from 0. */
+  function bindReorder(root, move) {
+    let from = null;
+    const clear = () => root.querySelectorAll(".dropat").forEach((row) => row.classList.remove("dropat"));
+    const rowOf = (event) => [...root.children].find((row) => row.contains(event.target));
+    root.ondragstart = (event) => {
+      const row = rowOf(event);
+      if (!row) return;
+      from = [...root.children].indexOf(row);
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", String(from));
+    };
+    root.ondragover = (event) => {
+      if (from === null) return;
+      event.preventDefault();
+      clear();
+      rowOf(event)?.classList.add("dropat");
+    };
+    root.ondrop = (event) => {
+      const row = rowOf(event);
+      clear();
+      if (from === null) return;
+      event.preventDefault();
+      const start = from;
+      from = null;
+      const at = row ? [...root.children].indexOf(row) : root.children.length;
+      const to = at > start ? at - 1 : at;
+      if (to !== start) move(start, to);
+    };
+    root.ondragend = () => { from = null; clear(); };
   }
 
-  btnZip.addEventListener("click", downloadResultsZip);
   btnResultsZip.addEventListener("click", downloadResultsZip);
 
-  function bindFileBatch(root, input, start, endpoint, getOptions, showText = () => {}, preview = null, resultPreview = null) {
+  function bindFileBatch(root, input, start, endpoint, getOptions, showText = () => {}, preview = null, resultPreview = null, queued = () => {}) {
+    const key = root.dataset.key;
     const pick = root.querySelector("[data-batch-pick]");
     const queueList = root.querySelector("[data-batch-files]");
     const resultList = root.querySelector("[data-batch-results]");
@@ -375,7 +807,6 @@
     let statusValues;
     let previewRequest;
     let previewFile;
-    let previewEnabled = false;
 
     function setStatus(key, values) {
       statusKey = key;
@@ -385,12 +816,17 @@
 
     function renderQueue() {
       queueList.hidden = queue.length === 0;
-      queueList.innerHTML = queue.map((file, i) => `
-        <li class="file"><span class="fname" title="${esc(file.name)}">${esc(file.name)}</span>
-          ${preview ? `<span class="table-route">${esc(preview.route(file))}</span>` : ""}
-          <span class="fsize">${fmtBytes(file.size)}</span>
-          <button type="button" class="rm" data-batch-remove="${i}" ${busy ? "disabled" : ""}
-            aria-label="${esc(IC.t("batch.remove", { name: file.name }))}">✕</button></li>`).join("");
+      const rows = queueList.classList.contains("rows");
+      queueList.innerHTML = queue.map((file, i) => {
+        const name = `<span class="fname" title="${esc(file.name)}">${esc(file.name)}</span>`;
+        const size = `<span class="fsize">${fmtBytes(file.size)}</span>`;
+        const remove = removeButton(`data-batch-remove="${i}"${busy ? " disabled" : ""}`, IC.t("batch.remove", { name: file.name }));
+        return rows ? `<li class="file">${name}<span class="table-route">${esc(preview.route(file))}</span>${size}${remove}</li>`
+          : `<li class="file"><span class="ph"></span>${queueList.classList.contains("wall") ? `<span class="cap">${name}${size}</span>` : name + size}${remove}</li>`;
+      }).join("");
+      if (!rows) window.VStage.fill(queueList, queue);
+      setFiles(key, queue);
+      queued(queue);
       start.disabled = busy || queue.length === 0;
       if (preview) {
         preview.sync(queue);
@@ -426,11 +862,14 @@
     });
 
     pick.addEventListener("click", () => input.click());
-    function clearPreview() {
+    function stopPreview() {
       previewRequest?.abort();
       previewRequest = null;
-      preview?.render(null);
       if (statusKey.startsWith("table.preview_")) setStatus("");
+    }
+    function clearPreview() {
+      stopPreview();
+      preview?.render(null);
     }
     function enqueue(files) {
       if (busy || !files.length) return false;
@@ -442,6 +881,7 @@
       queue.push(...files);
       setStatus("", undefined);
       renderQueue();
+      if (preview) requestPreview(true);
       return true;
     }
     fileBatchEnqueue.set(input, enqueue);
@@ -449,22 +889,6 @@
       enqueue(input.files);
       input.value = "";
     });
-    if (root.hasAttribute("data-batch-drop")) {
-      const zone = root.querySelector("[data-batch-drop-zone]");
-      root.addEventListener("dragover", (event) => {
-        if (!event.dataTransfer.types.includes("Files")) return;
-        event.preventDefault();
-        if (zone) zone.classList.toggle("is-dragging", !busy);
-      });
-      root.addEventListener("dragleave", (event) => {
-        if (!root.contains(event.relatedTarget)) zone?.classList.remove("is-dragging");
-      });
-      root.addEventListener("drop", (event) => {
-        event.preventDefault();
-        zone?.classList.remove("is-dragging");
-        enqueue(event.dataTransfer.files);
-      });
-    }
     queueList.addEventListener("click", (event) => {
       const remove = event.target.closest("[data-batch-remove]");
       if (!remove || busy) return;
@@ -472,57 +896,56 @@
       queue.splice(i, 1);
       clearPreview();
       renderQueue();
+      if (preview) requestPreview(true);
       const next = queueList.querySelector(`[data-batch-remove="${Math.min(i, queue.length - 1)}"]`);
-      (next || pick).focus();
+      [next, pick, start].find((button) => button?.offsetParent)?.focus();   // with one file left the list gives way to the picture
     });
+    async function requestPreview(quiet = false) {
+      if (busy || !previewFile || previewRequest) return;
+      const file = previewFile;
+      const settings = getOptions([file], quiet);
+      if (!settings) return;
+      stopPreview();
+      const controller = new AbortController();
+      previewRequest = controller;
+      renderQueue();
+      setStatus("table.preview_working");
+      try {
+        const form = new FormData();
+        form.append("file", file);
+        form.append("preview_only", "true");
+        for (const [name, value] of Object.entries(settings)) form.append(name, value);
+        const response = await fetch(endpoint, { method: "POST", body: form, signal: controller.signal });
+        const data = await response.json().catch(() => ({}));
+        if (previewRequest !== controller) return;
+        if (response.ok) {
+          preview.render(data, file);
+          setStatus(data.rows.length ? "" : "table.preview_empty");
+        } else {
+          preview.render(null);
+          setStatus("table.preview_error", { error: typeof data.detail === "string" ? data.detail : IC.t("dyn.generic_error") });
+        }
+      } catch (error) {
+        if (previewRequest === controller) setStatus("table.preview_error", { error: error.message });
+      } finally {
+        if (previewRequest === controller) {
+          previewRequest = null;
+          renderQueue();
+        }
+      }
+    }
     if (preview) {
       function refreshPreview() {
-        clearPreview();
+        stopPreview();
         renderQueue();
-        if (previewEnabled) requestPreview(true);
+        requestPreview(true);
       }
       preview.select.addEventListener("change", () => {
         previewFile = queue[Number(preview.select.value)];
         refreshPreview();
       });
       for (const option of options) option.addEventListener("change", refreshPreview);
-      preview.button.addEventListener("click", () => {
-        previewEnabled = true;
-        requestPreview();
-      });
-      async function requestPreview(quiet = false) {
-        if (busy || !previewFile || previewRequest) return;
-        const file = previewFile;
-        const settings = getOptions([file], quiet);
-        if (!settings) return;
-        clearPreview();
-        const controller = new AbortController();
-        previewRequest = controller;
-        renderQueue();
-        setStatus("table.preview_working");
-        try {
-          const form = new FormData();
-          form.append("file", file);
-          form.append("preview_only", "true");
-          for (const [name, value] of Object.entries(settings)) form.append(name, value);
-          const response = await fetch(endpoint, { method: "POST", body: form, signal: controller.signal });
-          const data = await response.json().catch(() => ({}));
-          if (previewRequest !== controller) return;
-          if (response.ok) {
-            preview.render(data, file);
-            setStatus(data.rows.length ? "table.preview_ready" : "table.preview_empty");
-          } else {
-            setStatus("table.preview_error", { error: typeof data.detail === "string" ? data.detail : IC.t("dyn.generic_error") });
-          }
-        } catch (error) {
-          if (previewRequest === controller) setStatus("table.preview_error", { error: error.message });
-        } finally {
-          if (previewRequest === controller) {
-            previewRequest = null;
-            renderQueue();
-          }
-        }
-      }
+      preview.button.addEventListener("click", () => requestPreview());
     }
     cancel.addEventListener("click", () => {
       stopping = true;
@@ -536,8 +959,7 @@
       if (busy || !queue.length) return;
       const settings = getOptions(queue);
       if (!settings) return;
-      previewEnabled = false;
-      clearPreview();
+      stopPreview();
       resultPreview?.clear();
       const restoreFocus = document.activeElement === start;
       busy = true;
@@ -620,266 +1042,10 @@
     const input = document.getElementById(button.dataset.filePicker);
     button.addEventListener("click", () => input.click());
   });
-  dropzone.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", () => {
     addFiles([...fileInput.files]);
     fileInput.value = "";
   });
-
-  ["dragenter", "dragover"].forEach((ev) =>
-    dropCard.addEventListener(ev, (e) => {
-      e.preventDefault();
-      dropCard.classList.add("dragover");
-    })
-  );
-  ["dragleave", "drop"].forEach((ev) =>
-    dropCard.addEventListener(ev, (e) => {
-      e.preventDefault();
-      if (ev === "drop") {
-        dropCard.classList.remove("dragover");
-        if (e.dataTransfer && e.dataTransfer.files) addFiles([...e.dataTransfer.files]);
-      } else if (e.target === dropCard || !dropCard.contains(e.relatedTarget)) {
-        dropCard.classList.remove("dragover");
-      }
-    })
-  );
-
-  /* ---------- rail: drawer apribile sotto 900px ---------- */
-  const navToggle = $("#navToggle");
-  const navScrim = $("#navScrim");
-  const mainTabs = $("#mainTabs");
-  const narrowNav = window.matchMedia("(max-width: 900px)");
-  const navIsOpen = () => document.body.classList.contains("nav-open");
-  const currentTab = () => mainTabs.querySelector('.tab[tabindex="0"]');
-
-  function setNavOpen(open) {
-    document.body.classList.toggle("nav-open", open);
-    navToggle.setAttribute("aria-expanded", String(open));
-    mainTabs.inert = narrowNav.matches && !open;
-  }
-
-  function closeNav(focusTarget) {
-    setNavOpen(false);
-    focusTarget.focus({ preventScroll: true });
-  }
-
-  navToggle.addEventListener("click", () => {
-    if (navIsOpen()) {
-      closeNav(navToggle);
-    } else {
-      setNavOpen(true);
-      currentTab().focus({ preventScroll: true });
-    }
-  });
-  navScrim.addEventListener("click", () => closeNav(navToggle));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && navIsOpen()) {
-      e.preventDefault();
-      closeNav(navToggle);
-    }
-  });
-  narrowNav.addEventListener("change", () => {
-    const previousFocus = document.activeElement;
-    setNavOpen(false);
-    if (narrowNav.matches && mainTabs.contains(previousFocus)) navToggle.focus();
-    if (!narrowNav.matches && previousFocus === navToggle) currentTab().focus();
-  });
-  setNavOpen(false);
-
-  /* ---------- tabs ---------- */
-  const tabPhotos = $("#tabPhotos");
-  const tabPdf = $("#tabPdf");
-  const tabCompress = $("#tabCompress");
-  const tabVideo = $("#tabVideo");
-  const TABS = { photos: tabPhotos, pdf: tabPdf, compress: tabCompress, tables: $("#tabTables"), video: tabVideo };
-  const studioHome = $("#studioHome");
-  const studioHomeButton = $("#studioHomeButton");
-  const shellEl = document.querySelector(".shell");
-  /* Gli strumenti con anteprima usano la shell ampia e la navigazione compatta. */
-  function syncShellWide() {
-    if (!shellEl) return;
-    const editing =
-      !TABS.pdf.hidden && !!document.querySelector(
-        '#tabPdf .subtab.active[data-sub="pdf-edit"], #tabPdf .subtab.active[data-sub="scan"], ' +
-        '#tabPdf .subtab.active:is([data-sub="office-pdf"], [data-sub="cad-pdf"], [data-sub="pdf-print"])'
-      );
-    shellEl.classList.toggle("wide", editing);
-  }
-  const tabButtons = [...document.querySelectorAll(".tabs .tab")];
-  function selectTab(btn, focus) {
-    studioHome.hidden = true;
-    studioHomeButton.removeAttribute("aria-current");
-    tabButtons.forEach((x) => {
-      const on = x === btn;
-      x.classList.toggle("active", on);
-      x.setAttribute("aria-selected", String(on));
-      x.tabIndex = on ? 0 : -1;
-    });
-    const t = btn.dataset.tab;
-    for (const k in TABS) TABS[k].hidden = k !== t;
-    syncShellWide();
-    renderResults();
-    if (focus) btn.focus();
-  }
-  tabButtons.forEach((b) => b.addEventListener("click", () => {
-    selectTab(b);
-    if (navIsOpen()) closeNav(TABS[b.dataset.tab]);
-  }));
-  /* tablist verticale: frecce/Home/End spostano il focus e attivano la voce */
-  mainTabs.addEventListener("keydown", (e) => {
-    const i = tabButtons.indexOf(document.activeElement);
-    if (i === -1) return;
-    if (e.key === "Tab" && navIsOpen()) {
-      e.preventDefault();
-      closeNav(e.shiftKey ? navToggle : TABS[tabButtons[i].dataset.tab]);
-      return;
-    }
-    let j = null;
-    if (e.key === "ArrowDown" || e.key === "ArrowRight") j = (i + 1) % tabButtons.length;
-    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") j = (i - 1 + tabButtons.length) % tabButtons.length;
-    else if (e.key === "Home") j = 0;
-    else if (e.key === "End") j = tabButtons.length - 1;
-    if (j === null) return;
-    e.preventDefault();
-    selectTab(tabButtons[j], true);
-  });
-  function showStudioHome(focus = false) {
-    for (const pane of Object.values(TABS)) pane.hidden = true;
-    for (const button of tabButtons) {
-      button.classList.remove("active");
-      button.setAttribute("aria-selected", "false");
-    }
-    studioHome.hidden = false;
-    studioHomeButton.setAttribute("aria-current", "page");
-    syncShellWide();
-    renderResults();
-    if (focus) {
-      closeNav($("#studioTitle"));
-      window.scrollTo(0, 0);
-    }
-  }
-  studioHomeButton.addEventListener("click", () => showStudioHome(true));
-  showStudioHome();
-
-  const studioTools = [
-    ["office.title", "pdf", "office-pdf", "officeInput", "DOCX · XLSX · PPTX"],
-    ["cad.title", "pdf", "cad-pdf", "cadInput", "DWG"],
-    ["pdf.sub.edit", "pdf", "pdf-edit", "edPdfIn", "PDF"],
-    ["pdf.sub.text", "pdf", "pdf-text", "txtPdfIn", "PDF · OCR"],
-    ["pdf.sub.merge", "pdf", "pdf-merge", "mergeIn", "PDF"],
-    ["studio.compress_image", "compress", "image", "cImgIn", "JPEG · PNG"],
-    ["table.title", "tables", "", "tableInput", "CSV · XLSX · PDF"],
-    ["studio.media", "video", "", "videoIn", "MP4 · MP3 · GIF"],
-    ["print.title", "pdf", "pdf-print", "printPdfInput", "PDF"],
-    ["studio.ocr_images", "pdf", "pdf-text", "txtImgIn", "JPEG · PNG · OCR", "image-ocr"],
-    ["nav.photos", "photos", "", "fileInput", "HEIC · JPEG · PNG"],
-    ["pdf.sub.images", "pdf", "pdf-images", "pdfIn", "PDF · JPEG"],
-    ["pdf.sub.impdf", "pdf", "images-pdf", "imgToPdfIn", "JPEG · PDF"],
-    ["pdf.compare.title", "pdf", "pdf-compare", "", "PDF"],
-    ["pdf.sub.split", "pdf", "pdf-split", "splitIn", "PDF"],
-    ["pdf.sub.scan", "pdf", "scan", "scanIn", "PDF · OCR"],
-    ["studio.compress_pdf", "compress", "pdf", "cPdfIn", "PDF"],
-    ["cp.sub.name", "compress", "rename", "", ""],
-  ];
-  const studioSearch = $("#studioSearch");
-  const studioFiles = $("#studioFiles");
-  const studioDrop = $("#studioDrop");
-  let studioSelection = [];
-
-  function studioMatches(file, input) {
-    return !!input && input.accept.split(",").some((accept) => {
-      const rule = accept.trim().toLowerCase();
-      if (rule.startsWith(".")) return file.name.toLowerCase().endsWith(rule);
-      if (rule.endsWith("/*")) return file.type.toLowerCase().startsWith(rule.slice(0, -1));
-      return !!rule && file.type.toLowerCase() === rule;
-    });
-  }
-
-  function openStudioTool(tab, sub, input, pending) {
-    selectTab(tabButtons.find((button) => button.dataset.tab === tab));
-    const pane = TABS[tab];
-    const subButton = sub && pane.querySelector(`[data-${tab === "compress" ? "csub" : "sub"}="${sub}"]`);
-    if (subButton) subButton.click();
-    if (input && pending.length) {
-      const selected = input.multiple ? pending : pending.slice(0, 1);
-      const enqueue = fileBatchEnqueue.get(input);
-      if (!enqueue) {
-        const transfer = new DataTransfer();
-        for (const file of selected) transfer.items.add(file);
-        input.files = transfer.files;
-        input.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      if (!enqueue || enqueue(selected)) {
-        const assigned = new Set(selected);
-        studioSelection = studioSelection.filter((file) => !assigned.has(file));
-        renderStudioTools();
-      }
-    }
-    closeNav(subButton || pane);
-    pane.scrollIntoView({ block: "nearest" });
-  }
-
-  function renderStudioTools() {
-    const query = studioSearch.value.toLocaleLowerCase().trim();
-    const previous = document.activeElement?.dataset.studioTool;
-    const cards = [];
-    for (const [label, tab, sub, inputId, formats, shortcut = sub || tab] of studioTools) {
-      const input = inputId && document.getElementById(inputId);
-      const pending = studioSelection.filter((file) => studioMatches(file, input));
-      const name = IC.t(label);
-      if (studioSelection.length && !pending.length) continue;
-      if (query && !`${name} ${formats}`.toLocaleLowerCase().includes(query)) continue;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "studio-tool";
-      button.dataset.studioTool = shortcut;
-      const title = document.createElement("strong");
-      title.textContent = stripEmoji(name);
-      const details = document.createElement("span");
-      details.textContent = pending.length
-        ? IC.t(input.multiple ? "studio.files" : "studio.first_file", { name: pending[0].name, count: pending.length })
-        : formats;
-      button.append(title, details);
-      button.addEventListener("click", () => openStudioTool(tab, sub, input, pending));
-      cards.push(button);
-    }
-    $("#studioTools").replaceChildren(...cards);
-    if (previous) cards.find((card) => card.dataset.studioTool === previous)?.focus({ preventScroll: true });
-    $("#studioSelection").hidden = !studioSelection.length;
-    $("#studioFilterStatus").textContent = studioSelection.length
-      ? IC.t("studio.filtered", { count: studioSelection.length }) : "";
-    $("#studioNoTools").hidden = !!cards.length;
-  }
-
-  function selectStudioFiles(selected) {
-    studioSelection = [...selected];
-    studioSearch.value = "";
-    renderStudioTools();
-    $("#studioToolsTitle").focus();
-  }
-
-  $("#studioPick").addEventListener("click", () => studioFiles.click());
-  studioFiles.addEventListener("change", () => {
-    if (studioFiles.files.length) selectStudioFiles(studioFiles.files);
-    studioFiles.value = "";
-  });
-  studioSearch.addEventListener("input", renderStudioTools);
-  $("#studioReset").addEventListener("click", () => selectStudioFiles([]));
-  studioDrop.addEventListener("dragover", (event) => {
-    if (!event.dataTransfer.types.includes("Files")) return;
-    event.preventDefault();
-    studioDrop.classList.add("is-dragging");
-  });
-  studioDrop.addEventListener("dragleave", (event) => {
-    if (!studioDrop.contains(event.relatedTarget)) studioDrop.classList.remove("is-dragging");
-  });
-  studioDrop.addEventListener("drop", (event) => {
-    event.preventDefault();
-    studioDrop.classList.remove("is-dragging");
-    if (event.dataTransfer.files.length) selectStudioFiles(event.dataTransfer.files);
-  });
-  document.addEventListener("vscon:lang", renderStudioTools);
-  renderStudioTools();
 
   const tablePreview = $("#tablePreview");
   const tableSheet = $("#tableSheet");
@@ -893,6 +1059,10 @@
     const type = tableType(file);
     return Object.hasOwn(tableFormats, type) ? tableFormats[type] : IC.t("table.unsupported");
   }
+  /** 0 -> A, 25 -> Z, 26 -> AA, as in a spreadsheet. */
+  function columnName(index) {
+    return (index > 25 ? columnName(Math.floor(index / 26) - 1) : "") + String.fromCharCode(65 + index % 26);
+  }
   function showTableNote(key) {
     const note = document.createElement("p");
     note.className = "table-preview-note muted";
@@ -900,7 +1070,7 @@
     note.textContent = IC.t(key);
     tablePreview.append(note);
   }
-  bindFileBatch(TABS.tables, $("#tableInput"), $("#tableConvert"), "/api/convert-table", (files, quiet) => {
+  bindFileBatch(TOOLS.tables.pane, $("#tableInput"), $("#tableConvert"), "/api/convert-table", (files, quiet) => {
     const types = new Set(files.map(tableType));
     const validity = quiet ? "checkValidity" : "reportValidity";
     if (types.has("xlsx") && !tableSheet[validity]()) return null;
@@ -916,9 +1086,9 @@
     sync(files) {
       const types = new Set(files.map(tableType));
       $("#tableOptions").hidden = !Object.keys(tableFormats).some((type) => types.has(type));
-      $("#tableActions").hidden = files.length === 0;
+      $("#tableActions").hidden = files.length < 2;
       $("#tableConvertActions").hidden = files.length === 0;
-      for (const element of TABS.tables.querySelectorAll("[data-table-for]")) {
+      for (const element of TOOLS.tables.pane.querySelectorAll("[data-table-for]")) {
         element.hidden = !element.dataset.tableFor.split(" ").some((type) => types.has(type));
       }
     },
@@ -932,11 +1102,11 @@
       const protectedCells = new Map((data.protected_cells || []).map((cell) => [`${cell.row}:${cell.column}`, cell.before]));
       const heading = [file.name, data.sheet].filter(Boolean).join(" · ");
       tablePreview.innerHTML = `<table><caption id="tablePreviewCaption"><span>${esc(heading)}</span><span class="table-route">${esc(tableRoute(file))}</span></caption><thead><tr>${
-        Array.from({ length: columns }, (_, i) => `<th scope="col">${i + 1}</th>`).join("")
+        Array.from({ length: columns }, (_, i) => `<th scope="col">${columnName(i)}</th>`).join("")
       }</tr></thead><tbody>${data.rows.map((row, index) => `<tr>${
         Array.from({ length: columns }, (_, i) => {
           const before = protectedCells.get(`${index}:${i}`);
-          if (before === undefined) return `<td>${esc(row[i] ?? "")}</td>`;
+          if (before === undefined) return `<td${/^-?\d+([.,]\d+)*$/.test(row[i] ?? "") && !/^0\d/.test(row[i]) ? ' class="n"' : ""}>${esc(row[i] ?? "")}</td>`;
           return `<td class="table-cell-change"><del>${esc(before)}</del><ins>${esc(row[i])}</ins></td>`;
         }).join("")
       }</tr>`).join("")}</tbody></table>`;
@@ -1147,7 +1317,7 @@
       officeName.textContent = entry.layout ? entry.source + " · " + entry.layout : entry.name;
       if (focus) officeName.focus();
       if (!window.pdfjsLib) return setOfficeStatus("dyn.pdfjs_missing");
-      const source = entry.data ? { data: entry.data } : { url: entry.download };
+      const source = entry.data ? { data: entry.data } : { url: entry.download, httpHeaders: window.VStage.PREVIEW.headers };
       const task = window.pdfjsLib.getDocument({ ...source, isEvalSupported: false });
       officeLoading = task;
       setOfficeStatus("office.previewing");
@@ -1195,6 +1365,7 @@
     const file = event.target.files[0];
     event.target.value = "";
     if (!file) return;
+    setFiles("pdf-print", file.size > 100 * 1024 * 1024 ? [] : [file]);
     const request = ++printFileRequest;
     localPdfPreview.clear();
     if (file.size > 100 * 1024 * 1024) return showToast(IC.t("print.large"), "err");
@@ -1221,7 +1392,7 @@
     }
     document.addEventListener("vscon:lang", render);
     window.addEventListener("pywebviewready", render);
-    document.querySelector(`[data-sub="${tab}"]`).addEventListener("click", async () => {
+    TOOLS[tab].opened.push(async () => {
       try {
         const response = await fetch(`/api/${kind}-engine`);
         if (response.ok) available = (await response.json()).available;
@@ -1270,7 +1441,7 @@
         <span class="muted cad-source">${esc(entry.source)}${details ? " · " + esc(details) : ""}</span>
         ${issues ? `<div class="ferr">${esc(IC.t("cad.blocked"))}</div><ul class="cad-issues">${issues}</ul>` : ""}
       </div>
-      ${issues ? "" : `<button type="button" class="btn btn-ghost office-result-preview" data-batch-preview="${index}"
+      ${issues ? "" : `<button type="button" class="btn office-result-preview" data-batch-preview="${index}"
         aria-label="${esc(IC.t("office.preview_named", { name: entry.layout }))}">${esc(IC.t("table.preview"))}</button>
       <a href="${esc(entry.download)}" aria-label="${esc(IC.t("dyn.download_named", { name: entry.layout }))}" download>${esc(IC.t("dyn.download"))}</a>`}
     </li>`;
@@ -1313,62 +1484,91 @@
   });
   document.addEventListener("vscon:lang", showCadFonts);
 
-   /* ---------- PDF sub-tabs ---------- */
-  document.querySelectorAll("#tabPdf .subtabs .subtab").forEach((b) => {
-    b.addEventListener("click", () => {
-      for (const tab of b.parentElement.querySelectorAll(".subtab")) {
-        tab.classList.toggle("active", tab === b);
-        tab.setAttribute("aria-pressed", String(tab === b));
-      }
-      const s = b.dataset.sub;
-      document.querySelectorAll("#tabPdf .subpane").forEach((p) => {
-        p.hidden = (p.id !== "sub" + s);
-      });
-      syncShellWide();
-      renderResults();
-    });
-  });
-
   /* ---------- Confronto testuale PDF ---------- */
   const compareOld = $("#compareOld");
   const compareNew = $("#compareNew");
   const compareRun = $("#compareRun");
   const compareStatus = $("#compareStatus");
   const compareResult = $("#compareResult");
-  const comparePage = $("#comparePage");
+  const compareChanges = $("#compareChanges");
+  const compareSave = $("#compareSave");
   let comparison = null;
   let comparing = false;
+  let compareAt = 0;
 
   function showComparisonPage() {
-    const change = comparison?.changes[Number(comparePage.value)];
-    $("#compareBefore").textContent = change?.before || "—";
-    $("#compareAfter").textContent = change?.after || "—";
+    const change = comparison?.changes[compareAt];
+    const sides = window.VStage.words(change?.before || "", change?.after || "");
+    [["#compareBefore", "del"], ["#compareAfter", "ins"]].forEach(([id, tag], side) => {
+      $(id).replaceChildren(...sides[side].map(({ text, changed }) => {
+        if (!changed) return document.createTextNode(text);
+        const mark = document.createElement(tag);
+        mark.textContent = text;
+        return mark;
+      }));
+      if (!sides[side].length) $(id).textContent = "—";
+    });
+    [...compareChanges.children].forEach((button, i) => button.setAttribute("aria-pressed", String(i === compareAt)));
   }
   function renderComparison() {
-    const selected = comparePage.value;
-    compareResult.hidden = !comparison?.changes.length;
-    comparePage.replaceChildren();
+    const changes = comparison?.changes || [];
+    compareResult.hidden = compareSave.hidden = !changes.length;
+    TOOLS["pdf-compare"].pane.classList.toggle("compared", !!changes.length);
+    setFiles("pdf-compare", changes.length ? [compareOld.files[0], compareNew.files[0]] : []);
+    compareChanges.replaceChildren();
     if (!comparison) return;
     compareStatus.textContent = IC.t("pdf.compare.summary", {
-      old: comparison.old_pages, revised: comparison.new_pages, total: comparison.changes.length,
+      old: comparison.old_pages, revised: comparison.new_pages, total: changes.length,
     });
-    comparison.changes.forEach((change, i) => {
-      const state = IC.t("pdf.compare." + change.status);
-      comparePage.add(new Option(`${change.old_page ?? "—"} → ${change.new_page ?? "—"} · ${state}`, i));
+    changes.forEach((change, i) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.innerHTML = "<b></b><span></span>";
+      button.firstChild.textContent = IC.t("pdf.compare.page_n", { n: change.new_page ?? change.old_page });
+      button.lastChild.textContent = IC.t("pdf.compare." + change.status);
+      button.addEventListener("click", () => { compareAt = i; showComparisonPage(); });
+      compareChanges.append(button);
     });
-    if (selected) comparePage.value = selected;
+    compareAt = Math.min(compareAt, Math.max(0, changes.length - 1));
     showComparisonPage();
   }
   for (const input of [compareOld, compareNew]) {
     input.addEventListener("change", () => {
-      $("#" + input.id + "Name").textContent = input.files[0]?.name || "";
+      const file = input.files[0];
+      $("#" + input.id + "Name").textContent = file?.name || "PDF";
+      const holder = $("#" + input.id + "Thumb");
+      holder.replaceChildren();
+      if (file) window.VStage.thumb(file).promise.then((picture) => {
+        if (input.files[0] !== file) return;
+        const image = new Image();
+        image.alt = "";
+        image.src = picture.url;
+        holder.replaceChildren(image);
+      }).catch(() => {});
       comparison = null;
+      compareAt = 0;
       compareStatus.textContent = "";
+      setResults("pdf-compare", []);
       renderComparison();
       compareRun.disabled = comparing || !compareOld.files.length || !compareNew.files.length;
     });
   }
-  comparePage.addEventListener("change", showComparisonPage);
+  compareSave.addEventListener("click", async () => {
+    const form = new FormData();
+    form.append("original", compareOld.files[0]);
+    form.append("revised", compareNew.files[0]);
+    compareSave.disabled = true;
+    try {
+      const response = await fetch("/api/pdf-compare-report", { method: "POST", body: form });
+      const data = await response.json();
+      if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : IC.t("dyn.generic_error"));
+      setResults("pdf-compare", data.results);
+    } catch (error) {
+      showToast(error.message || String(error), "err");
+    } finally {
+      compareSave.disabled = false;
+    }
+  });
   document.addEventListener("vscon:lang", renderComparison);
   compareRun.addEventListener("click", async () => {
     if (comparing || !compareOld.files.length || !compareNew.files.length) return;
@@ -1397,24 +1597,6 @@
     }
   });
 
-  /* ---------- Compress: sub-tabs (Immagine / PDF / Rinomina) ---------- */
-  const cPanes = {
-    image: $("#cimg"),
-    pdf: $("#cpdf"),
-    rename: $("#crename"),
-  };
-  document.querySelectorAll("#tabCompress .subtabs .subtab").forEach((b) => {
-    b.addEventListener("click", () => {
-      for (const tab of b.parentElement.querySelectorAll(".subtab")) {
-        tab.classList.toggle("active", tab === b);
-        tab.setAttribute("aria-pressed", String(tab === b));
-      }
-      const s = b.dataset.csub;
-      for (const k in cPanes) cPanes[k].hidden = s !== k;
-      renderResults();
-    });
-  });
-
   /* ---------- PDF -> immagini ---------- */
   const pdfFmt = $("#pdfFmt");
   const pdfQ = $("#pdfQ");
@@ -1427,15 +1609,23 @@
   function syncPdfQuality() {
     const hideQ = pdfFmt.value === "png";
     pdfQ.disabled = hideQ;
-    pdfQ.parentElement.style.opacity = hideQ ? ".45" : "1";
+    $("#pdfQRow").hidden = hideQ;
   }
   pdfFmt.addEventListener("change", syncPdfQuality);
   pdfQ.addEventListener("input", () => (pdfQVal.textContent = pdfQ.value));
   pdfDpi.addEventListener("input", () => (pdfDpiVal.textContent = pdfDpi.value || "150"));
 
+  /** The document of a one-file tool: its pages fill the stage. */
+  const pagesHost = (key) => TOOLS[key].pane.querySelector("[data-pages]");
+  function showDocument(key, file, options) {
+    setFiles(key, file ? [file] : []);
+    setResults(key, []);
+    return window.VStage.pages(pagesHost(key), file, options);
+  }
   $("input#pdfIn").addEventListener("change", function () {
     pdfFile = this.files[0] || null;
     this.value = "";
+    showDocument("pdf-images", pdfFile);
   });
 
   btnPdfConvert.addEventListener("click", async () => {
@@ -1479,8 +1669,20 @@
   });
 
   function renderImgToPdf() {
-    renderOrderedList(imgToPdfListEl, imgToPdfFiles, renderImgToPdf);
+    renderOrderedList(imgToPdfListEl, imgToPdfFiles, renderImgToPdf, { picture: true, ready: dressSheet });
+    setFiles("images-pdf", imgToPdfFiles);
   }
+  /** A sheet looks like the page it will become. */
+  function dressSheet(row, picture) {
+    const holder = row.querySelector(".ph");
+    const a4 = $("#imgToPdfPage").value === "a4";
+    row.dataset.r = picture.ratio;
+    const ratio = a4 ? (picture.ratio > 1 ? 1.414 : .707) : picture.ratio;
+    holder.style.height = "auto";
+    holder.style.aspectRatio = ratio;
+    holder.toggleAttribute("data-m", $("#imgToPdfMargin").value !== "0");
+  }
+  for (const select of [$("#imgToPdfPage"), $("#imgToPdfMargin")]) select.addEventListener("change", renderImgToPdf);
 
   btnImgToPdf.addEventListener("click", async () => {
     if (!imgToPdfFiles.length) return showToast(IC.t("dyn.no_images"), "err");
@@ -1488,6 +1690,8 @@
     imgToPdfFiles.forEach((f) => fd.append("files", f));
     const ms = (imgToPdfMaxSide.value || "").trim();
     if (ms && +ms > 0) fd.append("max_side", ms);
+    fd.append("page", $("#imgToPdfPage").value);
+    fd.append("margin", $("#imgToPdfMargin").value);
 
     btnImgToPdf.disabled = true;
     btnImgToPdf.textContent = IC.t("btn.creating");
@@ -1521,6 +1725,8 @@
   txtPdfIn.addEventListener("change", function () {
     txtFile = this.files[0] || null;
     this.value = "";
+    txtResult.hidden = $("#txtSave").hidden = true;
+    showDocument("pdf-text", txtFile);
   });
 
   btnTxtExtract.addEventListener("click", async () => {
@@ -1539,9 +1745,9 @@
       if (!res.ok) throw new Error((data && data.detail) || "Errore");
       lastText = data.text || "";
       txtPreview.textContent = lastText || IC.t("dyn.no_text");
-      txtResult.hidden = false;
+      txtResult.hidden = $("#txtSave").hidden = false;
       txtDownload.href = data.results[0].download;
-      txtDownload.textContent = IC.t("dyn.download_named", { name: data.results[0].name });
+      txtDownload.title = data.results[0].name;
       // un toast solo: l'avviso, se c'è, non va coperto da quello di successo
       if (data.warning) showToast(data.warning, "warn");
       else showToast(IC.t("dyn.text_extracted", { n: (data.pages || []).length }), "ok");
@@ -1602,7 +1808,6 @@
   /* ---------- Video -> mp4/webm, audio (mp3/m4a), GIF ---------- */
   const videoIn = $("input#videoIn");
   const videoOp = $("#videoOp");
-  const videoFmt = $("#videoFmt");
   const videoCrf = $("#videoCrf");
   const vidTranscodeRow = $("#vidTranscodeRow");
   const vidGifRow = $("#vidGifRow");
@@ -1617,10 +1822,39 @@
   videoIn.addEventListener("change", function () {
     videoFile = this.files[0] || null;
     this.value = "";
+    setFiles("video", videoFile ? [videoFile] : []);
+    setResults("video", []);
+    videoGifStart.value = videoGifEnd.value = "";
+    $("#trimLen").textContent = "";
+    if (!videoFile) return;
+    const file = videoFile;
+    videoCut.open(file).then((duration) => {
+      if (videoFile !== file) return;
+      $("#videoPlayer").hidden = !duration;
+      $("#videoNoPreview").hidden = !!duration;
+      showCut();
+    });
   });
+  const videoCut = window.VStage.cutter(TOOLS.video.pane.querySelector(".reel"), (start, end) => {
+    videoGifStart.value = start ?? "";
+    videoGifEnd.value = end ?? "";
+    showCut();
+  });
+  const clock = (seconds) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
+  function showCut() {
+    const whole = videoCut.duration;
+    const from = +videoGifStart.value || 0;
+    const to = +videoGifEnd.value || whole;
+    $("#trimLen").textContent = whole ? IC.t("vid.cut", { from: clock(from), to: clock(to), len: clock(Math.max(0, to - from)) }) : "";
+  }
+  for (const input of [videoGifStart, videoGifEnd]) input.addEventListener("input", () => {
+    videoCut.set(videoGifStart.value, videoGifEnd.value);
+    showCut();
+  });
+  document.addEventListener("vscon:lang", showCut);
 
   videoOp.addEventListener("change", function () {
-    vidTranscodeRow.hidden = this.value !== "convert";
+    vidTranscodeRow.hidden = this.value !== "mp4" && this.value !== "webm";
     vidGifRow.hidden = this.value !== "gif";
   });
 
@@ -1636,16 +1870,16 @@
       okKey = "dyn.gif_created";
       if (videoGifFps.value) fd.append("fps", videoGifFps.value);
       if (videoGifWidth.value) fd.append("width", videoGifWidth.value);
-      if (videoGifStart.value) fd.append("start", videoGifStart.value);
-      if (videoGifEnd.value) fd.append("end", videoGifEnd.value);
     } else if (op === "audio_mp3" || op === "audio_m4a") {
       url = "/api/jobs/video-audio";
       okKey = "dyn.audio_extracted";
       fd.append("fmt", op === "audio_m4a" ? "m4a" : "mp3");
     } else {
-      fd.append("fmt", videoFmt.value);
+      fd.append("fmt", op);
       if (videoCrf.value) fd.append("crf", videoCrf.value);
     }
+    if (videoGifStart.value) fd.append("start", videoGifStart.value);
+    if (videoGifEnd.value) fd.append("end", videoGifEnd.value);
     btnVideoConvert.disabled = true;
     btnVideoConvert.textContent = IC.t("btn.transcoding");
     try {
@@ -1693,7 +1927,16 @@
     renderMergeList();
   });
   function renderMergeList() {
-    renderOrderedList(mergeListEl, mergeFiles, renderMergeList);
+    renderOrderedList(mergeListEl, mergeFiles, renderMergeList, {
+      picture: true,
+      ready: (row, picture, file) => {
+        const holder = row.querySelector(".ph");
+        holder.style.height = "auto";
+        holder.style.aspectRatio = picture.ratio;
+        row.querySelector(".fsize").textContent = `${IC.t("desk.pages", { n: picture.pages })} · ${fmtBytes(file.size)}`;
+      },
+    });
+    setFiles("pdf-merge", mergeFiles);
   }
   btnMerge.addEventListener("click", async () => {
     if (mergeFiles.length < 2) return showToast(IC.t("dyn.need_2_pdfs"), "err");
@@ -1719,7 +1962,54 @@
   const splitMode = $("#splitMode");
   const btnSplit = $("#btnSplit");
   let splitFile = null;
-  splitIn.addEventListener("change", function () { splitFile = this.files[0] || null; this.value = ""; });
+  let splitTotal = 0;
+  splitIn.addEventListener("change", async function () {
+    splitFile = this.files[0] || null;
+    this.value = "";
+    splitPages.value = "";
+    splitTotal = 0;
+    const doc = await showDocument("pdf-split", splitFile, { tag: "button" });
+    splitTotal = doc?.numPages || 0;
+    markSplit();
+  });
+  /** "1-3, 7" -> Set; empty or wrong text -> empty set. */
+  function pageSet(text, total) {
+    const chosen = new Set();
+    for (const part of text.split(/[,;\s]+/)) {
+      const range = /^(\d+)(?:[-–—](\d*))?$/.exec(part);
+      if (!range) continue;
+      const from = +range[1];
+      const to = range[2] === undefined ? from : +range[2] || total;
+      for (let n = Math.min(from, to); n <= Math.min(total, Math.max(from, to)); n++) if (n > 0) chosen.add(n);
+    }
+    return chosen;
+  }
+  function pageText(chosen) {
+    const list = [...chosen].sort((a, b) => a - b);
+    const parts = [];
+    for (let i = 0; i < list.length; i++) {
+      const from = list[i];
+      while (list[i + 1] === list[i] + 1) i++;
+      parts.push(from === list[i] ? from : `${from}-${list[i]}`);
+    }
+    return parts.join(", ");
+  }
+  function markSplit() {
+    const chosen = pageSet(splitPages.value, splitTotal);
+    const host = pagesHost("pdf-split");
+    host.classList.toggle("picking", chosen.size > 0);
+    for (const leaf of host.children) leaf.setAttribute("aria-pressed", String(chosen.has(+leaf.dataset.page)));
+  }
+  pagesHost("pdf-split").addEventListener("click", (event) => {
+    const leaf = event.target.closest(".leaf");
+    if (!leaf) return;
+    const chosen = pageSet(splitPages.value, splitTotal);
+    const page = +leaf.dataset.page;
+    if (!chosen.delete(page)) chosen.add(page);
+    splitPages.value = pageText(chosen);
+    markSplit();
+  });
+  splitPages.addEventListener("input", markSplit);
   btnSplit.addEventListener("click", async () => {
     if (!splitFile) return showToast(IC.t("dyn.pick_pdf_first"), "err");
     const fd = new FormData();
@@ -1736,7 +2026,7 @@
     } catch (err) {
       showToast(err.message || String(err), "err");
     } finally {
-      btnSplit.disabled = false; btnSplit.textContent = IC.t("btn.extract");
+      btnSplit.disabled = false; btnSplit.textContent = IC.t("btn.split");
     }
   });
 
@@ -1752,9 +2042,7 @@
   const renameSep = $("#renameSep");
   const renameIn = $("input#renameIn");
   const renameListEl = $("#renameList");
-  const renamePreviewEl = $("#renamePreview");
   const btnRename = $("#btnRename");
-  const btnRenamePreview = $("#btnRenamePreview");
   const renameFiles = [];
   renameIn.addEventListener("change", function () {
     addToList(renameFiles, [...this.files], 500);
@@ -1763,8 +2051,8 @@
   });
   function renderRenameList() {
     renderOrderedList(renameListEl, renameFiles, renderRenameList);
-    btnRenamePreview.hidden = !renameFiles.length;
-    renamePreviewEl.hidden = true;
+    setFiles("rename", renameFiles);
+    previewNames(0);
   }
   function renameLabelFor(mode) {
     if (mode === "prefix") return IC.t("cp.rn.label_prefix");
@@ -1793,24 +2081,29 @@
     }
     return fd;
   }
-  btnRenamePreview.addEventListener("click", async () => {
-    if (!renameFiles.length) return showToast(IC.t("dyn.pick_files_first"), "err");
-    const names = renameFiles.map((f) => f.name);
-    const fd = new FormData();
-    names.forEach((n) => fd.append("names", n));
-    addRenameRule(fd);
-    try {
-      const res = await fetch("/api/rename-preview", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) throw new Error((data && data.detail) || "Errore");
-      renamePreviewEl.hidden = false;
-      renamePreviewEl.innerHTML = data.mapping
-        .map((m) => `<li class="file renameprev"><span class="fname">${esc(m.from)} → <b>${esc(m.to)}</b></span></li>`)
-        .join("");
-    } catch (err) {
-      showToast(err.message || String(err), "err");
-    }
-  });
+  let renameTimer = 0;
+  let renameTurn = 0;
+  function previewNames(wait = 200) {
+    clearTimeout(renameTimer);
+    const turn = ++renameTurn;
+    if (!renameFiles.length) return;
+    renameTimer = setTimeout(async () => {
+      const fd = new FormData();
+      renameFiles.forEach((f) => fd.append("names", f.name));
+      addRenameRule(fd);
+      try {
+        const res = await fetch("/api/rename-preview", { method: "POST", body: fd });
+        const data = await res.json();
+        if (turn !== renameTurn) return;
+        [...renameListEl.children].forEach((row, i) => {
+          const next = res.ok && data.mapping[i];
+          row.querySelector(".to").innerHTML = next && next.to !== next.from ? `→ <b>${esc(next.to)}</b>` : "";
+        });
+      } catch (_) { /* the names stay as they are; the button reports errors */ }
+    }, wait);
+  }
+  TOOLS.rename.pane.querySelector(".side").addEventListener("input", () => previewNames());
+  TOOLS.rename.pane.querySelector(".side").addEventListener("change", () => previewNames());
   btnRename.addEventListener("click", async () => {
     if (!renameFiles.length) return showToast(IC.t("dyn.pick_files_first"), "err");
     btnRename.disabled = true; btnRename.textContent = IC.t("btn.renaming");
@@ -1833,31 +2126,104 @@
   /* ---------- Comprimi: immagine ---------- */
   const cImgMode = $("#cImgMode");
   const cImgModeRowT = $("#cImgTargetRow");
-  const cImgModeRowQ = $("#cImgQualityRow");
   const cImgTarget = $("#cImgTarget");
   const cImgQ = $("#cImgQ");
   const cImgMaxSide = $("#cImgMaxSide");
   const btnCImg = $("#btnCImg");
 
+  const cImgCompare = $("#cImgCompare");
+  const cImgFilm = TOOLS.image.pane.querySelector("[data-batch-files]");
+  const CIMG_PRESETS = { light: [62, 1600], balanced: [80, ""], sharp: [92, ""] };
+  let cImgShown = null;
+  let cImgTimer = 0;
+  let cImgCall = null;
+  let cImgAfter = "";
   function syncCImgMode() {
-    const isT = cImgMode.value === "target";
-    cImgModeRowT.hidden = !isT;
-    cImgModeRowQ.hidden = isT;
+    const preset = CIMG_PRESETS[cImgMode.value];
+    cImgModeRowT.hidden = !!preset;
+    $("#cImgQualityRow").hidden = !preset;
+    cImgMaxSide.value = preset ? preset[1] : "";
+    if (preset) cImgQ.value = preset[0];
   }
   cImgMode.addEventListener("change", syncCImgMode);
   syncCImgMode();
-  bindFileBatch($("#cimg"), $("#cImgIn"), btnCImg, "/api/compress-image", () => {
+  function markFilm(queue) {
+    [...cImgFilm.children].forEach((row, i) => row.setAttribute("aria-current", String(queue[i] === cImgShown)));
+  }
+  /** One real compression, thrown away: the picture under the line is the file you would get. */
+  function trialCompression(wait = 350) {
+    clearTimeout(cImgTimer);
+    cImgCall?.abort();
+    const file = cImgShown;
+    if (!file) return;
+    cImgTimer = setTimeout(async () => {
+      const settings = cImgSettings(true);
+      if (!settings) return;
+      const call = cImgCall = new AbortController();
+      cImgCompare.classList.add("busy");
+      try {
+        const form = new FormData();
+        form.append("file", file);
+        form.append("preview", "true");
+        for (const [name, value] of Object.entries(settings)) form.append(name, value);
+        const [picture, response] = await Promise.all([
+          window.VStage.thumb(file).promise, fetch("/api/compress-image", { method: "POST", body: form, signal: call.signal })]);
+        if (!response.ok) throw new Error((await response.json()).detail);
+        const blob = await response.blob();
+        if (cImgCall !== call) return;
+        const original = /\.(hei[cf]|tiff?)$/i.test(file.name) ? picture.url : (cImgBefore.get(file) || URL.createObjectURL(file));
+        if (original !== picture.url) cImgBefore.set(file, original);
+        if (cImgAfter) URL.revokeObjectURL(cImgAfter);
+        cImgAfter = URL.createObjectURL(blob);
+        window.VStage.compare(cImgCompare, original, cImgAfter, [`${IC.t("before")} ${fmtBytes(file.size)}`, `${IC.t("after")} ${fmtBytes(blob.size)}`]);
+        const saved = Math.round((1 - blob.size / file.size) * 100);
+        $("#cImgGain").textContent = saved > 0 ? IC.t("cp.gain", { n: saved }) : IC.t("dyn.already_small");
+      } catch (error) {
+        if (error.name === "AbortError") return;
+        cImgCompare.hidden = true;
+        $("#cImgGain").textContent = typeof error.message === "string" ? error.message : "";
+      } finally {
+        if (cImgCall === call) cImgCompare.classList.remove("busy");
+      }
+    }, wait);
+  }
+  const cImgBefore = new WeakMap();
+  let cImgQueue = [];
+  cImgFilm.addEventListener("click", (event) => {
+    const row = event.target.closest(".file");
+    if (!row || event.target.closest("button")) return;
+    cImgShown = cImgQueue[[...cImgFilm.children].indexOf(row)];
+    markFilm(cImgQueue);
+    trialCompression(0);
+  });
+  TOOLS.image.pane.querySelector(".side").addEventListener("input", () => trialCompression());
+  TOOLS.image.pane.querySelector(".side").addEventListener("change", () => trialCompression());
+  document.addEventListener("vscon:lang", () => trialCompression(0));
+  function cImgSettings(quiet) {
+    const valid = quiet ? "checkValidity" : "reportValidity";
     const settings = { fmt: $("#cImgFmt").value };
     if (cImgMode.value === "target") {
-      if (!cImgTarget.reportValidity()) return null;
+      if (!cImgTarget[valid]()) return null;
       settings.target_bytes = Number(cImgTarget.value) * 1024;
     } else {
-      if (!cImgQ.reportValidity()) return null;
+      if (!cImgQ[valid]()) return null;
       settings.quality = cImgQ.value;
     }
-    if (!cImgMaxSide.reportValidity()) return null;
+    if (!cImgMaxSide[valid]()) return null;
     if (Number(cImgMaxSide.value) > 0) settings.max_side = cImgMaxSide.value;
     return settings;
+  }
+  bindFileBatch(TOOLS.image.pane, $("#cImgIn"), btnCImg, "/api/compress-image", () => cImgSettings(), undefined, null, null, (queue) => {
+    cImgQueue = [...queue];
+    const before = cImgShown;
+    if (!queue.includes(cImgShown)) cImgShown = queue[0] || null;
+    markFilm(queue);
+    cImgFilm.classList.toggle("one", queue.length === 1);
+    if (cImgShown !== before) {
+      cImgCompare.hidden = true;
+      $("#cImgGain").textContent = "";
+      trialCompression(0);
+    }
   });
 
   /* ---------- Comprimi: PDF ---------- */
@@ -1867,6 +2233,8 @@
   $("input#cPdfIn").addEventListener("change", function () {
     cPdfFile = this.files[0] || null;
     this.value = "";
+    $("#cPdfCompare").hidden = $("#cPdfBars").hidden = true;
+    showDocument("pdf", cPdfFile);
   });
   btnCPdf.addEventListener("click", async () => {
     if (!cPdfFile) return showToast(IC.t("dyn.pick_pdf_first"), "err");
@@ -1880,6 +2248,7 @@
       const data = await res.json();
       if (!res.ok) throw new Error((data && data.detail) || "Errore");
       setResults("pdf", data.results);
+      showLighterPdf(cPdfFile, data.results[0]);
       showToast(IC.t("dyn.pdf_compressed"), "ok");
     } catch (err) {
       showToast(err.message || String(err), "err");
@@ -1888,6 +2257,21 @@
       btnCPdf.textContent = IC.t("btn.cpdf");
     }
   });
+
+  /** First page, original against result, and the two weights. */
+  async function showLighterPdf(file, entry) {
+    const bars = $("#cPdfBars");
+    bars.hidden = false;
+    bars.innerHTML = [[IC.t("before"), file.size], [IC.t("after"), entry.size]].map(([name, size]) =>
+      `<div><i style="width:${Math.max(2, Math.min(100, size / Math.max(file.size, entry.size) * 100))}%"></i><b>${esc(name)}</b><em>${fmtBytes(size)}</em></div>`).join("");
+    try {
+      const light = await (await fetch(entry.download, window.VStage.PREVIEW)).blob();
+      const [one, two] = await Promise.all([window.VStage.firstPage(file, 1100), window.VStage.firstPage(light, 1100)]);
+      if (cPdfFile !== file) return;
+      window.VStage.clearPages(pagesHost("pdf"));
+      window.VStage.compare($("#cPdfCompare"), one.url, two.url, [IC.t("before"), IC.t("after")]);
+    } catch (_) { /* the weights are enough */ }
+  }
 
   /* ---------- Editor PDF ---------- */
   let edPdfFile = null;
@@ -1911,7 +2295,6 @@
   const edSigImag = document.getElementById("edSigImag");
   const edPageEmpty = document.getElementById("edPageEmpty");
   const edPgLabel = document.getElementById("edPgLabel");
-  const edPgSel = document.getElementById("edPgSel");
   const edPgPrev = document.getElementById("edPgPrev");
   const edPgNext = document.getElementById("edPgNext");
   const edZoomIn = document.getElementById("edZoomIn");
@@ -1919,6 +2302,10 @@
   const edZoomFit = document.getElementById("edZoomFit");
   const edZoomLabel = document.getElementById("edZoomLabel");
   const edPageWrap = edPageEl.parentElement;
+  const edStrip = $("#edStrip");
+  const edGrid = $("#edGrid");
+  const edText = $("#edText");
+  const edBubble = $("#edBubble");
   /* FEAT-E2: anteprima live dry-run (debounce + AbortController). */
   const edPrevImg = document.getElementById("edPrevImg");
   const edPrevBadge = document.getElementById("edPrevBadge");
@@ -2096,6 +2483,7 @@
   const ED_PLACE_INPUTS = [
     "edNoteX", "edNoteY", "edTextX", "edTextY",
     "edStampX", "edStampY", "edStampW", "edStampH", "edStampRotate",
+    "edStampText", "edStampColor", "edStampSize", "edTextBody", "edTextColor", "edTextSize",
   ];
   function redrawPlacePreview() {
     const act = edAction.value;
@@ -2108,6 +2496,10 @@
         const y = (document.getElementById(act === "note" ? "edNoteY" : "edTextY") || {}).value;
         edPlaceMark.style.left = (+x || 0) + "%";
         edPlaceMark.style.top = (+y || 0) + "%";
+        const words = act === "text" ? $("#edTextBody").value : "";
+        edPlaceMark.textContent = words;
+        edPlaceMark.style.color = $("#edTextColor").value;
+        edPlaceMark.style.fontSize = (+$("#edTextSize").value || 12) * edLastScale + "px";
       }
     }
     if (edStampBox) {
@@ -2121,6 +2513,9 @@
         edStampBox.style.height = g("edStampH") + "%";
         const rot = document.getElementById("edStampRotate");
         edStampBox.style.transform = "rotate(" + ((rot && +rot.value) || 0) + "deg)";
+        edStampBox.textContent = $("#edStampText").value;
+        edStampBox.style.color = edStampBox.style.borderColor = $("#edStampColor").value;
+        edStampBox.style.fontSize = (+$("#edStampSize").value || 14) * edLastScale + "px";
       }
     }
   }
@@ -2172,8 +2567,9 @@
   let edZoom = 1;
 
   function fitWidthCss() {
-    const avail = edPageWrap ? edPageWrap.clientWidth - 24 : 0;
-    return Math.min(1280, Math.max(240, avail || 640));
+    const box = getComputedStyle(edPageWrap);
+    const avail = edPageWrap.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+    return Math.min(980, Math.max(240, avail || 640));
   }
 
   function syncZoomUI() {
@@ -2229,7 +2625,7 @@
     edCanvas.height = Math.floor(vp2.height);
     edCanvas.style.width  = cssW + "px";
     edCanvas.style.height = cssH + "px";
-    edPageEl.style.width = (cssW + 4) + "px";
+    edPageEl.style.width = cssW + "px";
     syncDrawLayers();
     redrawPlacePreview();
     const ctx = edCanvas.getContext("2d");
@@ -2239,6 +2635,7 @@
       const task = page.render({ canvasContext: ctx, viewport: vp2 });
       edRenderTask = task;
       try { await task.promise; } finally { if (edRenderTask === task) edRenderTask = null; }
+      await layText(page, scale, rot, token);
     } catch (e) {
       if (token === edRenderToken) {
         setEmpty(IC.t("dyn.render_err", { msg: (e && e.message ? e.message : e) }));
@@ -2249,6 +2646,119 @@
     }
   }
 
+  /** The words of the page, transparent, over the drawing: they can be selected. */
+  let edTextTask = null;
+  async function layText(page, scale, rotation, token) {
+    edTextTask?.cancel();
+    edTextTask = null;
+    edText.replaceChildren();
+    edHideBubble();
+    edText.hidden = edAction.value !== "select";
+    if (edText.hidden) return;
+    const content = await page.getTextContent();
+    if (token !== edRenderToken) return;
+    edText.style.setProperty("--scale-factor", scale);
+    const task = window.pdfjsLib.renderTextLayer({
+      textContentSource: content, container: edText, viewport: page.getViewport({ scale, rotation }),
+    });
+    edTextTask = task;
+    try { await task.promise; } catch (_) { /* cancelled by the next page */ }
+  }
+  function edHideBubble() { edBubble.hidden = true; edPicked = null; }
+  let edPicked = null;   // {text, rects} of the words selected on the page
+  function edReadSelection() {
+    const picked = window.getSelection();
+    if (edAction.value !== "select" || !picked.rangeCount || picked.isCollapsed || !edText.contains(picked.anchorNode)) return edHideBubble();
+    const range = picked.getRangeAt(0);
+    const page = edPageEl.getBoundingClientRect();
+    const lines = [];
+    for (const box of range.getClientRects()) {
+      if (box.width < 1 || box.height < 2 || box.width > page.width) continue;
+      const line = lines.find((known) => Math.abs((known.top + known.bottom) / 2 - (box.top + box.bottom) / 2) < box.height / 2
+        && box.left < known.right + box.height && box.right > known.left - box.height);
+      if (line) {
+        line.left = Math.min(line.left, box.left);
+        line.right = Math.max(line.right, box.right);
+        line.top = Math.min(line.top, box.top);
+        line.bottom = Math.max(line.bottom, box.bottom);
+      } else lines.push({ left: box.left, right: box.right, top: box.top, bottom: box.bottom });
+    }
+    const text = picked.toString().trim();
+    if (!lines.length || !text) return edHideBubble();
+    const share = (value, size) => Math.round(value / size * 1e4) / 100;
+    edPicked = { text, rects: lines.map((line) => [share(line.left - page.left, page.width), share(line.top - page.top, page.height),
+      share(line.right - line.left, page.width), share(line.bottom - line.top, page.height)]) };
+    edBubble.hidden = false;
+    const first = lines[0];
+    const size = edBubble.getBoundingClientRect();
+    edBubble.style.left = Math.max(8, Math.min(innerWidth - size.width - 8, (first.left + first.right - size.width) / 2)) + "px";
+    edBubble.style.top = Math.max(8, first.top - size.height - 10) + "px";
+  }
+  /* Dragging selects from the nearest letter to the nearest letter: the browser alone would take
+     the rest of the page as soon as the pointer leaves a line. */
+  let edLines = null;   // [{span, box}] while dragging; boxes are relative to the page
+  let edAnchor = null;
+  function edCaretAt(x, y) {
+    const page = edText.getBoundingClientRect();
+    let near = null;
+    let best = Infinity;
+    for (const line of edLines) {
+      const { box } = line;
+      const across = Math.max(box.left - (x - page.left), 0, x - page.left - box.right);
+      const down = Math.max(box.top - (y - page.top), 0, y - page.top - box.bottom);
+      const far = across + down * 5;
+      if (far < best) { best = far; near = line; }
+    }
+    if (!near) return null;
+    const { span, box } = near;
+    const px = page.left + Math.min(Math.max(x - page.left, box.left + 1), box.right - 1);
+    const py = page.top + Math.min(Math.max(y - page.top, box.top + 1), box.bottom - 1);
+    const caret = document.caretRangeFromPoint?.(px, py);
+    if (caret && caret.startContainer === span.firstChild) return [span.firstChild, caret.startOffset];
+    const after = x - page.left > (box.left + box.right) / 2;
+    return [span.firstChild, after ? span.firstChild.length : 0];
+  }
+  edText.addEventListener("mousedown", (event) => {
+    if (event.button || event.detail > 1 || event.shiftKey) return;   // two clicks still take a word
+    event.preventDefault();
+    if (document.activeElement !== document.body) document.activeElement?.blur();
+    const page = edText.getBoundingClientRect();
+    edLines = [...edText.querySelectorAll("span")].filter((span) => span.firstChild?.nodeType === 3 && span.textContent.trim()).map((span) => {
+      const box = span.getBoundingClientRect();
+      return { span, box: { left: box.left - page.left, right: box.right - page.left, top: box.top - page.top, bottom: box.bottom - page.top } };
+    });
+    edAnchor = edCaretAt(event.clientX, event.clientY);
+    window.getSelection().removeAllRanges();
+  });
+  document.addEventListener("mousemove", (event) => {
+    if (!edAnchor) return;
+    if (!event.buttons) { edAnchor = edLines = null; return; }
+    const view = edPageWrap.getBoundingClientRect();
+    if (event.clientY > view.bottom - 24) edPageWrap.scrollTop += 24;
+    else if (event.clientY < view.top + 24) edPageWrap.scrollTop -= 24;
+    const end = edAnchor[0].isConnected && edCaretAt(event.clientX, event.clientY);
+    if (end) window.getSelection().setBaseAndExtent(...edAnchor, ...end);
+  });
+  document.addEventListener("mouseup", () => { edAnchor = edLines = null; });
+  document.addEventListener("pointerup", () => setTimeout(() => { if (activeTool() === "pdf-edit") edReadSelection(); }));
+  document.addEventListener("keyup", (event) => { if (event.shiftKey && activeTool() === "pdf-edit") edReadSelection(); });
+  edPageWrap.addEventListener("scroll", edHideBubble);
+  edBubble.addEventListener("pointerdown", (event) => event.preventDefault());
+  edBubble.addEventListener("click", async (event) => {
+    const what = event.target.closest("button")?.dataset.bubble;
+    if (!what || !edPicked) return;
+    const { text, rects } = edPicked;
+    window.getSelection().removeAllRanges();
+    edHideBubble();
+    if (what === "copy") return copyRecognizedText(text);
+    const here = JSON.stringify({ [edCurPage]: rects });
+    if (what === "redact") return quickEdit("redact", { redact_rects: here, redact_fill: "#000000" });
+    return quickEdit("annotate", {
+      anno_kind: what, anno_rects: here,
+      color: what === "highlight" ? $("#edAnnoColor").value : "", annot_opacity: what === "highlight" ? +$("#edAnnoOpacity").value / 100 : 1,
+    });
+  });
+
   async function loadEdPreview(file, keepView = false) {
     const keepPage = keepView ? edCurPage : 1;
     const keepZoom = keepView ? edZoom : 1;
@@ -2256,6 +2766,7 @@
     if (!file) {
       if (edPdfDoc) { try { edPdfDoc.destroy(); } catch (e) {} edPdfDoc = null; }
       edPreview.hidden = true;
+      setFiles("pdf-edit", []);
       edPageCount = 0; edSigFile = null; edSigBox = { x: 50, y: 80, w: 30, rot: 0, op: 100 };
       edPageEl.style.width = "";
       applySigBoxToDom();
@@ -2269,11 +2780,11 @@
       return;
     }
     edPreview.hidden = false;
+    setFiles("pdf-edit", [file]);
     if (edPdfDoc) { try { edPdfDoc.destroy(); } catch (e) {} edPdfDoc = null; }
     bindOverlayOnce();
     edStatus.textContent = IC.t("dyn.preview_loading");
     edPageCount = 0; edCurPage = 1;
-    edPgSel.innerHTML = "";
     setEmpty(IC.t("dyn.ed_page_loading"));
     try {
       const buf = await file.arrayBuffer();
@@ -2284,20 +2795,19 @@
       edZoom = keepZoom;
       syncZoomUI();
       resetWrapScroll();
-      edPgSel.innerHTML = "";
-      for (let i = 1; i <= edPageCount; i++) {
-        const o = document.createElement("option");
-        o.value = i; o.textContent = i;
-        edPgSel.appendChild(o);
-      }
-      edPgSel.value = String(edCurPage);
       edStatus.textContent = "";
+      syncDesk();
+      edShowPages();
       await renderEdPage();
     } catch (e) {
       const locked = e && (e.name === "PasswordException" || e.code === 1);
       edPdfDoc = null;
       edPageCount = 0;
-      edPgSel.innerHTML = "";
+      window.VStage.clearPages(edStrip);
+      window.VStage.clearPages(edGrid);
+      edStrip.hidden = true;
+      syncDesk();
+      if (locked) edSetMode("doc", "unprotect");
       syncPager();
       clearEdPreview();
       edCanvas.hidden = true;
@@ -2331,27 +2841,50 @@
   function syncPager() {
     ED_PAGE_INPUTS.forEach((el) => { el.max = edPageCount || 1; el.value = edCurPage; });
     if (edPgLabel) edPgLabel.textContent = edPageCount ? `${edCurPage} / ${edPageCount}` : "-";
-    if (edPgSel && edPgSel.options.length) edPgSel.value = String(edCurPage);
+    for (const leaf of edStrip.children) {
+      const here = +leaf.dataset.page === edCurPage;
+      leaf.setAttribute("aria-current", String(here));
+      if (here && !edStrip.hidden && edStrip.offsetParent) {
+        const top = leaf.offsetTop - edStrip.clientHeight / 2 + leaf.offsetHeight / 2;
+        if (leaf.offsetTop < edStrip.scrollTop || leaf.offsetTop + leaf.offsetHeight > edStrip.scrollTop + edStrip.clientHeight) edStrip.scrollTop = top;
+      }
+    }
     if (edPgPrev) edPgPrev.disabled = !edPageCount || edCurPage <= 1;
     if (edPgNext) edPgNext.disabled = !edPageCount || edCurPage >= edPageCount;
   }
 
   edPgPrev.addEventListener("click", () => goToEdPage(edCurPage - 1));
   edPgNext.addEventListener("click", () => goToEdPage(edCurPage + 1));
-  edPgSel.addEventListener("change", () => goToEdPage(edPgSel.value));
 
   if (edZoomIn) edZoomIn.addEventListener("click", () => stepZoom(1));
   if (edZoomOut) edZoomOut.addEventListener("click", () => stepZoom(-1));
   if (edZoomFit) edZoomFit.addEventListener("click", () => setZoom(1));
+  let edEdgeSince = 0;
+  let edTurned = 0;
   if (edPageWrap) edPageWrap.addEventListener("wheel", (e) => {
-    if (!e.ctrlKey) return;
-    e.preventDefault();
-    stepZoom(e.deltaY < 0 ? 1 : -1);
+    if (e.ctrlKey) {
+      e.preventDefault();
+      stepZoom(e.deltaY < 0 ? 1 : -1);
+      return;
+    }
+    /* At the end of a page the wheel goes on to the next one, after a short pause. */
+    const down = e.deltaY > 0;
+    const atEdge = down ? edPageWrap.scrollTop + edPageWrap.clientHeight >= edPageWrap.scrollHeight - 2 : edPageWrap.scrollTop <= 0;
+    const now = performance.now();
+    if (!atEdge) { edEdgeSince = 0; return; }
+    if (!edEdgeSince) edEdgeSince = now;
+    if (now - edEdgeSince < 140 || now - edTurned < 450) return;
+    const next = edCurPage + (down ? 1 : -1);
+    if (next < 1 || next > edPageCount) return;
+    edTurned = now;
+    edEdgeSince = 0;
+    goToEdPage(next);
+    if (!down) requestAnimationFrame(() => { edPageWrap.scrollTop = edPageWrap.scrollHeight; });
   }, { passive: false });
 
   let edResizeT = null;
   window.addEventListener("resize", () => {
-    if (!edPdfDoc) return;
+    if (!edPdfDoc || activeTool() !== "pdf-edit") return;
     clearTimeout(edResizeT);
     edResizeT = setTimeout(() => { renderEdPage(); }, 150);
   });
@@ -2359,7 +2892,8 @@
   let edPan = null;
   if (edPageWrap) {
     edPageWrap.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || edZoom <= 1) return;
+      if (e.button !== 0 || (edZoom <= 1 && edAction.value !== "select")) return;
+      if (e.target.closest(".textlayer span") || e.target.closest(".ed-draw")) return;
       if (edSigOverlay && edSigOverlay.contains(e.target)) return;
       edPan = { x: e.clientX, y: e.clientY, sl: edPageWrap.scrollLeft, st: edPageWrap.scrollTop };
       edPageWrap.classList.add("ed-panning");
@@ -2442,6 +2976,8 @@
     edRotPending = 0; edUpdateRotUI();
     clearEdMarks();
     edDownload.hidden = true;
+    edRenderLog();
+    edPicks.clear();
     resetEdCleanupStatus();
     edPdfPw = "";
     edSigBox = { x: 50, y: 80, w: 30, rot: 0, op: 100 };
@@ -2494,31 +3030,29 @@
     }
     applySigBoxToDom();
   });
-  const ED_ACTIONS = ["rotate", "delete", "reorder", "watermark", "signature",
+  const ED_ACTIONS = ["select", "rotate", "delete", "reorder", "watermark", "signature",
     "annotate", "note", "ink", "stamp", "text", "redact", "replace",
     "number", "headerfooter", "insertpage", "extract", "form",
     "protect", "unprotect", "cleanup", "searchable"];
   const edBlocks = {};
   ED_ACTIONS.forEach((a) => { edBlocks[a] = document.getElementById("edBlock-" + a); });
   let inkPadOpen = false;
-  let edBlockCollapsed = false;  /* ripremere il tasto funzione collassa i parametri */
+  let edMode = "";
+  let edPageView = false;   // in "Pagine", one page instead of all of them
+  const edPicks = new Set();   // pages chosen in the grid
   function syncEdBlock() {
     const act = edAction.value;
-    const host = document.getElementById("edBlocksHost");
-    const btn = document.querySelector('#edTools .ed-tool[data-tool="' + act + '"]');
-    for (const [k, el] of Object.entries(edBlocks)) {
-      if (!el) continue;
-      const active = (k === act);
-      el.hidden = !active || edBlockCollapsed;
-      if (active && !edBlockCollapsed && btn) {
-        /* Parametri subito sotto il bottone premuto, non in fondo al pannello. */
-        if (el.previousElementSibling !== btn) btn.insertAdjacentElement("afterend", el);
-        el.classList.add("ed-block-inline");
-      } else if (host && el.parentElement !== host) {
-        el.classList.remove("ed-block-inline");
-        host.appendChild(el);
-      }
+    const mode = ED_MODES.find(([, actions]) => actions.includes(act))[0];
+    if (mode !== edMode) {
+      edMode = mode;
+      renderEdTools();
+      syncDesk();
+      edShowPages();
     }
+    TOOLS["pdf-edit"].pane.dataset.act = act;
+    $("#edTitle").textContent = edToolLabel(act);
+    for (const [name, block] of Object.entries(edBlocks)) block.hidden = name !== act;
+    btnEdApply.hidden = act === "select";
     const pad = document.getElementById("edSignPad");
     if (pad) pad.hidden = (act !== "signature" || !inkPadOpen);
     const sigHint = document.getElementById("edHintSig");
@@ -2527,82 +3061,53 @@
     syncDrawLayers();
     redrawPlacePreview();
     updateEdToolsActive();
+    edMarkPicks();
+    edText.hidden = act !== "select";
+    if (act === "select") { if (edPdfDoc && !edText.childElementCount) renderEdPage(); } else edHideBubble();
     scheduleEdPreview(0, true);
   }
-  /* Griglia strumenti (la select #edAction resta come stato, nascosta). */
-  const ED_TOOLS = [
-    ["pdf.edit.group_pages", ["rotate", "delete", "reorder", "insertpage", "extract"]],
-    ["pdf.edit.group_mark", ["annotate", "note", "ink", "stamp"]],
-    ["pdf.edit.group_text", ["watermark", "text", "redact", "replace"]],
-    ["pdf.edit.group_doc", ["signature", "number", "headerfooter"]],
-    ["pdf.edit.group_form", ["form"]],
-    ["pdf.edit.group_secure", ["protect", "unprotect", "cleanup", "searchable"]],
+  /* The modes in the top bar, each with its tools on the dock; #edAction keeps the state. */
+  const ED_MODES = [
+    ["edit", ["select", "annotate", "text", "ink", "note", "stamp", "replace", "watermark"]],
+    ["sign", ["signature", "form"]],
+    ["redact", ["redact", "cleanup"]],
+    ["pages", ["rotate", "delete", "reorder", "insertpage", "extract"]],
+    ["doc", ["number", "headerfooter", "protect", "unprotect", "searchable"]],
   ];
   const ED_TOOL_KEY = { watermark: "wm", signature: "sig", headerfooter: "hf" };
-  /* Icone monocromatiche della griglia strumenti (solo tema Pro). */
-  const ED_TOOL_ICONS = {
-    rotate: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>',
-    delete: '<path d="M4 6h16"/><path d="M9 6V4h6v2"/><path d="M6 6l1 15h10l1-15"/>',
-    reorder: '<path d="M8 4v16m0-16-3 3m3-3 3 3"/><path d="M16 20V4m0 16 3-3m-3 3-3-3"/>',
-    insertpage: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v4m-2-2h4"/>',
-    extract: '<path d="M6 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path d="M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path d="M20 4 7 9m13 11L7 15l10-6"/>',
-    annotate: '<path d="m9 11-6 6v3h3l6-6"/><path d="m13 7 4-4 4 4-4 4z"/><path d="m11 9 4 4"/>',
-    note: '<path d="M4 4h13l3 3v13H4z"/><path d="M8 9h8M8 13h5"/>',
-    ink: '<path d="M20 4c-4 1-8 4-10 8-1 2-2 5-4 8 3-1 6-3 8-5 3-3 5-7 6-11z"/><path d="m6 18 6-6"/>',
-    stamp: '<rect x="3" y="17" width="18" height="4" rx="1"/><path d="M6 13c0-2 2-3 2-5a4 4 0 0 1 8 0c0 2 2 3 2 5z"/>',
-    watermark: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
-    text: '<path d="M5 6V4h14v2"/><path d="M12 4v16"/><path d="M9 20h6"/>',
-    redact: '<rect x="4" y="6" width="16" height="5" rx="1"/><path d="M4 15h16M4 19h10"/>',
-    replace: '<path d="M4 7h11m0 0-3-3m3 3-3 3"/><path d="M20 17H9m0 0 3-3m-3 3 3 3"/>',
-    signature: '<path d="M3 18c3 0 5-2 7-5s3-6 5-6 2 2 1 4-1 3 0 3 2 0 3-1"/><path d="M4 21h16"/>',
-    number: '<path d="M5 9h14M5 15h14M9 4 7 20M17 4l-2 16"/>',
-    headerfooter: '<rect x="4" y="5" width="16" height="4" rx="1"/><rect x="4" y="15" width="16" height="4" rx="1"/>',
-    form: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>',
-    protect: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
-    unprotect: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/>',
-    cleanup: '<path d="M4 20h16M8 16l7-10 5 4-5 7H9zM11 12l5 4"/>',
-    searchable: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
-  };
-  function edToolLabel(k) {
-    const raw = IC.t("pdf.edit." + (ED_TOOL_KEY[k] || k));
-    return isProTheme() ? stripEmoji(raw) : raw;
+  const ED_ICONS = { annotate: "hl", ink: "pen", signature: "sign", rotate: "rot", delete: "del" };
+  function edModeLight() { return { sign: "sign", redact: "redact", pages: "pages" }[edMode] || "edit"; }
+  function edToolLabel(action) { return IC.t("ed.t." + action); }
+  function edActionName(action) { return action === "select" ? "" : plain("pdf.edit." + (ED_TOOL_KEY[action] || action)); }
+  function edSetMode(mode, action) {
+    edPageView = false;
+    setEdAction(action || ED_MODES.find(([name]) => name === mode)[1][0]);
+    edShowPages();
+  }
+  function setEdAction(action) {
+    edAction.value = action;
+    syncEdBlock();
   }
   function renderEdTools() {
-    const box = document.getElementById("edTools");
-    if (!box) return;
+    const box = $("#edTools");
     box.setAttribute("aria-label", IC.t("pdf.edit.action"));
-    box.innerHTML = ED_TOOLS.map(([group, keys]) =>
-      `<h5>${IC.t(group)}</h5>` + keys.map((k) => {
-        const ico = ED_TOOL_ICONS[k]
-          ? `<svg class="tool-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ED_TOOL_ICONS[k]}</svg>`
-          : "";
-        return `<button class="ed-tool" type="button" data-tool="${k}" aria-pressed="${k === edAction.value}">${ico}<span class="tool-lbl">${edToolLabel(k)}</span></button>`;
-      }).join("")
-    ).join("");
+    box.innerHTML = ED_MODES.find(([mode]) => mode === edMode)[1].map((action) =>
+      `<button class="ed-tool" type="button" data-tool="${action}" aria-pressed="${action === edAction.value}">${icon(ED_ICONS[action] || action)}<span>${esc(edToolLabel(action))}</span></button>`).join("");
   }
   function updateEdToolsActive() {
     document.querySelectorAll("#edTools .ed-tool").forEach((b) => {
       const active = b.getAttribute("data-tool") === edAction.value;
       b.setAttribute("aria-pressed", String(active));
-      b.setAttribute("aria-expanded", String(active && !edBlockCollapsed));
     });
   }
   const edToolsBox = document.getElementById("edTools");
   if (edToolsBox) edToolsBox.addEventListener("click", (e) => {
     const btn = e.target.closest(".ed-tool");
     if (!btn) return;
-    const tool = btn.getAttribute("data-tool");
-    if (tool === edAction.value) {
-      edBlockCollapsed = !edBlockCollapsed;  /* ripremere lo stesso tasto: collassa/espandi */
-    } else {
-      edAction.value = tool;
-      edBlockCollapsed = false;
-    }
-    syncEdBlock();
+    setEdAction(btn.dataset.tool);
     btn.focus();
   });
-  edAction.addEventListener("change", () => { edBlockCollapsed = false; syncEdBlock(); });
-  renderEdTools();
+  edAction.addEventListener("change", syncEdBlock);
   syncEdBlock();
   const pairs = [
     ["edWmSize", "edWmSizeVal", (v) => v],
@@ -2906,6 +3411,7 @@
     edRotPending = ((edRotPending + delta) % 360 + 360) % 360;
     edAppliedSig = null;
     edUpdateRotUI();
+    edMarkPicks();
     renderEdPage();
     scheduleEdPreview(0, true);
   }
@@ -2920,6 +3426,7 @@
      Solleva Error (messaggio tradotto) se i campi obbligatori mancano. */
   function buildEdParams(fd) {
     const act = edAction.value;
+    if (act === "select") throw new Error("");
     if (act === "rotate") {
       if (edRotPending === 0) throw new Error(IC.t("dyn.rot_choose"));
       fd.append("pages", pagesToPayload($("#edRotPages").value));
@@ -3072,7 +3579,7 @@
   const ED_OVERLAY_ACTIONS = ["stamp", "note", "text", "ink", "signature"];
   function edSkipsServerPreview() {
     const act = edAction.value;
-    if (act === "cleanup" || ED_OVERLAY_ACTIONS.includes(act)) return true;
+    if (act === "select" || act === "cleanup" || ED_OVERLAY_ACTIONS.includes(act) || !edGrid.hidden) return true;
     const mode = document.getElementById("edRedactMode");
     return act === "redact" && mode && mode.value === "rect";
   }
@@ -3179,10 +3686,23 @@
   function syncEdHistory() {
     if (btnEdUndo) btnEdUndo.disabled = !edUndo.length || edApplyBusy;
     if (btnEdRedo) btnEdRedo.disabled = !edRedo.length || edApplyBusy;
+    edGrid.setAttribute("aria-busy", String(edApplyBusy));   // page numbers are about to change: no clicks meanwhile
   }
   const edSnapshot = () => ({
     file: edPdfFile, href: edDownload.getAttribute("href"), name: edDownload.download,
-    ready: !edDownload.hidden, page: edCurPage,
+    ready: !edDownload.hidden, page: edCurPage, done: edDone,
+  });
+  /* What was done, in order: the panel shows it and the last step can be undone there. */
+  let edDone = [];
+  function edRenderLog() {
+    if (!edUndo.length) edDone = [];
+    const list = $("#edLogList");
+    $("#edLogEmpty").hidden = edDone.length > 0;
+    list.innerHTML = [...edDone].reverse().map(([action, page], i) => `<li><span>${esc(edToolLabel(action))}${page ? " · " + esc(IC.t("pdf.compare.page_n", { n: page })) : ""}</span>${
+      i ? "" : `<button type="button" class="rm" aria-label="${esc(IC.t("ed.undo"))}" title="${esc(IC.t("ed.undo"))}">${icon("undo")}</button>`}</li>`).join("");
+  }
+  $("#edLogList").addEventListener("click", (event) => {
+    if (event.target.closest("button")) edTravel(edUndo, edRedo);
   });
   function edPushUndo(snapshot) {
     edUndo.push(snapshot);
@@ -3191,7 +3711,9 @@
     let total = edUndo.reduce((sum, step) => sum + step.file.size, 0);
     while (edUndo.length > 1 && total > ED_HISTORY_BYTES) total -= edUndo.shift().file.size;
   }
+  let edUndoNext = false;   // Ctrl+Z pressed while an edit is still being applied: it runs right after
   async function edTravel(from, to) {
+    if (edApplyBusy) edUndoNext = from === edUndo;
     if (!from.length || edApplyBusy) return;
     to.push(edSnapshot());
     const step = from.pop();
@@ -3199,6 +3721,9 @@
     edDownload.href = step.href || "#";
     edDownload.download = step.name;
     edDownload.hidden = !step.ready;
+    edDone = step.done;
+    edPicks.clear();
+    edRenderLog();
     edAppliedSig = null;
     edStatus.textContent = "";
     resetEdCleanupStatus();
@@ -3210,8 +3735,9 @@
   if (btnEdRedo) btnEdRedo.addEventListener("click", () => edTravel(edRedo, edUndo));
   document.addEventListener("keydown", (e) => {
     if (!(e.ctrlKey || e.metaKey) || !edPreview || !edPreview.offsetParent) return;
-    if (/^(input|textarea|select)$/i.test(e.target.tagName || "")) return; /* lì annulla il testo */
     const key = e.key.toLowerCase();
+    if (key === "s" && !edDownload.hidden) { e.preventDefault(); edDownload.click(); return; }
+    if (/^(input|textarea|select)$/i.test(e.target.tagName || "")) return; /* lì annulla il testo */
     if (key === "z" && !e.shiftKey) { e.preventDefault(); edTravel(edUndo, edRedo); }
     else if (key === "y" || (key === "z" && e.shiftKey)) { e.preventDefault(); edTravel(edRedo, edUndo); }
   });
@@ -3227,15 +3753,29 @@
     return lines.join("\n");
   }
 
-  btnEdApply.addEventListener("click", async () => {
+  btnEdApply.addEventListener("click", () => {
     if (!edPdfFile) return showToast(IC.t("dyn.pick_pdf_first"), "err");
-    const sourceFile = edPdfFile;
     let fd;
     try { fd = buildEdForm(); } catch (e) { return showToast(e.message || String(e), "err"); }
     if (edAppliedSig !== null && edFormSignature(fd) === edAppliedSig) {
       /* Evita il doppio effetto involontario (es. secondo click su Ruota). */
       return showToast(IC.t("dyn.edit_already_applied"), "info");
     }
+    return applyEdit(fd, edAction.value);
+  });
+
+  /** A single gesture on the page: same road as «Applica», with its own values. */
+  function quickEdit(action, values) {
+    if (!edPdfFile || edApplyBusy) return;
+    const fd = new FormData();
+    fd.append("file", edPdfFile, edOriginalName || edPdfFile.name);
+    fd.append("action", action);
+    for (const [name, value] of Object.entries(values)) fd.append(name, value);
+    return applyEdit(fd, action, true);
+  }
+
+  async function applyEdit(fd, action, quick = false) {
+    const sourceFile = edPdfFile;
     const before = edSnapshot();
     edStatus.textContent = "";
     edApplyBusy = true;
@@ -3249,17 +3789,26 @@
       if (!r.ok) throw new Error((data && data.detail) || IC.t("dyn.generic_error"));
       const res = data.results && data.results[0];
       edPushUndo(before);
-      if (edAction.value === "ink") edInkMarks = {};
-      if (edAction.value === "redact") edRectMarks = {};
-      if (["delete", "reorder", "insertpage", "extract"].includes(edAction.value)) clearEdMarks();
+      const local = ["annotate", "note", "ink", "stamp", "text", "redact", "signature"].includes(action) && !fd.get("needle");
+      edDone = [...edDone, [action, local ? edCurPage : 0]];
+      edRenderLog();
+      if (action === "ink") edInkMarks = {};
+      /* The mark is on the page now: its outline would sit on top of it. */
+      if (["text", "stamp", "note"].includes(action)) setEdAction("select");
+      if (action === "redact" && !quick) edRectMarks = {};
+      if (["delete", "reorder", "insertpage", "extract"].includes(action)) {
+        clearEdMarks();
+        edPicks.clear();
+        edWritePicks();
+      }
       const warn = data.redaction && (data.redaction.still_on.length || data.redaction.unreadable.length || data.redaction.attachments);
       edDownload.href = res.download;
       edDownload.download = res.name;
       edDownload.hidden = false;
       // Anteprima live: il risultato diventa il documento di lavoro, così le
       // modifiche successive si applicano in catena e l'utente vede l'effetto.
-      edAppliedSig = edFormSignature(fd);
-      if (edAction.value === "rotate") {
+      edAppliedSig = quick ? null : edFormSignature(fd);
+      if (action === "rotate") {
         /* La rotazione è consumata: le frecce ripartono da 0 e ogni applicazione
            è un gesto esplicito (niente guardia «già applicata»). */
         edRotPending = 0;
@@ -3267,7 +3816,7 @@
         edUpdateRotUI();
       }
       try {
-        const blob = await (await fetch(res.download)).blob();
+        const blob = await (await fetch(res.download, window.VStage.PREVIEW)).blob();
         if (edPdfFile !== sourceFile) return;
         edPdfFile = new File([blob], res.name, { type: "application/pdf" });
         resetEdCleanupStatus();
@@ -3285,7 +3834,135 @@
       btnEdApply.disabled = false;
       btnEdApply.textContent = IC.t("btn.apply");
       scheduleEdPreview(0);
+      if (edUndoNext) edTravel(edUndo, edRedo);
+      edUndoNext = false;
     }
+  }
+
+  /* ---------- strip and grid of pages ---------- */
+  function edShowPages() {
+    const grid = edMode === "pages" && !edPageView;
+    edPageWrap.hidden = grid;
+    edGrid.hidden = !grid;
+    if (!edPdfDoc) return;
+    edStrip.hidden = grid;
+    if (edStrip.shown !== edPdfDoc) {
+      edStrip.shown = edPdfDoc;
+      window.VStage.pages(edStrip, edPdfDoc, {
+        width: 96, tag: "button",
+        dress(leaf, n) { leaf.setAttribute("aria-label", IC.t("pdf.compare.page_n", { n })); },
+        ready: () => syncPager(),
+      });
+    }
+    if (grid && edGrid.shown !== edPdfDoc) {
+      edGrid.shown = edPdfDoc;
+      window.VStage.pages(edGrid, edPdfDoc, { width: 172, dress: dressCard, ready: edMarkPicks });
+    }
+    edMarkPicks();
+    if (!grid) renderEdPage();
+  }
+  function dressCard(card, n, total) {
+    card.draggable = true;
+    const box = card.querySelector(".box");
+    box.setAttribute("role", "button");
+    box.tabIndex = 0;
+    box.setAttribute("aria-label", IC.t("pdf.compare.page_n", { n }));
+    const tools = document.createElement("div");
+    tools.className = "tools";
+    const label = (key) => `${IC.t(key)} · ${n}`;
+    tools.innerHTML = [["-1", "left", "ed.earlier", n > 1], ["rotate", "rot", "pdf.edit.rot_right", true],
+      ["delete", "del", "ed.t.delete", total > 1], ["1", "right", "ed.later", n < total]].map(([what, image, key, ok]) =>
+      `<button type="button" class="ico" data-card="${what}" aria-label="${esc(label(key))}" title="${esc(IC.t(key))}" ${ok ? "" : "disabled"}>${icon(image)}</button>`).join("");
+    card.append(tools);
+  }
+  function moveEdPage(from, to) {
+    const order = Array.from({ length: edPageCount }, (_, i) => i + 1);
+    const [page] = order.splice(from, 1);
+    order.splice(to, 0, page);
+    return quickEdit("reorder", { order: order.join(",") });
+  }
+  bindReorder(edGrid, moveEdPage);
+  edGrid.addEventListener("click", (event) => {
+    const card = event.target.closest(".leaf");
+    if (!card) return;
+    const page = +card.dataset.page;
+    const what = event.target.closest("[data-card]")?.dataset.card;
+    if (what === "rotate") return quickEdit("rotate", { pages: String(page), angle: "90" });
+    if (what === "delete") return quickEdit("delete", { pages: String(page) });
+    if (what) return moveEdPage(page - 1, page - 1 + +what);
+    if (!event.target.closest(".box")) return;
+    if (!edPicks.delete(page)) edPicks.add(page);
+    edWritePicks();
+    edMarkPicks();
+  });
+  edGrid.addEventListener("keydown", (event) => {
+    if ((event.key === "Enter" || event.key === " ") && event.target.matches(".box")) {
+      event.preventDefault();
+      event.target.click();
+    }
+  });
+  edGrid.addEventListener("dblclick", (event) => {
+    const card = event.target.closest(".box")?.closest(".leaf");
+    if (card) edOpenPage(+card.dataset.page);
+  });
+  edStrip.addEventListener("click", (event) => {
+    const leaf = event.target.closest(".leaf");
+    if (leaf) goToEdPage(+leaf.dataset.page);
+  });
+  /** From the grid to one page, without leaving "Pagine". */
+  function edOpenPage(page) {
+    edPageView = true;
+    edShowPages();
+    goToEdPage(page);
+    scheduleEdPreview(0, true);
+  }
+  const ED_PICK_FIELDS = ["edRotPages", "edDelPages", "edExtractPages"].map((id) => $("#" + id));
+  function edWritePicks() {
+    for (const field of ED_PICK_FIELDS) field.value = pageText(edPicks);
+  }
+  for (const field of ED_PICK_FIELDS) field.addEventListener("input", () => {
+    edPicks.clear();
+    for (const page of pageSet(field.value, edPageCount)) edPicks.add(page);
+    for (const other of ED_PICK_FIELDS) if (other !== field) other.value = field.value;
+    edMarkPicks();
+  });
+  function edMarkPicks() {
+    const turn = edAction.value === "rotate" ? edRotPending : 0;
+    for (const card of edGrid.children) {
+      const picked = edPicks.has(+card.dataset.page);
+      card.setAttribute("aria-pressed", String(picked));
+      card.querySelector(".box").setAttribute("aria-pressed", String(picked));
+      const turned = turn && (picked || !edPicks.size);
+      card.classList.toggle("turn", !!turned);
+      card.style.setProperty("--turn", (turn > 180 ? turn - 360 : turn) + "deg");
+    }
+  }
+
+  /* Only the page: F, or the button next to the zoom. */
+  const edFocusBtn = $("#edFocus");
+  function edSetFocus(on) {
+    document.body.classList.toggle("focus", on);
+    edFocusBtn.setAttribute("aria-pressed", String(on));
+    if (edPdfDoc && edGrid.hidden) renderEdPage();
+  }
+  edFocusBtn.addEventListener("click", () => edSetFocus(!document.body.classList.contains("focus")));
+  document.addEventListener("keydown", (event) => {
+    if (activeTool() !== "pdf-edit" || !edPdfDoc || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (document.querySelector("dialog[open]") || /^(input|textarea|select)$/i.test(event.target.tagName)) return;
+    if (event.key === "f" || event.key === "F") edSetFocus(!document.body.classList.contains("focus"));
+    else if (event.key === "Escape") {
+      if (document.body.classList.contains("focus")) edSetFocus(false);
+      else if (edAction.value !== "select") edSetMode("edit");
+    } else if (event.key === "PageDown") goToEdPage(edCurPage + 1);
+    else if (event.key === "PageUp") goToEdPage(edCurPage - 1);
+    else return;
+    event.preventDefault();
+  });
+  TOOLS["pdf-edit"].opened.push(() => { if (edPdfDoc) edShowPages(); });
+  document.addEventListener("vscon:lang", () => {
+    edRenderLog();
+    edStrip.shown = edGrid.shown = null;
+    edShowPages();
   });
 
   /* ---------- Pulizia scansioni (FEAT-D) ---------- */
@@ -3297,7 +3974,7 @@
   const scanPoly = $("#scanPoly");
   const scanPolyShape = $("#scanPolyShape");
   const scanPageEmpty = $("#scanPageEmpty");
-  const scanEmptyMsg = scanPageEmpty ? scanPageEmpty.querySelector("p") : null;
+  const scanEmptyMsg = scanPageEmpty;
   const scanPts = [1, 2, 3, 4].map((i) => document.getElementById("scanPt" + i));
   const btnScan = $("#btnScan");
   const btnScanClearPts = $("#btnScanClearPts");
@@ -3327,24 +4004,17 @@
 
   function renderScanList() {
     if (!scanListEl) return;
-    if (!scanFiles.length) {
-      scanListEl.hidden = true;
-      scanListEl.innerHTML = "";
-      return;
-    }
-    scanListEl.hidden = false;
-    scanListEl.innerHTML = scanFiles
-      .map(
-        (f, i) => `<li class="file" data-i="${i}"><span class="ficon">${i + 1}</span>
-          <span class="fname">${esc(f.name)}</span><span class="fsize">${fmtBytes(f.size)}</span>
-          <button class="rm" data-rm aria-label="${IC.t("list.remove")}">✕</button></li>`
-      )
-      .join("");
+    setFiles("scan", scanFiles);
+    scanListEl.hidden = scanFiles.length < 2;
+    scanListEl.innerHTML = scanFiles.map((f, i) => `<li class="file" data-i="${i}" aria-current="${!i}"><span class="ph"></span>
+      <span class="fname" title="${esc(f.name)}">${esc(f.name)}</span>${removeButton("data-rm", IC.t("batch.remove", { name: f.name }))}</li>`).join("");
+    window.VStage.fill(scanListEl, scanFiles);
     scanListEl.onclick = (e) => {
-      const btn = e.target.closest(".rm");
-      if (!btn) return;
-      const li = btn.closest("[data-i]");
-      scanFiles.splice(+li.dataset.i, 1);
+      const li = e.target.closest("[data-i]");
+      if (!li) return;
+      const [file] = scanFiles.splice(+li.dataset.i, 1);
+      if (!e.target.closest(".rm")) scanFiles.unshift(file);   // the first one is on the desk
+      scanClearCorners();
       renderScanList();
       refreshScanPreview();
     };
@@ -3416,7 +4086,7 @@
     scanOutImg.removeAttribute("src");
     scanOutCanvas.hidden = true;
     if (/\.pdf$/i.test(entry.name)) {
-      fetch(entry.download)
+      fetch(entry.download, window.VStage.PREVIEW)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("HTTP " + r.status))))
         .then((buf) => renderPdfFirstPage(buf, scanOutCanvas))
         .then(() => { scanOutCanvas.hidden = false; })
@@ -3455,7 +4125,9 @@
         if (token !== scanPreviewToken) return;
         scanCanvas.hidden = false;
       } else {
-        const url = URL.createObjectURL(f);
+        const raw = /\.(hei[cf]|tiff?)$/i.test(f.name);
+        const url = raw ? (await window.VStage.pictureOf(f, 1600)).url : URL.createObjectURL(f);
+        if (token !== scanPreviewToken) return URL.revokeObjectURL(url);
         scanUrl = url;
         await new Promise((resolve, reject) => {
           scanImg.onload = resolve;
@@ -3742,11 +4414,11 @@
     welcomeFirstRun = !!firstRun;
     const title = $("#welcomeTitle");
     if (title) title.textContent = IC.t(firstRun ? "welcome.title" : "about.title");
-    if (welcomeOk) welcomeOk.textContent = IC.t(firstRun ? "welcome.cta_start" : "welcome.cta_close");
+    if (welcomeOk) welcomeOk.textContent = IC.t("welcome.cta_close");
     const wl = $("#welcomeLang");
-    if (wl) wl.value = IC.lang;
+    if (wl) setSelect(wl, IC.lang);
     const wt = $("#welcomeTheme");
-    if (wt && window.VTheme) wt.value = VTheme.get();
+    if (wt && window.VTheme) setSelect(wt, VTheme.get());
     if (welcomeUpdate) welcomeUpdate.checked = updateCheckEnabled();
     setUpdateFeedback("");
     setUpdateButton(welcomeOpenBtn, null);
@@ -3774,7 +4446,7 @@
     if (wt) wt.addEventListener("change", () => { if (window.VTheme) VTheme.set(wt.value); });
     document.addEventListener("vscon:theme", () => {
       const sel = $("#welcomeTheme");
-      if (sel && window.VTheme) sel.value = VTheme.get();
+      if (sel && window.VTheme) setSelect(sel, VTheme.get());
     });
   }
   const btnAbout = $("#btnAbout");
@@ -3889,6 +4561,8 @@
 
   /* ---------- i18n live refresh ---------- */
   function refreshDynamicI18n() {
+    syncDesk();
+    renderStudioTools();
     try { renderQueue(); } catch (e) {}
     try { renderImgToPdf(); } catch (e) {}
     try { renderMergeList(); } catch (e) {}
@@ -3896,12 +4570,13 @@
     try { renderEdTools(); } catch (e) {}
     try { syncEdBlock(); } catch (e) {}
     try { edRenderPreviewBadgeText(); } catch (e) {}
-    try { syncNavLabels(); } catch (e) {}
+    try { renderRenameList(); } catch (e) {}
+    try { renderScanList(); } catch (e) {}
     try { if (scanPageEmpty && !scanPageEmpty.hidden) scanSetEmpty(scanEmptyKey); } catch (e) {}
     renderConfigStatus(bootCfg);
     const welcomeT = $("#welcomeTitle");
     if (welcomeT) welcomeT.textContent = IC.t(welcomeFirstRun ? "welcome.title" : "about.title");
-    if (welcomeOk) welcomeOk.textContent = IC.t(welcomeFirstRun ? "welcome.cta_start" : "welcome.cta_close");
+    if (welcomeOk) welcomeOk.textContent = IC.t("welcome.cta_close");
     if (updateNote && !updateNote.hidden && updateNotice) {
       updateNoteText.textContent = IC.t(updateNotice.key, updateNotice.params);
     }
@@ -3909,36 +4584,12 @@
     const btn = $("#btnConvert");
     if (btn && !btn.disabled) btn.textContent = IC.t("btn.convert");
     if (renameValueLabel) renameValueLabel.textContent = renameLabelFor(renameMode.value);
-    document.querySelectorAll("[data-rm]").forEach((b) => {
-      b.setAttribute("aria-label", IC.t("list.remove"));
-    });
   }
   document.addEventListener("vscon:lang", refreshDynamicI18n);
 
-  /* ---------- rail e strumenti: emoji fuori dal tema Pro ---------- */
-  function isProTheme() {
-    return document.documentElement.classList.contains("theme-pro");
-  }
   function stripEmoji(s) {
     return String(s).replace(/^[^\p{L}\p{N}]+/u, "").trim();
   }
-  function syncNavLabels() {
-    const pro = isProTheme();
-    document.querySelectorAll(".tabs .tab").forEach((b) => {
-      const span = b.querySelector(".nav-label");
-      if (!span) return;
-      const key = span.getAttribute("data-i18n");
-      const raw = key ? IC.t(key) : span.textContent;
-      const txt = pro ? stripEmoji(raw) : raw;
-      span.textContent = txt;
-      b.setAttribute("aria-label", txt);
-      b.setAttribute("title", txt);
-    });
-  }
-  document.addEventListener("vscon:theme", () => {
-    try { syncNavLabels(); } catch (e) {}
-    try { renderEdTools(); } catch (e) {}
-    try { syncEdBlock(); } catch (e) {}
-  });
-  syncNavLabels();
+  showStudioHome();
+  renderStudioTools();
 })();

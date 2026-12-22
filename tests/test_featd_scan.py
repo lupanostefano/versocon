@@ -248,9 +248,9 @@ def test_pulizia_completa_entro_soglia_tempo():
 STATIC = ROOT / "static"
 I18N = STATIC / "i18n"
 SCAN_UI_KEYS = [
-    "pdf.sub.scan", "btn.scan_pick", "scan.hint", "scan.deskew",
+    "btn.scan_pick", "scan.deskew",
     "scan.antishadow", "scan.binarize", "scan.fmt", "scan.crop_hint",
-    "scan.clear_pts", "scan.result", "scan.preview_empty",
+    "scan.clear_pts", "scan.preview_empty",
     "scan.preview_none", "scan.no_engine", "btn.scan", "btn.scanning",
     "dyn.scan_pick_first", "dyn.scan_done",
 ]
@@ -270,7 +270,6 @@ def test_config_motore_scan_assente(client, monkeypatch):
 
 def test_subtab_scan_e_controlli():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert 'data-sub="scan"' in html
     assert 'id="subscan"' in html
     for el in ['id="scanIn"', 'id="scanDeskew"', 'id="scanShadow"',
                'id="scanBinarize"', 'id="scanFmt"', 'id="scanQ"', 'id="scanDpi"',
@@ -291,7 +290,6 @@ def test_js_invia_scansione_con_angoli_e_anteprima_risultato():
     assert "function scanDrawCorners" in js
     assert "function renderPdfFirstPage" in js
     assert "scanShowResult" in js and "scanOutImg" in js
-    assert '#tabPdf .subtab.active[data-sub="scan"]' in js  # shell wide in Scansione
     assert 'IC.t("scan.no_engine")' in js                    # avviso motore assente
 
 
@@ -307,7 +305,7 @@ def test_scan_keys_translated_all_languages():
 
 def test_css_angoli_scan_presente():
     css = (STATIC / "style.css").read_text(encoding="utf-8")
-    for rule in [".scan-pt", ".scan-poly", ".scan-out-card", "scan-has-preview"]:
+    for rule in [".scan-pt", ".scan-poly"]:
         assert rule in css, f"{rule} mancante"
 
 

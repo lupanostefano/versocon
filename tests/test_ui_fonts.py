@@ -39,10 +39,6 @@ def test_font_face_local_only():
     assert "url(" not in rest, "nessun'altra risorsa remota attesa in style.css"
 
 
-def test_theme_pro_usa_inter_per_primo():
-    m = re.search(r"html\.theme-pro\s*\{(.*?)\}", _css(), re.S)
-    assert m, "blocco html.theme-pro non trovato"
-    for var in ("--font", "--font-title"):
-        v = re.search(rf"{var}\s*:\s*([^;]+);", m.group(1))
-        assert v, f"{var} mancante nel tema Pro"
-        assert v.group(1).strip().startswith('"Inter"'), f"{var} non parte da Inter"
+def test_every_theme_starts_from_inter():
+    assert re.findall(r"--font:\s*([^;]+);", _css()) and all(
+        stack.startswith('"Inter"') for stack in re.findall(r"--font:\s*([^;]+);", _css()))

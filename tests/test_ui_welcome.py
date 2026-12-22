@@ -20,7 +20,7 @@ NEW_KEYS = [
     "about.title",
     "welcome.title", "welcome.lead", "welcome.lang", "welcome.theme",
     "welcome.update", "welcome.update_hint", "welcome.check_now", "welcome.checking",
-    "welcome.uptodate", "welcome.check_fail", "welcome.cta_start", "welcome.cta_close",
+    "welcome.uptodate", "welcome.check_fail", "welcome.cta_close",
     "welcome.ver", "update.open", "update.dismiss", "update.available", "api.update_fail",
     "store.update_hint", "store.update_available", "store.update_install", "store.update_open",
     "store.update_unavailable", "store.update_working", "store.update_done", "store.update_current",

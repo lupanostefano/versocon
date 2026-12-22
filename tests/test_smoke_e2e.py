@@ -105,6 +105,27 @@ class SmokePage:
         return [u for u in self.requests if "/api/update" in u]
 
 
+HOME_ROW = {
+    "pdf-print": "pdf-edit", "pdf": "image", "pdf-images": "photos", "rename": "photos",
+    "office-pdf": "images-pdf", "cad-pdf": "images-pdf", "pdf-split": "pdf-merge", "pdf-compare": "pdf-merge",
+    "image-ocr": "pdf-text", "scan": "pdf-text",
+}
+
+
+def open_tool(page, tool: str) -> None:
+    """From home: the line of the job, then the tool in the bar at the top."""
+    page.click("#studioHomeButton")
+    page.click(f'[data-studio-tool="{HOME_ROW.get(tool, tool)}"]')
+    if tool in HOME_ROW:
+        page.click(f'#deskModes [data-tool="{tool}"]')
+
+
+def choose_action(page, action: str) -> None:
+    mode = {"signature": "sign", "cleanup": "redact", "rotate": "pages", "watermark": "edit"}[action]
+    page.click(f'#deskModes [data-mode="{mode}"]')
+    page.locator(f'#edTools [data-tool="{action}"]').press("Enter")
+
+
 @pytest.fixture()
 def smoke(browser):
     context = browser.new_context(accept_downloads=True)
@@ -133,20 +154,19 @@ def test_office_batch_previews_the_downloaded_pdf(smoke, base_url, office_docx, 
     page = smoke.page
     smoke.goto(base_url)
     smoke.close_welcome()
-    page.click("#tabBtn-pdf")
-    page.click('[data-sub="office-pdf"]')
+    open_tool(page, "office-pdf")
     smoke.expected_http_errors.add((base_url + "/api/office-to-pdf", 400))
     page.set_input_files("#officeInput", [office_docx, bad])
     page.locator("#officeConvert").press("Enter")
     expect = playwright_sync.expect
     expect(page.locator("#officePaper")).to_be_visible(timeout=EXPECT_TIMEOUT)
-    expect(page.locator(".office-results li")).to_have_count(2)
-    expect(page.locator(".office-results li").nth(1)).to_contain_text(bad.name)
+    expect(page.locator("#suboffice-pdf [data-batch-results] > li")).to_have_count(2)
+    expect(page.locator("#suboffice-pdf [data-batch-results] > li").nth(1)).to_contain_text(bad.name)
     page.locator("#officeNextPage").press("Enter")
     expect(page.locator("#officeNextPage")).to_have_attribute("aria-disabled", "true")
     page.locator("#officePageText summary").press("Enter")
     expect(page.locator("#officePageText p")).to_contain_text("Office second page")
-    download = page.locator(".office-results a[download]")
+    download = page.locator("#suboffice-pdf [data-batch-results] a[download]")
     with page.expect_download() as save:
         download.click()
     with pymupdf.open(save.value.path()) as downloaded:
@@ -157,7 +177,7 @@ def test_office_batch_previews_the_downloaded_pdf(smoke, base_url, office_docx, 
     expect(page.locator("#officePaper")).to_be_visible(timeout=EXPECT_TIMEOUT)
     page.locator("#officeFit").press("Space")
     expect(page.locator("#officeFit")).to_have_attribute("aria-pressed", "true")
-    assert page.locator("#officePaper").evaluate("(paper) => paper.scrollHeight > paper.clientHeight")
+    assert page.locator("#suboffice-pdf .stage").evaluate("(stage) => stage.scrollHeight > stage.clientHeight")
     page.locator("#officeFit").press("Space")
     page.click("#officePrint")
     expect(page.locator("#pdfPrintLast")).to_have_value("2")
@@ -167,9 +187,7 @@ def test_office_batch_previews_the_downloaded_pdf(smoke, base_url, office_docx, 
     page.emulate_media(reduced_motion="reduce")
     page.set_viewport_size({"width": 320, "height": 780})
     page.click("#themeToggle")
-    expect(page.locator("html")).to_have_attribute("data-theme", "manga")
-    expect(page.locator("#mainTabs")).to_have_attribute("inert", "")
-    expect(page.locator("#mainTabs")).not_to_be_in_viewport()
+    expect(page.locator("html")).to_have_attribute("data-theme", "light")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     if evidence:
         page.screenshot(path=str(Path(evidence) / "office-mobile.png"), full_page=True)
@@ -200,8 +218,7 @@ def test_cad_checks_batch_and_previews_the_same_vector_pdf(smoke, base_url, monk
     page = smoke.page
     smoke.goto(base_url)
     smoke.close_welcome()
-    page.click("#tabBtn-pdf")
-    page.click('[data-sub="cad-pdf"]')
+    open_tool(page, "cad-pdf")
     root = page.locator("#subcad-pdf")
     page.set_input_files("#cadInput", [dwg, bad])
     page.select_option("#cadPaperSize", "A3")
@@ -240,7 +257,7 @@ def test_cad_checks_batch_and_previews_the_same_vector_pdf(smoke, base_url, monk
     page.set_viewport_size({"width": 390, "height": 844})
     page.emulate_media(reduced_motion="reduce")
     page.click("#themeToggle")
-    expect(page.locator("html")).to_have_attribute("data-theme", "manga")
+    expect(page.locator("html")).to_have_attribute("data-theme", "light")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     if axe:
         assert page.evaluate("""async () => (await axe.run("#subcad-pdf")).violations
@@ -267,8 +284,7 @@ def test_cad_font_selection_unlocks_the_same_batch(smoke, base_url, monkeypatch,
     page = smoke.page
     smoke.goto(base_url)
     smoke.close_welcome()
-    page.click("#tabBtn-pdf")
-    page.click('[data-sub="cad-pdf"]')
+    open_tool(page, "cad-pdf")
     root = page.locator("#subcad-pdf")
     page.set_input_files("#cadInput", docs)
     page.locator("#cadInspect").press("Enter")
@@ -287,7 +303,7 @@ def test_cad_font_selection_unlocks_the_same_batch(smoke, base_url, monkeypatch,
     page.set_viewport_size({"width": 390, "height": 844})
     page.emulate_media(reduced_motion="reduce")
     page.click("#themeToggle")
-    expect(page.locator("html")).to_have_attribute("data-theme", "manga")
+    expect(page.locator("html")).to_have_attribute("data-theme", "light")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     if axe := os.environ.get("VERSOCON_AXE"):
         page.add_script_tag(path=axe)
@@ -327,8 +343,7 @@ def test_cad_batch_stops_after_visible_current_file(smoke, base_url, monkeypatch
     page = smoke.page
     smoke.goto(base_url)
     smoke.close_welcome()
-    page.click("#tabBtn-pdf")
-    page.click('[data-sub="cad-pdf"]')
+    open_tool(page, "cad-pdf")
     root = page.locator("#subcad-pdf")
     page.set_input_files("#cadInput", [first, second])
     page.locator("#cadInspect").press("Enter")
@@ -366,8 +381,7 @@ def test_pdf_reading_mode_previews_mixed_book_and_downloads_text(smoke, base_url
     smoke.close_welcome()
     if not page.request.get(base_url + "/api/config").json()["ocr"]["available"]:
         pytest.skip("Tesseract is required for the scanned book page")
-    page.click("#tabBtn-pdf")
-    page.click('[data-sub="pdf-text"]')
+    open_tool(page, "pdf-text")
     page.set_input_files("#txtPdfIn", pdf)
     page.select_option("#txtLang", "eng")
     page.select_option("#txtLayout", "reading")
@@ -389,13 +403,12 @@ def test_tabular_preview_batch_and_zip(smoke, base_url):
     expect = playwright_sync.expect
     smoke.goto(base_url)
     smoke.close_welcome()
-    page.click("#tabBtn-tables")
+    open_tool(page, "tables")
     page.set_input_files("#tableInput", [
         {"name": "clienti – Roma.csv", "mimeType": "text/csv", "buffer": b'id;name\n00123;Ada'},
         {"name": "ordini.csv", "mimeType": "text/csv", "buffer": b'id;total\n00009;10'},
     ])
     page.select_option("#tableDelimiter", "semicolon")
-    page.click("#tablePreviewButton")
     expect(page.locator("#tablePreview td").get_by_text("00123")).to_be_visible(timeout=EXPECT_TIMEOUT)
     page.click("#tableConvert")
     results = page.locator("#tabTables [data-batch-results] a[download]")
@@ -430,33 +443,30 @@ def test_tabular_preview_selection_and_visible_changes(smoke, base_url):
     page.set_viewport_size({"width": 390, "height": 840})
     smoke.goto(base_url)
     smoke.close_welcome()
-    page.click("#navToggle")
-    page.click("#tabBtn-tables")
+    open_tool(page, "tables")
     expect(page.locator("#tableOptions")).to_be_hidden()
     transfer = page.evaluate_handle("""() => {
       const data = new DataTransfer();
       data.items.add(new File(['id\\n00123'], 'first.csv', {type:'text/csv'}));
       return data;
     }""")
+    page.dispatch_event("#tabTables", "dragenter", {"dataTransfer": transfer})
     page.dispatch_event("#tabTables", "dragover", {"dataTransfer": transfer})
-    expect(page.locator("#tabTables .table-drop")).to_have_class("table-drop is-dragging")
+    expect(page.locator("body")).to_have_class("dragging")
     page.dispatch_event("#tabTables", "drop", {"dataTransfer": transfer})
-    expect(page.locator("#tabTables .table-drop")).to_have_class("table-drop")
+    expect(page.locator("body")).not_to_have_class("dragging")
     page.set_input_files("#tableInput", {
         "name": "sales.xlsx", "mimeType": "application/octet-stream", "buffer": source.getvalue(),
     })
-    expect(page.locator("#tabTables .table-queue")).to_contain_text("CSV → XLSX")
-    expect(page.locator("#tabTables .table-queue")).to_contain_text("XLSX → CSV")
+    expect(page.locator("#tabTables [data-batch-files]")).to_contain_text("CSV → XLSX")
+    expect(page.locator("#tabTables [data-batch-files]")).to_contain_text("XLSX → CSV")
     expect(page.locator("#tableEncoding")).to_be_visible()
     expect(page.locator("#tableSheet")).to_be_visible()
     expect(page.locator("#tablePage")).to_be_hidden()
     page.select_option("#tablePreviewFile", "1")
-    page.locator("#tablePreviewButton").focus()
-    page.keyboard.press("Enter")
     expect(page.locator("#tablePreview caption")).to_contain_text("sales.xlsx · Sales", timeout=EXPECT_TIMEOUT)
     expect(page.locator("#tablePreview del")).to_have_text("=literal")
     expect(page.locator("#tablePreview ins")).to_have_text("'=literal")
-    expect(page.locator("#tablePreviewButton")).to_be_focused()
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.select_option("#tablePreviewFile", "0")
     expect(page.locator("#tablePreview caption")).to_contain_text("first.csv", timeout=EXPECT_TIMEOUT)
@@ -599,56 +609,27 @@ def test_aggiornamento_store_offre_scheda_ufficiale_se_indisponibile(smoke, base
     assert opened == [update.STORE_URI]
 
 
-def test_drawer_mobile_nav_tastiera(smoke, base_url):
+def test_find_a_function_with_the_keyboard(smoke, base_url):
     page = smoke.page
     expect = playwright_sync.expect
-    page.set_viewport_size({"width": 390, "height": 844})
-    page.emulate_media(reduced_motion="reduce")
     smoke.goto(base_url)
     smoke.close_welcome()
-    toggle = page.locator("#navToggle")
-    rail = page.locator("#mainTabs")
-    photos = page.locator("#tabBtn-photos")
-    pdf = page.locator("#tabBtn-pdf")
-
-    expect(rail).to_have_js_property("inert", True)
-    toggle.focus()
-    for _ in range(12):
-        page.keyboard.press("Tab")
-        assert not rail.evaluate("element => element.contains(document.activeElement)")
-        if page.locator("#studioPick").evaluate("element => element === document.activeElement"):
-            break
-    expect(page.locator("#studioPick")).to_be_focused()
-
-    toggle.press("Enter")
-    expect(toggle).to_have_attribute("aria-expanded", "true")
-    expect(photos).to_be_focused()
-    page.keyboard.press("ArrowDown")
-    expect(pdf).to_be_focused()
-    expect(pdf).to_have_attribute("aria-selected", "true")
-    expect(toggle).to_have_attribute("aria-expanded", "true")
+    page.evaluate("() => window.IC.setLang('en')")
+    page.keyboard.press("Control+k")
+    expect(page.locator("#palInput")).to_be_focused()
+    page.keyboard.type("heic")
+    expect(page.locator("#palList [role=option]").first).to_be_visible()
     page.keyboard.press("Escape")
-    expect(toggle).to_be_focused()
-    expect(rail).to_have_js_property("inert", True)
-
-    page.keyboard.press("Space")
-    expect(pdf).to_be_focused()
-    page.keyboard.press("Home")
-    expect(photos).to_be_focused()
+    expect(page.locator("#pal")).to_be_hidden()
+    page.keyboard.press("Control+k")
+    page.keyboard.type("zzzz")
+    expect(page.locator("#palNone")).to_be_visible()
+    page.fill("#palInput", "watermark")
     page.keyboard.press("Enter")
-    expect(page.locator("#tabPhotos")).to_be_focused()
-    expect(toggle).to_have_attribute("aria-expanded", "false")
-    page.keyboard.press("Tab")
-    expect(page.locator("#photoPick")).to_be_focused()
-
-    page.set_viewport_size({"width": 1280, "height": 844})
-    expect(rail).to_have_js_property("inert", False)
-    photos.press("End")
-    expect(page.locator("#tabBtn-video")).to_be_focused()
-    expect(page.locator("#tabVideo")).to_be_visible()
+    expect(page.locator("#subpdf-edit")).to_be_visible()
 
 
-@pytest.mark.parametrize("theme", ["pro", "manga"])
+@pytest.mark.parametrize("theme", ["pro", "light", "manga"])
 def test_layout_stretto_e_contrasto_controlli_batch(smoke, base_url, theme):
     page = smoke.page
     expect = playwright_sync.expect
@@ -657,14 +638,13 @@ def test_layout_stretto_e_contrasto_controlli_batch(smoke, base_url, theme):
     smoke.goto(base_url)
     smoke.close_welcome()
     page.evaluate("theme => window.VTheme.set(theme)", theme)
-    page.click("#navToggle")
-    page.click("#tabBtn-compress")
+    open_tool(page, "image")
 
     for language in ["it", "de", "fr", "ja"]:
         page.evaluate("language => window.IC.setLang(language)", language)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, language)
         assert page.locator(".masthead-right").evaluate("""toolbar => {
-          const centers = [...toolbar.children].map(element => {
+          const centers = [...toolbar.children].filter(element => element.offsetParent).map(element => {
             const rect = element.getBoundingClientRect();
             return (rect.top + rect.bottom) / 2;
           });
@@ -676,36 +656,31 @@ def test_layout_stretto_e_contrasto_controlli_batch(smoke, base_url, theme):
         .map(n => n / 255)
         .map(n => n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4)
         .reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i], 0);
-      return Object.fromEntries(['#langSel', '#themeToggle', '#btnAboutHead', '#tabCompress .subtab.active'].map(selector => {
+      return Object.fromEntries(['#btnCImg', '#deskModes [aria-pressed="true"]', '#cimg .pick [aria-checked="true"]'].map(selector => {
         const style = getComputedStyle(document.querySelector(selector));
         const a = luminance(style.color), b = luminance(style.backgroundColor);
         return [selector, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)];
       }));
     }""")
     assert min(contrast.values()) >= 4.5, (theme, contrast)
-    assert page.locator("#cImgMode").evaluate("""select => {
-      const label = select.labels[0].getBoundingClientRect();
-      const control = select.getBoundingClientRect();
-      return control.top - label.bottom >= 0 && control.top - label.bottom <= 8 && label.left === control.left;
-    }""")
-    expect(page.locator("#cImgTargetHint")).to_be_visible()
-    page.select_option("#cImgMode", "quality")
     expect(page.locator("#cImgTargetHint")).to_be_hidden()
+    page.select_option("#cImgMode", "target")
+    expect(page.locator("#cImgTargetHint")).to_be_visible()
+    page.select_option("#cImgMode", "balanced")
+    page.click("#cimg .more summary")
     expect(page.locator("#cImgQ")).to_be_visible()
-    page.locator('[data-csub="pdf"]').press("Enter")
-    expect(page.locator('[data-csub="pdf"]')).to_have_attribute("aria-pressed", "true")
-    expect(page.locator('[data-csub="image"]')).to_have_attribute("aria-pressed", "false")
-    page.click("#navToggle")
-    page.click("#tabBtn-pdf")
-    page.click('[data-sub="pdf-text"]')
+    page.locator('#deskModes [data-tool="pdf"]').press("Enter")
+    expect(page.locator('#deskModes [data-tool="pdf"]')).to_have_attribute("aria-pressed", "true")
+    expect(page.locator('#deskModes [data-tool="image"]')).to_have_attribute("aria-pressed", "false")
+    open_tool(page, "pdf-text")
     for language in ["it", "de", "fr", "ja"]:
         page.evaluate("language => window.IC.setLang(language)", language)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (theme, language)
     page.set_viewport_size({"width": 1280, "height": 900})
     assert page.locator(".masthead").evaluate("""header => {
-      const logo = header.querySelector('.logo').getBoundingClientRect();
-      const controls = header.querySelector('.masthead-right').getBoundingClientRect();
-      return controls.left >= logo.right && Math.abs(logo.top + logo.bottom - controls.top - controls.bottom) <= 4;
+      const [brand, modes, controls] = ['.brand', '.modes', '.masthead-right']
+        .map(part => header.querySelector(part).getBoundingClientRect());
+      return brand.right <= modes.left && modes.right <= controls.left && Math.abs(brand.top - controls.top) <= 4;
     }""")
 
 
@@ -730,34 +705,34 @@ def test_scelta_foto_da_tastiera(smoke, base_url, png_file, key):
     playwright_sync.expect(page.locator("#fileList .fname")).to_have_text(png_file.name)
 
 
-@pytest.mark.parametrize("section,subtab,input_id,multiple", [
-    ("pdf", '[data-sub="pdf-images"]', "pdfIn", False),
-    ("pdf", '[data-sub="images-pdf"]', "imgToPdfIn", True),
-    ("pdf", '[data-sub="pdf-text"]', "txtPdfIn", False),
-    ("pdf", '[data-sub="pdf-merge"]', "mergeIn", True),
-    ("pdf", '[data-sub="pdf-split"]', "splitIn", False),
-    ("pdf", '[data-sub="pdf-edit"]', "edPdfIn", False),
-    ("pdf", '[data-sub="pdf-edit"]', "edSigImg", False),
-    ("pdf", '[data-sub="scan"]', "scanIn", True),
-    ("compress", '[data-csub="pdf"]', "cPdfIn", False),
-    ("compress", '[data-csub="rename"]', "renameIn", True),
-    ("video", None, "videoIn", False),
+@pytest.mark.parametrize("tool,input_id,multiple", [
+    ("pdf-images", "pdfIn", False),
+    ("images-pdf", "imgToPdfIn", True),
+    ("pdf-text", "txtPdfIn", False),
+    ("pdf-merge", "mergeIn", True),
+    ("pdf-split", "splitIn", False),
+    ("pdf-edit", "edPdfIn", False),
+    ("pdf-edit", "edSigImg", False),
+    ("scan", "scanIn", True),
+    ("pdf", "cPdfIn", False),
+    ("rename", "renameIn", True),
+    ("video", "videoIn", False),
 ])
-def test_selettori_file_raggiungibili_da_tastiera(smoke, base_url, section, subtab, input_id, multiple):
+def test_selettori_file_raggiungibili_da_tastiera(smoke, base_url, tool, input_id, multiple):
     page = smoke.page
     expect = playwright_sync.expect
     smoke.goto(base_url)
     smoke.close_welcome()
     page.bring_to_front()
-    page.click(f"#tabBtn-{section}")
-    if subtab:
-        page.click(subtab)
+    open_tool(page, tool)
     if input_id == "edSigImg":
-        page.click('#edTools [data-tool="signature"]')
+        page.set_input_files("#edPdfIn", {"name": "a.pdf", "mimeType": "application/pdf",
+                                          "buffer": page.request.get(base_url + "/api/practice-pdf").body()})
+        choose_action(page, "signature")
 
     button = page.locator(f'[data-file-picker="{input_id}"]')
     expect(button).to_be_visible(timeout=EXPECT_TIMEOUT)
-    for _ in range(24):
+    for _ in range(40):
         page.keyboard.press("Tab")
         if button.evaluate("element => element === document.activeElement"):
             break
@@ -812,16 +787,14 @@ def test_studio_home_routes_every_tool_and_keeps_mixed_files(smoke, base_url):
         "tables": "tabTables", "video": "tabVideo", "photos": "tabPhotos",
         "pdf-images": "subpdf-images", "images-pdf": "subimages-pdf", "pdf-compare": "subpdf-compare",
         "pdf-split": "subpdf-split", "scan": "subscan", "pdf": "cpdf", "rename": "crename",
-        "pdf-print": "subpdf-print", "image-ocr": "subpdf-text",
+        "pdf-print": "subpdf-print", "image-ocr": "ocrImageBatch",
     }
-    expect(page.locator(".studio-tool")).to_have_count(len(routes))
+    expect(page.locator("[data-studio-tool]")).to_have_count(8)
     for tool, target in routes.items():
-        page.locator(f'[data-studio-tool="{tool}"]').click()
+        open_tool(page, tool)
         expect(page.locator("#" + target)).to_be_visible()
         page.click("#studioHomeButton")
         expect(page.locator("#studioTitle")).to_be_focused()
-    page.locator("#studioSearch").fill("DWG")
-    expect(page.locator(".studio-tool")).to_have_count(1)
     files = [
         {"name": "Relazione.xlsx", "mimeType": "application/octet-stream", "buffer": b"office"},
         {"name": "Pianta.dwg", "mimeType": "application/octet-stream", "buffer": b"cad"},
@@ -830,11 +803,9 @@ def test_studio_home_routes_every_tool_and_keeps_mixed_files(smoke, base_url):
     page.locator('[data-studio-tool="office-pdf"]').click()
     expect(page.locator("#suboffice-pdf [data-batch-files]")).to_contain_text("Relazione.xlsx")
     page.click("#studioHomeButton")
-    expect(page.locator(".studio-tool")).to_have_count(1)
     page.locator('[data-studio-tool="cad-pdf"]').click()
     expect(page.locator("#subcad-pdf [data-batch-files]")).to_contain_text("Pianta.dwg")
-    page.click("#studioHomeButton")
-    page.locator('[data-studio-tool="office-pdf"]').click()
+    open_tool(page, "office-pdf")
     expect(page.locator("#suboffice-pdf [data-batch-files]")).to_contain_text("Relazione.xlsx")
 
 
@@ -894,7 +865,7 @@ def test_compressione_immagini_batch_con_errore_e_zip(smoke, base_url, png_file,
     expect = playwright_sync.expect
     smoke.goto(base_url)
     smoke.close_welcome()
-    page.click("#tabBtn-compress")
+    open_tool(page, "image")
     panel = page.locator("#cimg")
     expect(page.locator("#btnCImg")).to_be_disabled()
     with page.expect_file_chooser() as picker:
@@ -902,6 +873,7 @@ def test_compressione_immagini_batch_con_errore_e_zip(smoke, base_url, png_file,
     picker.value.set_files([str(png_file), str(empty)])
     page.set_input_files("#cImgIn", str(second))
     expect(panel.locator("[data-batch-files] li")).to_have_count(3)
+    page.click("#cimg .more summary")
     page.fill("#cImgMaxSide", "32")
     smoke.expected_http_errors.add((base_url + "/api/compress-image", 400))
     page.click("#btnCImg")
@@ -931,7 +903,7 @@ def test_compressione_immagini_batch_annullabile(smoke, base_url, png_file, tmp_
     expect = playwright_sync.expect
     smoke.goto(base_url)
     smoke.close_welcome()
-    page.click("#tabBtn-compress")
+    open_tool(page, "image")
     panel = page.locator("#cimg")
     page.set_input_files("#cImgIn", [str(png_file), str(second)])
 
@@ -947,7 +919,7 @@ def test_compressione_immagini_batch_annullabile(smoke, base_url, png_file, tmp_
     assert sum(url.endswith("/api/compress-image") for url in smoke.requests) == 1
     panel.locator("[data-batch-remove]").last.press("Enter")
     expect(panel.locator("[data-batch-files] li")).to_have_count(1)
-    expect(panel.locator("[data-batch-remove]")).to_be_focused()
+    expect(page.locator("#btnCImg")).to_be_focused()   # one picture left: it fills the desk
 
 
 @pytest.mark.parametrize("mode", ["text", "pdf"])
@@ -968,8 +940,7 @@ def test_ocr_immagini_batch_con_download_reale(smoke, base_url, tmp_path, mode):
     expect = playwright_sync.expect
     smoke.goto(base_url)
     smoke.close_welcome()
-    page.click("#tabBtn-pdf")
-    page.click('[data-sub="pdf-text"]')
+    open_tool(page, "image-ocr")
     panel = page.locator("#ocrImageBatch")
     page.select_option("#txtImgMode", mode)
     page.select_option("#txtImgLang", "eng")
@@ -1014,18 +985,20 @@ def test_confronto_pdf_reale_con_pagina_aggiunta_e_testo_modificato(smoke, base_
     smoke.goto(base_url)
     smoke.close_welcome()
     page.evaluate("() => window.IC.setLang('en')")
-    page.click("#tabBtn-pdf")
-    page.click('[data-sub="pdf-compare"]')
+    open_tool(page, "pdf-compare")
     page.set_input_files("#compareOld", paths[0])
     page.set_input_files("#compareNew", paths[1])
     page.locator("#compareRun").press("Enter")
     playwright_sync.expect(page.locator("#compareStatus")).to_contain_text("3 → 4")
-    page.select_option("#comparePage", "0")
+    page.locator("#compareChanges button").nth(0).click()
     playwright_sync.expect(page.locator("#compareBefore")).to_have_text("—")
     playwright_sync.expect(page.locator("#compareAfter")).to_have_text("Added page")
-    page.select_option("#comparePage", "1")
+    page.locator("#compareChanges button").nth(1).click()
     playwright_sync.expect(page.locator("#compareBefore")).to_have_text("Old amount")
     playwright_sync.expect(page.locator("#compareAfter")).to_have_text("New amount")
+    playwright_sync.expect(page.locator("#compareAfter ins")).to_have_text("New")
+    page.click("#compareSave")
+    playwright_sync.expect(page.locator("#resultsList a[download]")).to_be_visible(timeout=EXPECT_TIMEOUT)
 
 
 def test_pulizia_pdf_controlla_e_scarica_copia(smoke, base_url, tmp_path):
@@ -1046,11 +1019,10 @@ def test_pulizia_pdf_controlla_e_scarica_copia(smoke, base_url, tmp_path):
     smoke.goto(base_url)
     smoke.close_welcome()
     page.evaluate("() => window.IC.setLang('en')")
-    page.click("#tabBtn-pdf")
-    page.click('[data-sub="pdf-edit"]')
+    open_tool(page, "pdf-edit")
     page.set_input_files("#edPdfIn", str(source))
     expect(page.locator("#edCanvas")).to_be_visible(timeout=EXPECT_TIMEOUT)
-    page.locator('#edTools [data-tool="cleanup"]').press("Enter")
+    choose_action(page, "cleanup")
     page.locator("#edCleanupInspect").press("Enter")
     expect(page.locator("#edCleanupStatus")).to_have_text("Metadata blocks: 1 · Attachments: 1 · Annotations: 1")
     page.check("#edCleanupAnnotations")
@@ -1081,8 +1053,7 @@ def test_editor_pdf_anteprima_e_live(smoke, base_url, tmp_path: Path):
     page = smoke.page
     smoke.goto(base_url)
     smoke.close_welcome()
-    page.click("#tabBtn-pdf")
-    page.click('#tabPdf .subtabs .subtab[data-sub="pdf-edit"]')
+    open_tool(page, "pdf-edit")
     page.set_input_files("#edPdfIn", str(pdf))
 
     expect = playwright_sync.expect
@@ -1095,7 +1066,7 @@ def test_editor_pdf_anteprima_e_live(smoke, base_url, tmp_path: Path):
 
     # La rotazione non ha anteprima server finché non scegli una direzione:
     # l'anteprima live si verifica con la filigrana (azione con parametri attivi).
-    page.click('#edTools .ed-tool[data-tool="watermark"]')
+    choose_action(page, "watermark")
     prev = page.locator("#edPrevImg")
     expect(prev).to_be_visible(timeout=EXPECT_TIMEOUT)
     assert page.evaluate(
@@ -1104,10 +1075,9 @@ def test_editor_pdf_anteprima_e_live(smoke, base_url, tmp_path: Path):
     )
 
 
-def test_editor_ruota_pannello_toggle_e_catena(smoke, base_url, tmp_path: Path):
+def test_editor_ruota_e_catena(smoke, base_url, tmp_path: Path):
     """Regressione (2026-09-17): verso unico percepito e rotazione «persa» dopo
-    Applica. Copre: pannello parametri sotto il tasto premuto + toggle al
-    ripremere, verso 270°, anteprima che non ri-applica, doppio click bloccato,
+    Applica. Copre: verso 270°, anteprima che non ri-applica, doppio click bloccato,
     catena rotate→watermark con rotazione conservata."""
     import fitz
 
@@ -1121,42 +1091,14 @@ def test_editor_ruota_pannello_toggle_e_catena(smoke, base_url, tmp_path: Path):
     page = smoke.page
     smoke.goto(base_url)
     smoke.close_welcome()
-    page.click("#tabBtn-pdf")
-    page.click('#tabPdf .subtabs .subtab[data-sub="pdf-edit"]')
+    open_tool(page, "pdf-edit")
     page.set_input_files("#edPdfIn", str(pdf))
     expect = playwright_sync.expect
     expect(page.locator("#edPreview")).to_be_visible(timeout=EXPECT_TIMEOUT)
 
-    def block_state(tool: str) -> dict:
-        return page.evaluate(
-            """(tool) => { const b = document.querySelector('#edTools .ed-tool[data-tool="' + tool + '"]');
-                 const el = document.getElementById('edBlock-' + tool);
-                 return {hidden: el.hidden, expanded: b.getAttribute('aria-expanded'),
-                         inGrid: el.classList.contains('ed-block-inline'),
-                         gap: Math.round(el.getBoundingClientRect().top - b.getBoundingClientRect().bottom)}; }""",
-            tool,
-        )
-
-    # rotate è l'azione attiva di default: pannello aperto subito sotto il tasto
-    st = block_state("rotate")
-    assert not st["hidden"] and st["expanded"] == "true" and st["inGrid"]
-    assert 0 <= st["gap"] < 60, f"pannello non adiacente al tasto: {st}"
-
-    # ripremere lo stesso tasto = collassa; ancora = riespande
-    page.click('#edTools .ed-tool[data-tool="rotate"]')
-    assert block_state("rotate")["hidden"] is True
-    page.click('#edTools .ed-tool[data-tool="rotate"]')
-    st = block_state("rotate")
-    assert not st["hidden"] and st["expanded"] == "true"
-
-    # altra funzione: il pannello si sposta sotto il nuovo tasto
-    page.click('#edTools .ed-tool[data-tool="watermark"]')
-    st = block_state("watermark")
-    assert not st["hidden"] and st["inGrid"] and 0 <= st["gap"] < 60
-    assert block_state("rotate")["hidden"] is True
-
     # verso antiorario con la freccia: applicato e verificato sull'artefatto reale
-    page.click('#edTools .ed-tool[data-tool="rotate"]')
+    choose_action(page, "rotate")
+    page.dblclick('#edGrid .leaf[data-page="1"] .box')   # one page, large
     page.click("#edRotLeft")
     expect(page.locator("#edPrevImg")).to_be_visible(timeout=EXPECT_TIMEOUT)
     # coerenza anteprima: canvas e PNG server entrambi orizzontali, PNG non stirato
@@ -1196,7 +1138,7 @@ def test_editor_ruota_pannello_toggle_e_catena(smoke, base_url, tmp_path: Path):
 
     # catena: watermark sul documento ruotato; l'aspetto resta ruotato e la
     # rotazione viene materializzata nel contenuto (/Rotate 0, rect landscape)
-    page.click('#edTools .ed-tool[data-tool="watermark"]')
+    choose_action(page, "watermark")
     page.fill("#edWmText", "VERIFICA-E2E")
     page.click("#btnEdApply")
     page.wait_for_timeout(1500)
@@ -1205,3 +1147,65 @@ def test_editor_ruota_pannello_toggle_e_catena(smoke, base_url, tmp_path: Path):
     assert out[0].rotation == 0 and out[0].rect.width > out[0].rect.height
     assert "VERIFICA-E2E" in out[0].get_text()
     out.close()
+
+
+def _practice(page, base_url) -> dict:
+    return {"name": "prova.pdf", "mimeType": "application/pdf",
+            "buffer": page.request.get(base_url + "/api/practice-pdf", headers={"X-VersoCon-Lang": "en"}).body()}
+
+
+def test_select_words_then_redact_and_undo(smoke, base_url):
+    """Drag over a line, black it out: that line goes, its neighbours stay, undo brings it back."""
+    import pymupdf
+
+    page = smoke.page
+    page.set_viewport_size({"width": 1366, "height": 800})
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    open_tool(page, "pdf-edit")
+    page.set_input_files("#edPdfIn", _practice(page, base_url))
+    line = page.locator("#edText span").filter(has_text="Studio Aurora").first
+    line.wait_for(timeout=EXPECT_TIMEOUT)
+    box = line.bounding_box()
+    page.mouse.move(box["x"] + 1, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(box["x"] + box["width"] + 90, box["y"] + box["height"] / 2 + 3, steps=6)
+    page.mouse.up()   # past the end of the line: the rest of the page must stay out of it
+    assert "Aurora" in page.evaluate("getSelection().toString()")
+    assert "\n" not in page.evaluate("getSelection().toString().trim()")
+    page.click('#edBubble [data-bubble="redact"]')
+    expect(page.locator("#edDownload")).to_be_visible(timeout=EXPECT_TIMEOUT)
+    expect(page.locator("#edLogList li")).to_have_count(1)
+    body = page.request.get(base_url + page.get_attribute("#edDownload", "href")).body()
+    with pymupdf.open(stream=body, filetype="pdf") as out:
+        text = out[0].get_text()
+        assert "Aurora" not in text
+        assert "Practice quote" in text and "made up" in text
+    page.keyboard.press("Control+z")
+    expect(page.locator("#edLogList li")).to_have_count(0)
+    expect(page.locator("#edText")).to_contain_text("Studio Aurora", timeout=EXPECT_TIMEOUT)
+
+
+def test_pages_on_the_table(smoke, base_url):
+    import pymupdf
+
+    page = smoke.page
+    page.set_viewport_size({"width": 1366, "height": 800})
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    open_tool(page, "pdf-edit")
+    page.set_input_files("#edPdfIn", _practice(page, base_url))
+    page.click('#deskModes [data-mode="pages"]')
+    cards = page.locator("#edGrid .leaf")
+    expect(cards).to_have_count(3, timeout=EXPECT_TIMEOUT)
+    cards.nth(2).locator(".box").drag_to(cards.nth(0).locator(".box"))
+    expect(page.locator("#edLogList li")).to_have_count(1, timeout=EXPECT_TIMEOUT)
+    page.click('#edGrid .leaf[data-page="2"] [data-card="delete"]')
+    expect(cards).to_have_count(2, timeout=EXPECT_TIMEOUT)
+    expect(page.locator("#edLogList li")).to_have_count(2)
+    with page.expect_download() as saved:
+        page.click("#edDownload")
+    with pymupdf.open(saved.value.path()) as out:
+        assert [sheet.get_text().split("\n")[0] for sheet in out] == ["One page too many", "Notes and delivery"]

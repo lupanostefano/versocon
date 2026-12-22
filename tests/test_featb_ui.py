@@ -12,13 +12,12 @@ I18N = STATIC / "i18n"
 
 SECURE_ACTIONS = ["protect", "unprotect", "cleanup", "searchable"]
 SECURE_KEYS = [
-    "pdf.edit.protect", "pdf.edit.unprotect", "pdf.edit.searchable",
-    "pdf.edit.group_secure", "pdf.edit.pw", "pdf.edit.pw_repeat",
+    "pdf.edit.protect", "pdf.edit.unprotect", "pdf.edit.searchable", "pdf.edit.pw", "pdf.edit.pw_repeat",
     "pdf.edit.pw_owner", "pdf.edit.allow_print", "pdf.edit.allow_copy",
     "pdf.edit.allow_modify", "pdf.edit.protect_hint", "pdf.edit.unprotect_hint",
     "pdf.edit.ocr_lang", "pdf.edit.searchable_hint",
-    "pdf.img_ocr_hint", "pdf.img_ocr_mode", "pdf.img_ocr_text",
-    "pdf.img_ocr_pdf", "btn.image", "btn.img_ocr",
+    "pdf.img_ocr_mode", "pdf.img_ocr_text",
+    "pdf.img_ocr_pdf", "btn.img_ocr",
     "dyn.pw_required", "dyn.pw_mismatch", "dyn.img_ocr_ok", "dyn.img_ocr_pdf_ok",
 ]
 
@@ -63,11 +62,6 @@ def test_searchable_uses_ocr_lang_and_optional_pages():
     assert 'id="edOcrLang"' in html
 
 
-def test_secure_group_in_tool_grid():
-    js = _js()
-    assert '["pdf.edit.group_secure", ["protect", "unprotect", "cleanup", "searchable"]]' in js
-
-
 def test_image_ocr_block_and_fetch():
     html = _html()
     for el in ['id="txtImgIn"', 'id="txtImgMode"', 'id="txtImgLang"', 'id="btnImgOcr"']:
@@ -87,9 +81,3 @@ def test_secure_keys_translated_all_languages():
         data = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))
         missing = [k for k in SECURE_KEYS if not data.get(k)]
         assert missing == [], f"{lang}.json: mancano {missing}"
-
-
-def test_sep_style_present():
-    css = (STATIC / "style.css").read_text(encoding="utf-8")
-    assert ".sep {" in css
-    assert ".ctlrow label.chk" in css

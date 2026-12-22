@@ -57,9 +57,6 @@ def test_pdf_preview_zoom_controls():
     for h in ("edZoomIn.addEventListener", "edZoomOut.addEventListener", "edZoomFit.addEventListener"):
         assert h in js
     assert "fitWidthCss" in js and "edZoom" in js
-    css = (STATIC / "style.css").read_text(encoding="utf-8")
-    assert ".ed-zoom-label" in css
-    assert "order: -1" in css
 
 
 def test_zoom_keys_all_languages():

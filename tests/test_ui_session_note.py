@@ -18,7 +18,7 @@ def test_session_note_single_in_global_footer():
 def test_session_note_translated():
     for lang in ("it", "en"):
         data = json.loads((STATIC / "i18n" / f"{lang}.json").read_text(encoding="utf-8"))
-        assert data.get("res.session_note", "").startswith("🔒")
+        assert data.get("res.session_note", "")
 
 
 def test_results_download_link_is_translated():

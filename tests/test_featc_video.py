@@ -249,7 +249,7 @@ def test_i18n_keys_present_all_languages():
     import json
     for lang in LANGS:
         data = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))
-        for key in ("vid.op", "vid.op_gif", "vid.gif_fps", "vid.gif_width",
+        for key in ("vid.op", "vid.o_gif", "vid.gif_fps", "vid.gif_width",
                     "vid.gif_start", "vid.gif_end", "dyn.audio_extracted",
                     "dyn.gif_created", "api.video_no_audio"):
             assert key in data, f"{lang}: manca {key}"

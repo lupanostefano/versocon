@@ -1,75 +1,65 @@
-/* Tema dell'interfaccia: "pro" (dashboard sobria, predefinito) o "manga".
+/* Themes of the interface: "pro" (Notte, the default), "light" (Giorno), "manga".
  *
- * - la classe `theme-pro` su <html> attiva il tema Pro (variabili in style.css);
- * - la scelta è ricordata in localStorage (`versocon.theme`);
- * - viene applicata subito (script in <head>) per evitare il flash iniziale;
- * - il pulsante #themeToggle commuta e aggiorna label/aria-pressed.
+ * - `data-theme` on <html> picks the list of tokens in style.css;
+ * - the choice is remembered in localStorage (`versocon.theme`);
+ * - it is applied at once (script in <head>), so the page never flashes;
+ * - #themeToggle walks through the three themes and says which one is on.
  */
 (function () {
   "use strict";
   var KEY = "versocon.theme";
+  var THEMES = ["pro", "light", "manga"];
+  var NAMES = { pro: "Notte", light: "Giorno", manga: "Manga" };
   var root = document.documentElement;
 
-  function savedTheme() {
-    try {
-      return localStorage.getItem(KEY);
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function label(name) {
-    var hasT = window.IC && typeof IC.t === "function";
-    if (hasT) return IC.t(name === "pro" ? "theme.pro" : "theme.manga");
-    return name === "pro" ? "Pro" : "Manga";
-  }
-
-  function applyTheme(name) {
-    root.classList.toggle("theme-pro", name === "pro");
-    root.dataset.theme = name;
-    var btn = document.getElementById("themeToggle");
-    if (!btn) return;
-    btn.setAttribute("aria-pressed", name === "pro" ? "true" : "false");
-    var labelEl = document.getElementById("themeLabel");
-    if (labelEl) labelEl.textContent = label(name);
-    document.dispatchEvent(new CustomEvent("vscon:theme", { detail: { theme: name } }));
+  function known(name) {
+    return THEMES.indexOf(name) === -1 ? "pro" : name;
   }
 
   function currentTheme() {
-    var t = savedTheme() || root.dataset.theme;
-    return t === "manga" ? "manga" : "pro";
+    var saved = null;
+    try {
+      saved = localStorage.getItem(KEY);
+    } catch (e) {
+      /* private mode: the choice lives in the page only */
+    }
+    return known(saved || root.dataset.theme);
   }
 
-  /* API per altri componenti (es. dialog benvenuto): legge/imposta il tema. */
-  window.VTheme = {
-    get: currentTheme,
-    set: function (name) {
-      var t = name === "manga" ? "manga" : "pro";
-      try {
-        localStorage.setItem(KEY, t);
-      } catch (e) {
-        /* modalità privata: la scelta vale solo per questa sessione */
-      }
-      applyTheme(t);
-    },
-  };
+  function text(key, fallback) {
+    var value = window.IC && typeof IC.t === "function" ? IC.t(key) : key;
+    return value === key ? fallback : value;
+  }
 
+  function applyTheme(name) {
+    root.dataset.theme = name;
+    root.classList.toggle("theme-pro", name !== "manga");
+    var btn = document.getElementById("themeToggle");
+    if (!btn) return;
+    var label = text("theme." + name, NAMES[name]);
+    document.getElementById("themeLabel").textContent = label;
+    btn.setAttribute("aria-label", text("theme.title", "Tema") + ": " + label);
+    document.dispatchEvent(new CustomEvent("vscon:theme", { detail: { theme: name } }));
+  }
+
+  function setTheme(name) {
+    var theme = known(name);
+    try {
+      localStorage.setItem(KEY, theme);
+    } catch (e) {
+      /* private mode: the choice lives in the page only */
+    }
+    applyTheme(theme);
+  }
+
+  window.VTheme = { get: currentTheme, set: setTheme, all: THEMES };
   applyTheme(currentTheme());
 
   document.addEventListener("DOMContentLoaded", function () {
     applyTheme(currentTheme());
-    var btn = document.getElementById("themeToggle");
-    if (btn) {
-      btn.addEventListener("click", function () {
-        var next = root.dataset.theme === "pro" ? "manga" : "pro";
-        try {
-          localStorage.setItem(KEY, next);
-        } catch (e) {
-          /* modalità privata: la scelta vale solo per questa sessione */
-        }
-        applyTheme(next);
-      });
-    }
+    document.getElementById("themeToggle").addEventListener("click", function () {
+      setTheme(THEMES[(THEMES.indexOf(root.dataset.theme) + 1) % THEMES.length]);
+    });
     document.addEventListener("vscon:lang", function () {
       applyTheme(currentTheme());
     });

@@ -82,8 +82,8 @@ def test_css_overlay_badge_e_reduced_motion():
     assert ".ed-prev-img {" in css and ".ed-prev-badge {" in css
     assert '.ed-prev-badge[data-state="fail"]' in css
     assert "@keyframes edspin" in css
-    m = re.search(r"@media \(prefers-reduced-motion: reduce\) \{\s*\.ed-prev-spin \{ animation: none", css)
-    assert m, "lo spinner deve rispettare reduced-motion"
+    calm = css[css.index("@media (prefers-reduced-motion: reduce)"):]
+    assert re.search(r"\.ed-prev-spin \{ animation: none", calm), "lo spinner deve rispettare reduced-motion"
 
 
 def test_chiavi_i18n_presenti_in_tutte_le_lingue():

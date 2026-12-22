@@ -1,517 +1,774 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="theme-color" content="#ef4a3c" />
-<link rel="icon" type="image/png" href="logo.png" />
-<link rel="apple-touch-icon" href="logo.png" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#141011">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
 <title>VersoCon — Convertitore</title>
-<link rel="stylesheet" href="style.css" />
-  <script src="vendor/pdfjs/pdf.min.js"></script>
-  <script src="i18n.js"></script>
-  <script src="theme.js"></script>
-  </head>
-<body>
+<link rel="stylesheet" href="style.css">
+<script src="vendor/pdfjs/pdf.min.js"></script>
+<script src="i18n.js"></script>
+<script src="theme.js"></script>
+</head>
+<body data-view="home" data-light="home">
+<svg class="sprite" width="0" height="0" aria-hidden="true"><defs>
+<g id="dragon"><path fill="#d9000d" d="M138 378 281 299 316 402 254 402 254 464 138 464Z"/><path fill="#3d0004" d="M458 184 456 212 427 217 283 307 138 387 120 319ZM158 221 202 198 212 206 126 321 120 319Z"/><path fill="#b3000b" d="M125 163 154 192 202 200 206 192ZM468 122 490 154 456 212 450 190Z"/><path fill="#d9000d" d="M22 66 254 145 337 131 374 159 468 122 458 190 120 319 202 200 125 163ZM32 170 202 200 126 234Z"/><path fill="#b3000b" d="M125 163 202 200 154 192Z"/><path fill="#fbe8c8" d="M281 163 357 178 313 192ZM254 402 316 402 254 464Z"/></g>
+<symbol id="i-search" viewBox="0 0 20 20"><path d="M9 3.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 0 0 0-11M13 13l4 4"/></symbol>
+<symbol id="i-theme" viewBox="0 0 20 20"><path d="M10 3a7 7 0 1 0 0 14zM10 3a7 7 0 0 1 0 14"/></symbol>
+<symbol id="i-undo" viewBox="0 0 20 20"><path d="M4 8h8a4 4 0 0 1 0 8H8M7 4.5 3.5 8 7 11.5"/></symbol>
+<symbol id="i-redo" viewBox="0 0 20 20"><path d="M16 8H8a4 4 0 0 0 0 8h4M13 4.5 16.5 8 13 11.5"/></symbol>
+<symbol id="i-focus" viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 5v10M5 10h10"/></symbol>
+<symbol id="i-minus" viewBox="0 0 20 20"><path d="M5 10h10"/></symbol>
+<symbol id="i-select" viewBox="0 0 20 20"><path d="M5 3l10 7-4.5 1L8 16z"/></symbol>
+<symbol id="i-hl" viewBox="0 0 20 20"><path d="M12 3.5 16.5 8 9 15.5H5.5V12zM3 18h14"/></symbol>
+<symbol id="i-text" viewBox="0 0 20 20"><path d="M4 5V3.5h12V5M10 3.5v13M7.5 16.5h5"/></symbol>
+<symbol id="i-pen" viewBox="0 0 20 20"><path d="M3 16c3-8 5-10 6-9s-3 7-1 7 3-4 4.5-4 0 4 4.5 3"/></symbol>
+<symbol id="i-stamp" viewBox="0 0 20 20"><path d="M7.5 11c1-2-1-3-1-5a3.5 3.5 0 0 1 7 0c0 2-2 3-1 5h2.5a1.5 1.5 0 0 1 1.5 1.5V14H3.5v-1.5A1.5 1.5 0 0 1 5 11zM4 17h12"/></symbol>
+<symbol id="i-redact" viewBox="0 0 20 20"><path d="M3 6h14v8H3zM6 14l5-8M11 14l5-8M3 11l3-5"/></symbol>
+<symbol id="i-sign" viewBox="0 0 20 20"><path d="M3 13c2-6 4-9 5.5-8S7 13 9 13s2-3 3.5-3 .5 3 4.5 2M3 17h14"/></symbol>
+<symbol id="i-rot" viewBox="0 0 20 20"><path d="M16 10a6 6 0 1 1-2-4.5M16 3v3.5h-3.5"/></symbol>
+<symbol id="i-del" viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M5.5 6l.8 11h7.4L14.5 6"/></symbol>
+<symbol id="i-left" viewBox="0 0 20 20"><path d="M12 5l-5 5 5 5"/></symbol>
+<symbol id="i-right" viewBox="0 0 20 20"><path d="M8 5l5 5-5 5"/></symbol>
+<symbol id="i-ok" viewBox="0 0 20 20"><path d="M4 10.5 8 14.5 16 6"/></symbol>
+<symbol id="i-warn" viewBox="0 0 20 20"><path d="M10 3l8 14H2zM10 8v4M10 14.5v.1"/></symbol>
+<symbol id="i-x" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15"/></symbol>
+<symbol id="i-edit" viewBox="0 0 20 20"><path d="M5 2.5h7l3.5 3.5v11.5H5zM8 14l.5-2.5L13 7"/></symbol>
+<symbol id="i-small" viewBox="0 0 20 20"><path d="M10 2.5v5M7.5 5.5 10 8l2.5-2.5M10 17.5v-5M7.5 14.5 10 12l2.5 2.5M3 10h14"/></symbol>
+<symbol id="i-photo" viewBox="0 0 20 20"><path d="M3 4h14v12H3zM3 13l4-4 4 4 2-2 4 4M13 7.5v.1"/></symbol>
+<symbol id="i-make" viewBox="0 0 20 20"><path d="M5 2.5h7l3.5 3.5v11.5H5zM10.2 8v6M7.2 11h6"/></symbol>
+<symbol id="i-ocr" viewBox="0 0 20 20"><path d="M3 6V3h3M14 3h3v3M17 14v3h-3M6 17H3v-3M6.5 8h7M6.5 11h7"/></symbol>
+<symbol id="i-film" viewBox="0 0 20 20"><path d="M3 4h14v12H3zM8 7.5v5l4.5-2.5z"/></symbol>
+<symbol id="i-table" viewBox="0 0 20 20"><path d="M3 4h14v12H3zM3 8h14M8 4v12"/></symbol>
+<symbol id="i-merge" viewBox="0 0 20 20"><path d="M3 3h7v9H3zM10 8h7v9H8v-5"/></symbol>
+<symbol id="i-up" viewBox="0 0 20 20"><path d="M10 16V4M5 9l5-5 5 5"/></symbol>
+<symbol id="i-down" viewBox="0 0 20 20"><path d="M10 4v12M5 11l5 5 5-5"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+<symbol id="i-file" viewBox="0 0 20 20"><path d="M5 2.5h7l3.5 3.5v11.5H5zM12 2.5V6h3.5"/></symbol>
+<symbol id="i-drag" viewBox="0 0 20 20"><path d="M7 5v.1M13 5v.1M7 10v.1M13 10v.1M7 15v.1M13 15v.1"/></symbol>
+<symbol id="i-reorder" viewBox="0 0 20 20"><path d="M6.5 16V4M4 6.5 6.5 4 9 6.5M13.5 4v12M11 13.5l2.5 2.5 2.5-2.5"/></symbol>
+<symbol id="i-insertpage" viewBox="0 0 20 20"><path d="M5 2.5h7l3.5 3.5v11.5H5zM10.2 8.5v5M7.7 11h5"/></symbol>
+<symbol id="i-extract" viewBox="0 0 20 20"><path d="M6 4.5a2 2 0 1 0 0 4a2 2 0 0 0 0-4M6 11.5a2 2 0 1 0 0 4a2 2 0 0 0 0-4M7.5 12.2 17 5M7.5 7.8 17 15"/></symbol>
+<symbol id="i-note" viewBox="0 0 20 20"><path d="M4 3.5h12v9.5h-6l-3.5 3.5V13H4zM7 7h6M7 10h4"/></symbol>
+<symbol id="i-watermark" viewBox="0 0 20 20"><path d="M10 3c3 3.5 4.5 6 4.5 8.5a4.5 4.5 0 0 1-9 0C5.5 9 7 6.5 10 3"/></symbol>
+<symbol id="i-replace" viewBox="0 0 20 20"><path d="M4 7h11M12 4l3 3-3 3M16 13H5M8 10l-3 3 3 3"/></symbol>
+<symbol id="i-number" viewBox="0 0 20 20"><path d="M7.5 4 6 16M14 4l-1.5 12M4 8h12.5M3.5 12.5H16"/></symbol>
+<symbol id="i-headerfooter" viewBox="0 0 20 20"><path d="M4 3h12v14H4zM6.5 6h7M6.5 14h7"/></symbol>
+<symbol id="i-form" viewBox="0 0 20 20"><path d="M4 3h12v14H4zM7 7h6M7 10.5h6M7 14h3"/></symbol>
+<symbol id="i-protect" viewBox="0 0 20 20"><path d="M5 9h10v8H5zM7 9V6.5a3 3 0 0 1 6 0V9"/></symbol>
+<symbol id="i-unprotect" viewBox="0 0 20 20"><path d="M5 9h10v8H5zM7 9V6.5a3 3 0 0 1 5.8-1"/></symbol>
+<symbol id="i-cleanup" viewBox="0 0 20 20"><path d="M4 17h12M7 13.5 13 4.5l3.5 2.5-5 7H8z"/></symbol>
+<symbol id="i-searchable" viewBox="0 0 20 20"><path d="M9 3.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 0 0 0-11M13 13l4 4M7 9h4"/></symbol>
+<symbol id="i-help" viewBox="0 0 20 20"><path d="M10 2.8a7.2 7.2 0 1 0 0 14.4a7.2 7.2 0 0 0 0-14.4M7.9 8a2.1 2.1 0 1 1 3.1 1.9c-.7.4-1 .8-1 1.5M10 13.9v.1"/></symbol>
+<symbol id="i-print" viewBox="0 0 20 20"><path d="M6 7V3h8v4M6 14H3V7h14v7h-3M6 11.5h8V17H6z"/></symbol>
+<symbol id="i-save" viewBox="0 0 20 20"><path d="M10 3v9M6.5 8.5 10 12l3.5-3.5M4 16.5h12"/></symbol>
+</defs></svg>
 <div id="petals" aria-hidden="true"></div>
 
-<main class="shell">
-  <header class="masthead">
-    <div class="logo">
-      <button type="button" class="hdr-pill hdr-pill--icon nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mainTabs"
-              data-i18n-attr="aria-label:nav.menu;title:nav.menu">
-        <svg class="hdr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
-      <img class="logo-mark-img" src="logo.png" alt="VersoCon" width="88" height="88" />
-      <div>
-        <h1>VersoCon</h1>
-        <p class="tagline" data-i18n="tagline">Convert everything · 何でも変換</p>
-      </div>
-      <button class="hdr-pill studio-home-button" type="button" id="studioHomeButton" aria-current="page"
-        aria-label="Home" data-i18n-attr="aria-label:studio.home"><svg class="hdr-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/><path d="M10 21v-6h4v6"/></svg><span data-i18n="studio.home">Home</span></button>
-    </div>
-    <div class="masthead-right">
-      <label class="hdr-pill hdr-pill--select">
-        <svg class="hdr-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>
-        <select id="langSel" class="lang-sel" aria-label="Language / Lingua"></select>
-        <svg class="hdr-ic hdr-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-      </label>
-      <button type="button" id="themeToggle" class="hdr-pill theme-toggle" aria-pressed="true"
-              data-i18n-attr="title:theme.title;aria-label:theme.title" title="Tema">
-        <svg class="hdr-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="hdr-ic-fill" d="M12 3a9 9 0 0 1 0 18z"/></svg>
-        <span id="themeLabel">Pro</span>
-      </button>
-      <button type="button" id="btnAboutHead" class="hdr-pill hdr-pill--icon" aria-haspopup="dialog"
-              data-i18n-attr="title:about.title;aria-label:about.title" title="Impostazioni e aggiornamenti">
-        <svg class="hdr-ic" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>
-      </button>
-    </div>
-  </header>
+<header class="masthead">
+  <div class="isle brand">
+    <button class="ico" type="button" id="studioHomeButton" aria-current="page" aria-label="Home" data-i18n-attr="aria-label:studio.home;title:studio.home"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg></button>
+    <div class="name"><h1 id="deskTitle">VersoCon</h1><span id="deskFile"></span></div>
+  </div>
+  <div class="isle modes" id="deskModes" role="group" aria-label="Strumenti" data-i18n-attr="aria-label:studio.tools" hidden></div>
+  <div class="isle masthead-right">
+    <button class="ico" id="btnEdUndo" type="button" disabled hidden data-i18n-attr="title:ed.undo;aria-label:ed.undo"><svg class="i" aria-hidden="true"><use href="#i-undo"/></svg></button>
+    <button class="ico" id="btnEdRedo" type="button" disabled hidden data-i18n-attr="title:ed.redo;aria-label:ed.redo"><svg class="i" aria-hidden="true"><use href="#i-redo"/></svg></button>
+    <button class="find" id="palOpen" type="button" aria-haspopup="dialog" data-i18n-attr="aria-label:studio.search;title:studio.search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="home.find">Cerca una funzione</span><kbd>Ctrl K</kbd></button>
+    <button class="ico theme-toggle" id="themeToggle" type="button" data-i18n-attr="title:theme.title"><svg class="i" aria-hidden="true"><use href="#i-theme"/></svg><span class="sr" id="themeLabel">Notte</span></button>
+    <button class="ico" id="btnAboutHead" type="button" aria-haspopup="dialog" data-i18n-attr="title:about.title;aria-label:about.title"><svg class="i" aria-hidden="true"><use href="#i-gear"/></svg></button>
+    <button class="btn" id="deskAdd" type="button" hidden data-i18n="desk.add">Aggiungi file</button>
+    <a class="btn main" id="edDownload" href="#" download hidden data-i18n="ed.save">Salva</a>
+  </div>
+</header>
 
-  <div class="update-note" id="updateNote" hidden role="status">
+<div class="update-note" id="updateNote" hidden role="status">
     <span id="updateNoteText"></span>
-    <button type="button" class="btn btn-ghost" id="updateNoteOpen" data-i18n="update.open">Aggiorna</button>
-    <button type="button" class="btn btn-ghost update-note-x" id="updateNoteX"
+    <button type="button" class="btn" id="updateNoteOpen" data-i18n="update.open">Aggiorna</button>
+    <button type="button" class="btn update-note-x" id="updateNoteX"
             data-i18n-attr="aria-label:update.dismiss;title:update.dismiss" aria-label="Chiudi avviso">×</button>
   </div>
 
-  <div class="app-body">
-  <nav class="tabs" id="mainTabs" role="tablist" aria-orientation="vertical" data-i18n-attr="aria-label:nav.aria">
-    <button class="tab active" data-tab="photos" id="tabBtn-photos" role="tab" aria-selected="true" tabindex="0" aria-controls="tabPhotos">
-      <svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="m21 15-5-5L5 21"/>
+<main id="desk">
+  <section id="studioHome" class="home" aria-labelledby="studioTitle">
+    <div class="paper" id="studioDrop">
+      <h2 data-i18n="home.title" id="studioTitle" tabindex="-1">Lascia qui il tuo file.</h2>
+      <p data-i18n="home.hint">PDF, foto, documenti, tabelle, disegni, audio e video. Restano tutti su questo PC.</p>
+      <button class="btn" type="button" id="studioPick" data-i18n="home.pick">Scegli un file</button>
+      <input type="file" id="studioFiles" multiple hidden>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+    <div class="acts">
+      <div id="studioSelection" hidden><h2 id="studioToolsTitle" tabindex="-1"></h2><p id="studioFilterStatus" role="status"></p></div>
+      <div id="studioTools"></div>
+      <button class="btn" type="button" id="studioReset" hidden data-i18n="studio.show_all">Mostra tutti gli strumenti</button>
+      <p id="studioNoTools" class="hint" hidden data-i18n="home.none">Nessuno strumento apre questo tipo di file.</p>
+      <footer class="foot">
+        <p class="foot-note" data-i18n="res.session_note">I file restano solo su questo PC e vengono eliminati alla chiusura di VersoCon: scaricali prima di uscire.</p>
+        <button id="btnAbout" type="button" aria-haspopup="dialog" data-i18n-attr="title:about.title">VersoCon <i id="appVersion">v0.3.11</i></button>
+        <button class="kofi-btn" id="btnKofi" type="button" title="Supporta su Ko-fi" data-i18n-attr="title:foot.kofi_title">
+      <svg class="kofi-cup" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+        <path d="M3 8h14v6a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+        <path d="M7 2v2M11 2v2M15 2v2"/>
       </svg>
-      <span class="nav-label" data-i18n="nav.photos">🖼 Foto</span>
+      <span data-i18n="foot.kofi">Offrimi un caffè</span>
     </button>
-    <button class="tab" data-tab="pdf" id="tabBtn-pdf" role="tab" aria-selected="false" tabindex="-1" aria-controls="tabPdf">
-      <svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>
-      </svg>
-      <span class="nav-label" data-i18n="nav.pdf">📄 PDF</span>
-    </button>
-    <button class="tab" data-tab="compress" id="tabBtn-compress" role="tab" aria-selected="false" tabindex="-1" aria-controls="tabCompress">
-      <svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M9 3v4a2 2 0 0 1-2 2H3"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/><path d="M9 21v-4a2 2 0 0 0-2-2H3"/><path d="M15 21v-4a2 2 0 0 1 2-2h4"/>
-      </svg>
-      <span class="nav-label" data-i18n="nav.compress">🗜 Comprimi</span>
-    </button>
-    <button class="tab" data-tab="tables" id="tabBtn-tables" role="tab" aria-selected="false" tabindex="-1" aria-controls="tabTables">
-      <svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>
-      </svg>
-      <span class="nav-label" data-i18n="nav.tables">Tabelle</span>
-    </button>
-    <button class="tab" data-tab="video" id="tabBtn-video" role="tab" aria-selected="false" tabindex="-1" aria-controls="tabVideo">
-      <svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>
-      </svg>
-      <span class="nav-label" data-i18n="nav.video">🎬 Video</span>
-    </button>
-  </nav>
-  <div class="app-main">
+      </footer>
+    </div>
+  </section>
 
-  <section id="studioHome" class="studio-home" aria-labelledby="studioTitle">
-    <div class="studio-intro" id="studioDrop">
-      <div>
-        <h2 id="studioTitle" tabindex="-1" data-i18n="studio.title">Cosa vuoi fare con i tuoi file?</h2>
-        <p data-i18n="studio.hint">Scegli uno strumento oppure trascina un file per trovare quelli compatibili.</p>
-        <button class="btn btn-primary" type="button" id="studioPick" data-i18n="drop.pick">Scegli file</button>
-        <input type="file" id="studioFiles" multiple hidden>
+  <section class="tool" id="tabPhotos" data-key="photos" data-light="photo" aria-labelledby="tabPhotos-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.photos">Lascia qui le foto</h3>
+      <p class="formats">HEIC · JPG · PNG · WebP · TIFF · GIF</p>
+      <div class="row"><button class="btn" id="photoPick" type="button" data-file-picker="fileInput" data-i18n="drop.pick">Scegli file</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input type="file" id="fileInput" multiple accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden>
+        <ul id="fileList" class="wall" hidden></ul>
       </div>
-      <div class="studio-emblem" aria-hidden="true"><img src="logo.png" alt="" width="512" height="512" decoding="async" draggable="false" /></div>
-      <div class="studio-art" aria-hidden="true"><span>XLSX</span><span>PDF</span></div>
     </div>
-    <div class="studio-tools-heading">
-      <h3 id="studioToolsTitle" tabindex="-1" data-i18n="studio.tools">Strumenti</h3>
-      <input type="search" id="studioSearch" class="studio-search" placeholder="Cerca uno strumento" aria-label="Cerca uno strumento"
-        data-i18n-attr="placeholder:studio.search;aria-label:studio.search">
-    </div>
-    <div class="studio-selection" id="studioSelection" hidden>
-      <p class="hint" id="studioFilterStatus" role="status"></p>
-      <button class="btn btn-ghost" type="button" id="studioReset" data-i18n="studio.show_all">Mostra tutti gli strumenti</button>
-    </div>
-    <div class="studio-tools" id="studioTools"></div>
-    <p id="studioNoTools" class="hint" data-i18n="studio.no_tools" hidden>Nessuno strumento corrisponde alla ricerca.</p>
-  </section>
-
-  <div id="tabPhotos" role="tabpanel" aria-labelledby="tabBtn-photos" tabindex="-1">
-  <section class="card dropzone-card" id="dropCard">
-    <div id="dropzone">
-      <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"
-           stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 16V4m0 0-4 4m4-4 4 4"/>
-        <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
-      </svg>
-      <h2 data-i18n="drop.title">Trascina qui le foto</h2>
-      <p data-i18n="drop.hint">HEIC · HEIF · JPG · PNG · WebP — multi-file</p>
-      <button class="btn btn-pick" id="photoPick" type="button" data-i18n="drop.pick">Scegli file</button>
-    </div>
-    <input type="file" id="fileInput" multiple accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden />
-
-    <ul id="fileList" class="filelist" hidden></ul>
-  </section>
-
-  <section class="card controls" id="controlsCard" hidden>
-    <div class="ctl">
-      <label for="fmt" data-i18n="ctl.format">Formato di uscita</label>
+    <aside class="side isle" aria-labelledby="tabPhotos-t">
+      <div class="lead"><h2 data-i18n="x.photos.t" id="tabPhotos-t">In che formato le vuoi?</h2><p data-i18n="x.photos.p">Orientamento e colori restano quelli originali.</p></div>
       <div class="seg" role="radiogroup" aria-label="Formato di uscita" data-i18n-attr="aria-label:ctl.format">
-        <button class="seg-btn active" data-fmt="jpeg" role="radio" aria-checked="true">JPEG</button>
-        <button class="seg-btn" data-fmt="png" role="radio" aria-checked="false">PNG</button>
-        <button class="seg-btn" data-fmt="webp" role="radio" aria-checked="false">WebP</button>
-        <button class="seg-btn" data-fmt="gif" role="radio" aria-checked="false">GIF</button>
+        <button class="seg-btn active" data-fmt="jpeg" type="button" role="radio" aria-checked="true">JPG</button>
+        <button class="seg-btn" data-fmt="png" type="button" role="radio" aria-checked="false">PNG</button>
+        <button class="seg-btn" data-fmt="webp" type="button" role="radio" aria-checked="false">WebP</button>
+        <button class="seg-btn" data-fmt="gif" type="button" role="radio" aria-checked="false">GIF</button>
       </div>
-    </div>
-    <div class="ctl">
-      <label for="quality" data-i18n-text="ctl.quality">Qualità <span class="ctl-val" id="qualityVal">90</span></label>
-      <input type="range" id="quality" min="1" max="100" value="90" step="1" class="slider" />
-    </div>
-    <div class="ctl">
-      <label for="maxSide" data-i18n="ctl.maxside">Max lato (px)</label>
-      <input type="number" id="maxSide" min="0" step="1" placeholder="nessuno" class="numin"
-             title="Lato massimo in pixel, proporzionale; 0 o vuoto = nessuna ridimensionatura"
-             data-i18n-attr="placeholder:ctl.maxside_ph;title:ctl.maxside_title" />
-    </div>
-    <div class="ctl">
-      <label class="chk" data-i18n-attr="title:ctl.strip_exif_title">
-        <input type="checkbox" id="stripExif" />
-        <span data-i18n="ctl.strip_exif">Rimuovi dati EXIF/GPS</span>
-      </label>
-    </div>
-    <div class="ctl grow">
-      <label data-i18n="ctl.out">Output</label>
-      <div class="outrow">
-        <button class="btn btn-ghost" id="btnZip" hidden data-i18n="btn.zip">⬇ Scarica ZIP</button>
-        <button class="btn btn-primary" id="btnConvert" data-i18n="btn.convert">Converti</button>
+      <label class="tog"><span><b data-i18n="ctl.strip_exif">Togli posizione e dati</b><small data-i18n="ctl.strip_hint">Chi riceve la foto non saprà dove l’hai scattata.</small></span><input type="checkbox" id="stripExif"></label>
+      <details class="more"><summary><span data-i18n="more">Altre opzioni</span></summary>
+      <div class="f" id="qualityRow"><label for="quality" data-i18n-text="ctl.quality">Qualità <span class="ctl-val" id="qualityVal">90</span></label><input type="range" id="quality" min="1" max="100" value="90"></div>
+      <div class="f"><label for="maxSide" data-i18n="ctl.maxside">Max lato (px)</label><input type="number" id="maxSide" min="0" step="1" placeholder="nessuno" data-i18n-attr="placeholder:ctl.maxside_ph"></div>
+</details>
+      <div class="go">
+        <button class="btn main" type="button" id="btnConvert" data-i18n="btn.convert">Converti</button>
       </div>
-    </div>
+    </aside>
   </section>
-  </div>
-
-  <section class="card" id="tabPdf" role="tabpanel" aria-labelledby="tabBtn-pdf" tabindex="-1" hidden>
-    <h3 class="panel-title" data-i18n="pdf.title">PDF</h3>
-    <div class="subtabs">
-      <button class="subtab active" data-sub="pdf-images" data-i18n="pdf.sub.images" aria-pressed="true">PDF → immagini</button>
-      <button class="subtab" data-sub="images-pdf" data-i18n="pdf.sub.impdf" aria-pressed="false">Immagini → PDF</button>
-      <button class="subtab" data-sub="office-pdf" data-i18n="office.title" aria-controls="suboffice-pdf" aria-pressed="false">Office → PDF</button>
-      <button class="subtab" data-sub="cad-pdf" data-i18n="cad.title" aria-controls="subcad-pdf" aria-pressed="false">DWG → PDF</button>
-      <button class="subtab" data-sub="pdf-text" data-i18n="pdf.sub.text" aria-pressed="false">PDF → testo</button>
-      <button class="subtab" data-sub="pdf-merge" data-i18n="pdf.sub.merge" aria-pressed="false">Unisci PDF</button>
-      <button class="subtab" data-sub="pdf-compare" data-i18n="pdf.compare.title" aria-pressed="false">Confronta PDF</button>
-      <button class="subtab" data-sub="pdf-split" data-i18n="pdf.sub.split" aria-pressed="false">Estrai pagine</button>
-      <button class="subtab" data-sub="pdf-edit" data-i18n="pdf.sub.edit" aria-pressed="false">Editor PDF</button>
-      <button class="subtab" data-sub="scan" data-i18n="pdf.sub.scan" aria-pressed="false">Pulizia scansioni</button>
-      <button class="subtab" data-sub="pdf-print" data-i18n="print.title" aria-controls="subpdf-print" aria-pressed="false">Stampa PDF</button>
+  <section class="tool" id="subpdf-images" data-key="pdf-images" data-light="photo" aria-labelledby="subpdf-images-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.pdf">Lascia qui il PDF</h3>
+      <p class="formats">PDF</p>
+      <div class="row"><button class="btn" type="button" data-file-picker="pdfIn" data-i18n="btn.pdf">Scegli PDF</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
     </div>
+      <div class="view">
+        <input type="file" id="pdfIn" accept="application/pdf,.pdf" hidden>
+        <div class="leaves" data-pages="pdf-images"></div>
+      </div>
+    </div>
+    <aside class="side isle" aria-labelledby="subpdf-images-t">
+      <div class="lead"><h2 data-i18n="x.pdf-images.t" id="subpdf-images-t">Un’immagine per pagina</h2><p data-i18n="x.pdf-images.p">Scegli formato e nitidezza.</p></div>
+      <div class="f"><label for="pdfFmt" data-i18n="cp.fmt">Formato</label><select data-seg id="pdfFmt"><option value="jpeg" selected>JPG</option><option value="png">PNG</option><option value="webp">WebP</option></select></div>
+      <div class="f"><label for="pdfDpi" data-i18n-text="pdf.dpi">DPI <span id="pdfDpiVal" class="ctl-val">150</span></label><input type="range" id="pdfDpi" min="72" max="600" value="150" step="6"></div>
+      <div class="f" id="pdfQRow"><label for="pdfQ" data-i18n-text="pdf.q">Qualità <span id="pdfQVal" class="ctl-val">90</span></label><input type="range" id="pdfQ" min="1" max="100" value="90"></div>
+      <div class="go">
+        <button class="btn main" type="button" id="btnPdfConvert" data-i18n="btn.convert">Converti</button>
+      </div>
+    </aside>
+  </section>
+  <section class="tool" id="crename" data-key="rename" data-light="photo" aria-labelledby="crename-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.here">Lascia qui i file</h3>
+      <p class="formats">JPG · PDF · DOCX · …</p>
+      <div class="row"><button class="btn" type="button" data-file-picker="renameIn" data-i18n="drop.pick">Scegli file</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input type="file" id="renameIn" multiple hidden>
+        <ul class="filelist rows" id="renameList" hidden></ul>
+      </div>
+    </div>
+    <aside class="side isle" aria-labelledby="crename-t">
+      <div class="lead"><h2 data-i18n="x.rename.t" id="crename-t">Nomi in ordine</h2><p data-i18n="x.rename.p">Vedi i nuovi nomi prima di scaricare.</p></div>
+      <div class="f"><label for="renameMode" data-i18n="cp.rn.mode">Modalità</label><select id="renameMode">
+          <option value="prefix" data-i18n="cp.rn_prefix">Prefisso (es. "viaggio")</option>
+          <option value="suffix" data-i18n="cp.rn_suffix">Suffisso (es. "_scan")</option>
+          <option value="find" data-i18n="cp.rn_find">Sostituisci testo</option>
+          <option value="number" data-i18n="cp.rn_num">Numerata (base-1, base-2…)</option>
+        </select></div>
+      <div class="f"><label for="renameValue" id="renameValueLabel">Valore</label><input type="text" id="renameValue" autocomplete="off"></div>
+      <div class="f" id="renameReplaceRow" hidden><label for="renameReplace" data-i18n="cp.rn.replace">Sostituisci con</label><input type="text" id="renameReplace" autocomplete="off"></div>
+      <div class="ctlrow" id="renameNumRow" hidden>
+        <div class="f half"><label for="renameStart" data-i18n="cp.rn.start">Inizia da</label><input type="number" id="renameStart" min="0" value="1"></div>
+        <div class="f half"><label for="renameStep" data-i18n="cp.rn.step">Passo</label><input type="number" id="renameStep" min="1" value="1"></div>
+        <div class="f half"><label for="renameSep" data-i18n="cp.rn.sep">Separatore</label><input type="text" id="renameSep" value="-" maxlength="2"></div>
+      </div>
+      <div class="go">
+        <button class="btn main" type="button" id="btnRename" data-i18n="btn.crn">Rinomina (ZIP)</button>
+      </div>
+    </aside>
+  </section>
+  <section class="tool" id="cimg" data-key="image" data-light="small" aria-labelledby="cimg-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.photos">Lascia qui le foto</h3>
+      <p class="formats">HEIC · JPG · PNG · WebP · TIFF</p>
+      <div class="row"><button class="btn" type="button" data-batch-pick data-i18n="drop.pick">Scegli file</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input type="file" id="cImgIn" multiple accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden>
+        <div class="cmp" id="cImgCompare" hidden></div>
+        <p class="hint" id="cImgGain" role="status"></p>
+        <ul class="film" data-batch-files hidden></ul>
+      </div>
+    </div>
+    <aside class="side isle" aria-labelledby="cimg-t">
+      <div class="lead"><h2 data-i18n="x.image.t" id="cimg-t">Più leggera, ancora bella</h2><p data-i18n="x.image.p">Trascina la linea sulla foto: a sinistra prima, a destra dopo.</p></div>
+      <div class="f"><label for="cImgMode" class="sr" data-i18n="cp.mode">Modalità</label><select data-seg="pick" id="cImgMode">
+        <option value="light" data-i18n="cp.light">Leggero — Per chat ed email</option>
+        <option value="balanced" selected data-i18n="cp.balanced">Equilibrato — Per quasi tutto</option>
+        <option value="sharp" data-i18n="cp.sharp">Nitido — Per stampare</option>
+        <option value="target" data-i18n="cp.exact">Peso preciso — Scegli tu quanti KB</option>
+      </select></div>
+      <div class="f" id="cImgTargetRow" hidden><label for="cImgTarget" data-i18n="cp.target">Target (KB)</label><input type="number" id="cImgTarget" min="1" max="100000" value="500" step="1" required aria-describedby="cImgTargetHint"><small id="cImgTargetHint" data-i18n="cp.hint_target">Il peso obiettivo si applica a ogni immagine.</small></div>
+      <details class="more"><summary><span data-i18n="more">Altre opzioni</span></summary>
+      <div class="f"><label for="cImgFmt" data-i18n="cp.fmt">Formato</label><select data-seg id="cImgFmt"><option value="jpeg" selected>JPG</option><option value="webp">WebP</option><option value="png">PNG</option></select></div>
+      <div class="ctlrow">
+        <div class="f half" id="cImgQualityRow"><label for="cImgQ" data-i18n="cp.q">Qualità</label><input type="number" id="cImgQ" min="1" max="100" value="80" step="1" required></div>
+        <div class="f half"><label for="cImgMaxSide" data-i18n="cp.maxside">Max lato (px)</label><input type="number" id="cImgMaxSide" min="0" step="1" placeholder="0" aria-describedby="cImgMaxSideHint"></div>
+      </div>
+      <small id="cImgMaxSideHint" data-i18n="cp.maxside_hint">0 o vuoto = niente ridimensionamento</small>
+</details>
+      <div class="go">
+        <button class="btn main" type="button" id="btnCImg" data-i18n="btn.cimg_convert" disabled>Comprimi</button><button class="btn" type="button" data-batch-cancel data-i18n="job.cancel" hidden>Annulla</button><p class="hint" data-batch-status role="status" aria-atomic="true"></p>
+        <section class="res" data-batch-output hidden>
+          <h3 data-i18n="table.results">Risultati</h3>
+          <ul class="filelist" data-batch-results hidden></ul>
+          <button class="btn" type="button" data-batch-zip data-i18n="btn.zip" hidden>Scarica ZIP</button>
+        </section>
+      </div>
+    </aside>
+  </section>
+  <section class="tool" id="cpdf" data-key="pdf" data-light="small" aria-labelledby="cpdf-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.pdf">Lascia qui il PDF</h3>
+      <p class="formats">PDF</p>
+      <div class="row"><button class="btn" type="button" data-file-picker="cPdfIn" data-i18n="btn.pdf">Scegli PDF</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input type="file" id="cPdfIn" accept="application/pdf,.pdf" hidden>
+        <div class="cmp page" id="cPdfCompare" hidden></div>
+        <div class="bars" id="cPdfBars" hidden></div>
+        <div class="leaves" data-pages="pdf"></div>
+      </div>
+    </div>
+    <aside class="side isle" aria-labelledby="cpdf-t">
+      <div class="lead"><h2 data-i18n="x.pdf.t" id="cpdf-t">Un PDF più leggero</h2><p data-i18n="x.pdf.p">Il testo resta testo: cambiano solo le immagini.</p></div>
+      <div class="f"><label for="cPdfLevel" class="sr" data-i18n="cp.level">Livello</label><select data-seg="pick" id="cPdfLevel">
+          <option value="low" data-i18n="cp.level_low">Basso — stessa qualità</option>
+          <option value="medium" selected data-i18n="cp.level_med">Medio — immagini a 150 dpi (consigliato)</option>
+          <option value="high" data-i18n="cp.level_high">Alto — immagini a 100 dpi, file più piccolo</option>
+        </select></div>
+      <small data-i18n="cp.hint_pdf">Testo, link, segnalibri e moduli restano. Cambia solo la risoluzione delle immagini.</small>
+      <div class="go">
+        <button class="btn main" type="button" id="btnCPdf" data-i18n="btn.cpdf">Comprimi PDF</button>
+      </div>
+    </aside>
+  </section>
+  <section class="tool" id="subimages-pdf" data-key="images-pdf" data-light="make" aria-labelledby="subimages-pdf-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.photos">Lascia qui le foto</h3>
+      <p class="formats">HEIC · JPG · PNG · WebP · TIFF</p>
+      <div class="row"><button class="btn" type="button" data-file-picker="imgToPdfIn" data-i18n="drop.pick">Scegli file</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input type="file" id="imgToPdfIn" multiple accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden>
+        <ul class="sheets" id="imgToPdfList" hidden></ul>
+      </div>
+    </div>
+    <aside class="side isle" aria-labelledby="subimages-pdf-t">
+      <div class="lead"><h2 data-i18n="x.images-pdf.t" id="subimages-pdf-t">Un solo documento</h2><p data-i18n="x.images-pdf.p">Trascina i fogli per metterli in ordine.</p></div>
+      <div class="f"><label for="imgToPdfPage" data-i18n="mk.page">Pagina</label><select data-seg id="imgToPdfPage"><option value="a4" selected>A4</option><option value="image" data-i18n="mk.as_photo">Come la foto</option></select></div>
+      <div class="f"><label for="imgToPdfMargin" data-i18n="pdf.edit.margin">Margine</label><select data-seg id="imgToPdfMargin"><option value="0" data-i18n="mk.none">Nessuno</option><option value="28" selected data-i18n="mk.small">Piccolo</option></select></div>
+      <details class="more"><summary><span data-i18n="more">Altre opzioni</span></summary>
+      <div class="f"><label for="imgToPdfMaxSide" data-i18n="pdf.maxside">Max lato (px)</label><input type="number" id="imgToPdfMaxSide" min="0" step="1" placeholder="nessuno" data-i18n-attr="placeholder:ctl.maxside_ph"><small data-i18n="pdf.maxside_hint">0 o vuoto = niente ridimensionamento</small></div>
+</details>
+      <div class="go">
+        <button class="btn main" type="button" id="btnImgToPdf" data-i18n="btn.img2pdf">Crea PDF</button>
+      </div>
+    </aside>
+  </section>
+  <section class="tool" id="suboffice-pdf" data-key="office-pdf" data-light="make" aria-labelledby="suboffice-pdf-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.docs">Lascia qui i documenti</h3>
+      <p class="formats">DOCX · XLSX · PPTX · ODT · RTF</p>
+      <div class="row"><button class="btn" type="button" data-batch-pick data-i18n="drop.pick">Scegli file</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input id="officeInput" type="file" accept=".docx,.xlsx,.pptx,.doc,.xls,.ppt,.odt,.ods,.odp,.rtf" multiple hidden>
+        <ul class="sheets docs" data-batch-files hidden></ul>
+        <section class="office-preview" id="officePreview" aria-labelledby="officePreviewName" hidden>
+          <div class="office-preview-heading isle">
+            <h4 id="officePreviewName" tabindex="-1"></h4>
+            <button type="button" class="ico" id="officePrevPage" aria-label="Pagina precedente" data-i18n-attr="aria-label:office.previous;title:office.previous" disabled><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
+            <output id="officePreviewPage"></output>
+            <button type="button" class="ico" id="officeNextPage" aria-label="Pagina successiva" data-i18n-attr="aria-label:office.next;title:office.next" disabled><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
+            <button type="button" class="btn" id="officeFit" aria-controls="officePaper" aria-pressed="false" data-i18n="office.fit_width">Adatta alla larghezza</button>
+            <button type="button" class="btn" id="officePrint" data-i18n="print.title" disabled>Stampa PDF</button>
+          </div>
+          <p id="officePreviewStatus" class="hint" role="status"></p>
+          <div class="office-paper" id="officePaper" role="region" aria-label="Anteprima PDF" data-i18n-attr="aria-label:office.pdf_preview" hidden><canvas aria-hidden="true"></canvas></div>
+          <details class="more" id="officePageText" hidden><summary data-i18n="office.text">Testo della pagina</summary><p></p></details>
+        </section>
+      </div>
+    </div>
+    <aside class="side isle" aria-labelledby="suboffice-pdf-t">
+      <div class="lead"><h2 data-i18n="x.office-pdf.t" id="suboffice-pdf-t">Da Office a PDF</h2><p data-i18n="x.office-pdf.p">Word, Excel, PowerPoint e OpenDocument.</p></div>
+      <p class="hint" id="officeEngineNotice" role="status" hidden></p>
+      <button type="button" class="btn" id="officeEnginePick" aria-describedby="officeEngineNotice" hidden>Scegli LibreOffice</button>
+      <div class="go">
+        <button class="btn main" type="button" id="officeConvert" data-i18n="btn.convert" disabled>Converti</button><button class="btn" type="button" data-batch-cancel data-i18n="office.stop" hidden>Ferma dopo questo file</button><p class="hint" data-batch-status role="status" aria-atomic="true"></p>
+        <section class="res office-results" data-batch-output hidden>
+          <h3 data-i18n="table.results">Risultati</h3>
+          <ul class="filelist" data-batch-results hidden></ul>
+          <button class="btn" type="button" data-batch-zip data-i18n="btn.zip" hidden>Scarica ZIP</button>
+        </section>
+      </div>
+    </aside>
+  </section>
+  <section class="tool" id="subcad-pdf" data-key="cad-pdf" data-light="make" aria-labelledby="subcad-pdf-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.dwg">Lascia qui i disegni</h3>
+      <p class="formats">DWG</p>
+      <div class="row"><button class="btn" type="button" data-batch-pick data-i18n="drop.pick">Scegli file</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input id="cadInput" type="file" accept=".dwg" multiple hidden>
+        <ul class="sheets docs" data-batch-files hidden></ul>
+        <section class="office-preview" id="cadPreview" aria-labelledby="cadPreviewName" hidden>
+          <div class="office-preview-heading isle">
+            <h4 id="cadPreviewName" tabindex="-1"></h4>
 
-    <div class="subpane" id="suboffice-pdf" data-batch-drop hidden>
-      <div class="studio-workspace">
-        <section class="studio-pane studio-source">
-          <h4 data-i18n="studio.queue">File da elaborare</h4>
-          <div class="table-drop" data-batch-drop-zone>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/>
-            </svg>
-            <div>
-              <p data-i18n="office.hint">Scegli o trascina documenti, fogli di calcolo e presentazioni.</p>
-              <p class="table-formats">Word, Excel, PowerPoint, OpenDocument, RTF → PDF</p>
-            </div>
-            <input id="officeInput" type="file" accept=".docx,.xlsx,.pptx,.doc,.xls,.ppt,.odt,.ods,.odp,.rtf" multiple hidden>
-            <button type="button" class="btn btn-ghost" data-batch-pick data-i18n="drop.pick">Scegli file</button>
+            <button type="button" class="btn" id="cadFit" aria-controls="cadPaper" aria-pressed="false" data-i18n="office.fit_width">Adatta alla larghezza</button>
+            <button type="button" class="btn" id="cadPrint" data-i18n="print.title" disabled>Stampa PDF</button>
           </div>
-          <p class="hint" id="officeEngineNotice" role="status" hidden></p>
-          <button type="button" class="btn btn-ghost" id="officeEnginePick" aria-describedby="officeEngineNotice"
-            hidden>Scegli LibreOffice</button>
-          <ul class="filelist table-queue" data-batch-files hidden></ul>
+          <p id="cadPreviewStatus" class="hint" role="status"></p>
+          <div class="office-paper" id="cadPaper" role="region" aria-label="Anteprima PDF" data-i18n-attr="aria-label:office.pdf_preview" hidden><canvas aria-hidden="true"></canvas></div>
+          <details class="more" id="cadPageText" hidden><summary data-i18n="office.text">Testo della pagina</summary><p></p></details>
         </section>
-        <section class="studio-pane studio-output">
-          <h4 data-i18n="studio.output">Esporta</h4>
-          <div class="table-convert-actions">
-            <button type="button" class="btn btn-ghost" data-batch-cancel hidden data-i18n="office.stop">Ferma dopo questo file</button>
-            <button type="button" class="btn btn-primary" id="officeConvert" disabled data-i18n="btn.convert">Converti</button>
-          </div>
-          <p class="table-status" role="status" data-batch-status></p>
-          <section class="table-results office-results" data-batch-output aria-labelledby="officeResultsHeading" hidden>
-            <div class="table-results-header">
-              <h4 id="officeResultsHeading" data-i18n="table.results">Risultati</h4>
-              <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">⬇ Scarica ZIP</button>
-            </div>
-            <ul class="filelist" data-batch-results hidden></ul>
-          </section>
+      </div>
+    </div>
+    <aside class="side isle" aria-labelledby="subcad-pdf-t">
+      <div class="lead"><h2 data-i18n="x.cad-pdf.t" id="subcad-pdf-t">Da DWG a PDF</h2><p data-i18n="x.cad-pdf.p">Controlla tavole, scala e font prima di scaricare.</p></div>
+      <p class="hint" id="cadEngineNotice" role="status" hidden></p>
+      <button type="button" class="btn" id="cadEnginePick" aria-describedby="cadEngineNotice" hidden>Scegli LibreDWG</button>
+      <div class="f"><label for="cadPaperSize" data-i18n="cad.model_paper">Formato della vista Modello</label><select data-seg="" id="cadPaperSize"><option>A4</option><option>A3</option><option>A2</option><option>A1</option><option>A0</option></select></div>
+      <details class="more cad-fonts"><summary data-i18n="cad.fonts_title">Font del disegno</summary>
+        <small data-i18n="cad.fonts_hint">Scegli i file SHX o TTF originali. Verranno usati per tutti i disegni di questo controllo.</small>
+        <input id="cadFontInput" type="file" accept=".shx,.ttf" multiple hidden>
+        <div class="row"><button type="button" class="btn" data-file-picker="cadFontInput" data-batch-option data-i18n="cad.fonts_pick">Scegli font</button>
+        <button type="button" class="btn" id="cadFontsClear" data-batch-option data-i18n="cad.fonts_clear" hidden>Rimuovi font</button></div>
+        <p class="hint" id="cadFontsStatus" role="status"></p>
+      </details>
+      <div class="go">
+        <button class="btn main" type="button" id="cadInspect" data-i18n="cad.inspect" disabled>Controlla i disegni</button><button class="btn" type="button" data-batch-cancel data-i18n="office.stop" hidden>Ferma dopo questo file</button><p class="hint" data-batch-status role="status" aria-atomic="true"></p>
+        <section class="res office-results" data-batch-output hidden>
+          <h3 data-i18n="cad.results">Tavole controllate</h3>
+          <ul class="filelist" data-batch-results hidden></ul>
+          <button class="btn" type="button" data-batch-zip data-i18n="btn.zip" hidden>Scarica ZIP</button>
         </section>
-        <div class="studio-pane studio-preview">
-          <div class="studio-preview-empty"><h4 data-i18n="office.pdf_preview">Anteprima PDF</h4><p data-i18n="studio.preview_pending">L’anteprima appare quando un PDF è pronto.</p></div>
-          <section class="office-preview" id="officePreview" aria-labelledby="officePreviewName" hidden>
-            <div class="office-preview-heading">
-              <h4 id="officePreviewName" tabindex="-1"></h4>
-              <div class="office-page-controls">
-                <button type="button" class="btn btn-ghost" id="officePrevPage" aria-label="Pagina precedente" data-i18n-attr="aria-label:office.previous" disabled>‹</button>
-                <output id="officePreviewPage"></output>
-                <button type="button" class="btn btn-ghost" id="officeNextPage" aria-label="Pagina successiva" data-i18n-attr="aria-label:office.next" disabled>›</button>
-                <button type="button" class="btn btn-ghost" id="officeFit" aria-controls="officePaper" aria-pressed="false" data-i18n="office.fit_width">Adatta alla larghezza</button>
-                <button type="button" class="btn btn-ghost" id="officePrint" data-i18n="print.title" disabled>Stampa PDF</button>
-              </div>
-            </div>
-            <p id="officePreviewStatus" class="table-status" role="status"></p>
-            <div class="office-paper" id="officePaper" role="region" aria-label="Anteprima PDF" data-i18n-attr="aria-label:office.pdf_preview" hidden><canvas aria-hidden="true"></canvas></div>
-            <details id="officePageText" hidden>
-              <summary data-i18n="office.text">Testo della pagina</summary>
-              <p></p>
-            </details>
-          </section>
+      </div>
+    </aside>
+  </section>
+  <section class="tool" id="subpdf-merge" data-key="pdf-merge" data-light="merge" aria-labelledby="subpdf-merge-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.pdfs">Lascia qui i PDF</h3>
+      <p class="formats">PDF</p>
+      <div class="row"><button class="btn" type="button" data-file-picker="mergeIn" data-i18n="btn.pdf">Scegli PDF</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input type="file" id="mergeIn" multiple accept="application/pdf,.pdf" hidden>
+        <ul class="sheets piles" id="mergeList" hidden></ul>
+      </div>
+    </div>
+    <aside class="side isle" aria-labelledby="subpdf-merge-t">
+      <div class="lead"><h2 data-i18n="x.pdf-merge.t" id="subpdf-merge-t">Tutto in un file</h2><p data-i18n="x.pdf-merge.p">Trascina i PDF nell’ordine giusto.</p></div>
+      <small data-i18n="pdf.merge_hint">Unisci 2–40 PDF in un unico documento, nell'ordine scelto.</small>
+      <div class="go">
+        <button class="btn main" type="button" id="btnMerge" data-i18n="btn.merge">Unisci</button>
+      </div>
+    </aside>
+  </section>
+  <section class="tool" id="subpdf-split" data-key="pdf-split" data-light="merge" aria-labelledby="subpdf-split-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.pdf">Lascia qui il PDF</h3>
+      <p class="formats">PDF</p>
+      <div class="row"><button class="btn" type="button" data-file-picker="splitIn" data-i18n="btn.pdf">Scegli PDF</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input type="file" id="splitIn" accept="application/pdf,.pdf" hidden>
+        <div class="leaves" data-pages="pdf-split"></div>
+      </div>
+    </div>
+    <aside class="side isle" aria-labelledby="subpdf-split-t">
+      <div class="lead"><h2 data-i18n="x.pdf-split.t" id="subpdf-split-t">Scegli le pagine</h2><p data-i18n="x.pdf-split.p">Fai clic sulle pagine da tenere.</p></div>
+      <div class="f"><label for="splitPages" data-i18n="sp.write">Oppure scrivile</label><input type="text" id="splitPages" placeholder="1-3, 7" autocomplete="off" aria-describedby="splitHint"><small id="splitHint" data-i18n="pdf.split_hint">Scegli le pagine da tenere, per esempio 1-3, 7. Vuoto = tutte.</small></div>
+      <div class="f"><label for="splitMode" data-i18n="pdf.split_into">Crea</label><select data-seg="" id="splitMode">
+          <option value="one" data-i18n="pdf.split_one">Un solo PDF</option>
+          <option value="each" data-i18n="pdf.split_each">Un PDF per pagina</option>
+        </select></div>
+      <div class="go">
+        <button class="btn main" type="button" id="btnSplit" data-i18n="btn.split">Estrai</button>
+      </div>
+    </aside>
+  </section>
+  <section class="tool" id="subpdf-compare" data-key="pdf-compare" data-light="merge" aria-labelledby="subpdf-compare-t" tabindex="-1" hidden>
+    <div class="stage">
+      <div class="duo pair" id="comparePick">
+        <div class="empty small" data-drop-into="compareOld">
+          <h3 data-i18n="pdf.compare.original">PDF originale</h3>
+          <input type="file" id="compareOld" accept="application/pdf,.pdf" hidden>
+          <p class="formats" id="compareOldName">PDF</p>
+          <div class="row"><button class="btn" type="button" data-file-picker="compareOld" data-i18n="btn.pdf">Scegli PDF</button></div>
+          <div class="mini" id="compareOldThumb"></div>
+        </div>
+        <div class="empty small" data-drop-into="compareNew">
+          <h3 data-i18n="pdf.compare.revised">PDF revisionato</h3>
+          <input type="file" id="compareNew" accept="application/pdf,.pdf" hidden>
+          <p class="formats" id="compareNewName">PDF</p>
+          <div class="row"><button class="btn" type="button" data-file-picker="compareNew" data-i18n="btn.pdf">Scegli PDF</button></div>
+          <div class="mini" id="compareNewThumb"></div>
+        </div>
+      </div>
+      <div class="view">
+        <div class="vs" id="compareResult" hidden>
+          <div><h3 data-i18n="pdf.compare.original">PDF originale</h3><div class="p" id="compareBefore"></div></div>
+          <div><h3 data-i18n="pdf.compare.revised">PDF revisionato</h3><div class="p" id="compareAfter"></div></div>
         </div>
       </div>
     </div>
-
-    <div class="subpane" id="subcad-pdf" data-batch-drop hidden>
-      <div class="studio-workspace">
-        <section class="studio-pane studio-source">
-          <h4 data-i18n="studio.queue">File da elaborare</h4>
-          <div class="table-drop" data-batch-drop-zone>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/>
-            </svg>
-            <div>
-              <p data-i18n="cad.hint">Scegli o trascina disegni DWG per controllare tavole, scala e risorse.</p>
-              <p class="table-formats">DWG → PDF</p>
-            </div>
-            <input id="cadInput" type="file" accept=".dwg" multiple hidden>
-            <button type="button" class="btn btn-ghost" data-batch-pick data-i18n="drop.pick">Scegli file</button>
-          </div>
-          <p class="hint" id="cadEngineNotice" role="status" hidden></p>
-          <button type="button" class="btn btn-ghost" id="cadEnginePick" aria-describedby="cadEngineNotice"
-            hidden>Scegli LibreDWG</button>
-          <ul class="filelist table-queue" data-batch-files hidden></ul>
-          <div class="table-options cad-options">
-            <label>
-              <span data-i18n="cad.model_paper">Formato della vista Modello</span>
-              <select id="cadPaperSize"><option>A4</option><option>A3</option><option>A2</option><option>A1</option><option>A0</option></select>
-            </label>
-          </div>
-          <details class="table-options cad-fonts">
-            <summary data-i18n="cad.fonts_title">Font del disegno</summary>
-            <p data-i18n="cad.fonts_hint">Scegli i file SHX o TTF originali. Verranno usati per tutti i disegni di questo controllo.</p>
-            <input id="cadFontInput" type="file" accept=".shx,.ttf" multiple hidden>
-            <div class="cad-font-actions">
-              <button type="button" class="btn btn-ghost" data-file-picker="cadFontInput" data-batch-option data-i18n="cad.fonts_pick">Scegli font</button>
-              <button type="button" class="btn btn-ghost" id="cadFontsClear" data-batch-option data-i18n="cad.fonts_clear" hidden>Rimuovi font</button>
-            </div>
-            <p id="cadFontsStatus" role="status"></p>
-          </details>
-        </section>
-        <section class="studio-pane studio-output">
-          <h4 data-i18n="studio.output">Esporta</h4>
-          <div class="table-convert-actions">
-            <button type="button" class="btn btn-ghost" data-batch-cancel hidden data-i18n="office.stop">Ferma dopo questo file</button>
-            <button type="button" class="btn btn-primary" id="cadInspect" disabled data-i18n="cad.inspect">Controlla i disegni</button>
-          </div>
-          <p class="table-status" role="status" data-batch-status></p>
-          <section class="table-results office-results" data-batch-output aria-labelledby="cadResultsHeading" hidden>
-            <div class="table-results-header">
-              <h4 id="cadResultsHeading" data-i18n="cad.results">Tavole controllate</h4>
-              <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">⬇ Scarica ZIP</button>
-            </div>
-            <ul class="filelist" data-batch-results hidden></ul>
-          </section>
-        </section>
-        <div class="studio-pane studio-preview">
-          <div class="studio-preview-empty"><h4 data-i18n="office.pdf_preview">Anteprima PDF</h4><p data-i18n="studio.preview_pending">L’anteprima appare quando un PDF è pronto.</p></div>
-          <section class="office-preview" id="cadPreview" aria-labelledby="cadPreviewName" hidden>
-            <div class="office-preview-heading">
-              <h4 id="cadPreviewName" tabindex="-1"></h4>
-              <div class="office-page-controls">
-                <button type="button" class="btn btn-ghost" id="cadFit" aria-controls="cadPaper" aria-pressed="false" data-i18n="office.fit_width">Adatta alla larghezza</button>
-                <button type="button" class="btn btn-ghost" id="cadPrint" data-i18n="print.title" disabled>Stampa PDF</button>
-              </div>
-            </div>
-            <p id="cadPreviewStatus" class="table-status" role="status"></p>
-            <div class="office-paper" id="cadPaper" role="region" aria-label="Anteprima PDF" data-i18n-attr="aria-label:office.pdf_preview" hidden><canvas aria-hidden="true"></canvas></div>
-            <details id="cadPageText" hidden>
-              <summary data-i18n="office.text">Testo della pagina</summary>
-              <p></p>
-            </details>
-          </section>
-        </div>
+    <aside class="side isle" aria-labelledby="subpdf-compare-t">
+      <div class="lead"><h2 data-i18n="x.pdf-compare.t" id="subpdf-compare-t">Cosa è cambiato</h2><p data-i18n="x.pdf-compare.p">Vedi parola per parola le differenze tra due versioni.</p></div>
+      <p id="compareStatus" class="hint" role="status" aria-atomic="true"></p>
+      <div class="pick" id="compareChanges" role="group" aria-label="Differenze per pagina" data-i18n-attr="aria-label:pdf.compare.changes"></div>
+      <small data-i18n="pdf.compare.hint">Confronta il testo ricercabile. Per le scansioni esegui prima l’OCR. Anteprima fino a 4.000 caratteri per pagina.</small>
+      <div class="go">
+        <button class="btn main" type="button" id="compareRun" data-i18n="pdf.compare.run" disabled>Confronta</button><button class="btn" type="button" id="compareSave" hidden data-i18n="pdf.compare.save">Scarica il confronto</button>
+      </div>
+    </aside>
+  </section>
+  <section class="tool" id="subpdf-text" data-key="pdf-text" data-light="ocr" aria-labelledby="subpdf-text-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.pdf">Lascia qui il PDF</h3>
+      <p class="formats">PDF</p>
+      <div class="row"><button class="btn" type="button" data-file-picker="txtPdfIn" data-i18n="btn.pdf">Scegli PDF</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input type="file" id="txtPdfIn" accept="application/pdf,.pdf" hidden>
+        <div class="duo"><div class="leaves" data-pages="pdf-text"></div>
+        <div id="txtResult" class="said isle" hidden><pre id="txtPreview" tabindex="0"></pre></div></div>
       </div>
     </div>
-
-    <div class="subpane" id="subpdf-print" hidden>
-      <input id="printPdfInput" type="file" accept=".pdf,application/pdf" hidden>
-      <button class="btn btn-ghost" type="button" data-file-picker="printPdfInput" data-i18n="btn.pdf">Scegli PDF</button>
-      <section class="office-preview" id="printPdfPreview" aria-labelledby="printPdfPreviewName" hidden>
-        <div class="office-preview-heading">
-          <h4 id="printPdfPreviewName" tabindex="-1"></h4>
-          <div class="office-page-controls">
-            <button type="button" class="btn btn-ghost" id="printPdfPrevPage" aria-label="Pagina precedente" data-i18n-attr="aria-label:office.previous" disabled>‹</button>
-            <output id="printPdfPreviewPage"></output>
-            <button type="button" class="btn btn-ghost" id="printPdfNextPage" aria-label="Pagina successiva" data-i18n-attr="aria-label:office.next" disabled>›</button>
-            <button type="button" class="btn btn-ghost" id="printPdfFit" aria-controls="printPdfPaper" aria-pressed="false" data-i18n="office.fit_width">Adatta alla larghezza</button>
-            <button type="button" class="btn btn-primary" id="printPdfPrint" data-i18n="print.title" disabled>Stampa PDF</button>
-          </div>
-        </div>
-        <p id="printPdfPreviewStatus" class="table-status" role="status"></p>
-        <div class="office-paper" id="printPdfPaper" role="region" aria-label="Anteprima PDF" data-i18n-attr="aria-label:office.pdf_preview" hidden><canvas aria-hidden="true"></canvas></div>
-        <details id="printPdfPageText" hidden><summary data-i18n="office.text">Testo della pagina</summary><p></p></details>
-      </section>
-    </div>
-
-    <div class="subpane" id="subpdf-images">
-      <button class="btn btn-ghost" type="button" data-file-picker="pdfIn" data-i18n="btn.pdf">Scegli PDF</button>
-      <input type="file" id="pdfIn" accept="application/pdf,.pdf" hidden />
-      <div class="ctlrow">
-        <label data-i18n-text="pdf.fmt">Formato
-          <select id="pdfFmt">
-            <option value="jpeg" selected>JPEG</option>
-            <option value="png">PNG</option>
-            <option value="webp">WebP</option>
-          </select>
-        </label>
-        <label for="pdfQ" data-i18n-text="pdf.q">Qualità <span id="pdfQVal" class="ctl-val">90</span></label>
-        <input type="range" id="pdfQ" min="1" max="100" value="90" step="1" class="slider grow" />
-        <label for="pdfDpi" data-i18n-text="pdf.dpi">DPI <span id="pdfDpiVal" class="ctl-val">150</span></label>
-        <input type="number" id="pdfDpi" min="72" max="600" value="150" step="8" class="numin" />
-      </div>
-      <div class="outrow">
-        <button class="btn btn-primary" id="btnPdfConvert" data-i18n="btn.convert">Converti</button>
-      </div>
-      <p class="hint" data-i18n="pdf.pages_hint">Un'immagine per ogni pagina del PDF.</p>
-    </div>
-
-    <div class="subpane" id="subimages-pdf" hidden>
-      <button class="btn btn-ghost" type="button" data-file-picker="imgToPdfIn" data-i18n="btn.images">Scegli immagini (in ordine)</button>
-      <input type="file" id="imgToPdfIn" multiple accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif,.heic,.heif" hidden />
-      <div class="ctlrow">
-        <label for="imgToPdfMaxSide" data-i18n="pdf.maxside">Max lato (px)</label>
-        <input type="number" id="imgToPdfMaxSide" min="0" step="1" placeholder="nessuno" class="numin"
-               data-i18n-attr="placeholder:ctl.maxside_ph" />
-        <span class="hint" data-i18n="pdf.maxside_hint">0 o vuoto = niente ridimensionamento</span>
-      </div>
-      <ul class="filelist" id="imgToPdfList" hidden></ul>
-      <div class="outrow">
-        <button class="btn btn-primary" id="btnImgToPdf" data-i18n="btn.img2pdf">Crea PDF</button>
-      </div>
-      <p class="hint" data-i18n="pdf.img2pdf_hint">Fino a 300 immagini, anche HEIC. L'ordine dell'elenco è l'ordine delle pagine.</p>
-    </div>
-
-    <div class="subpane" id="subpdf-text" hidden>
-      <button class="btn btn-ghost" type="button" data-file-picker="txtPdfIn" data-i18n="btn.pdf">Scegli PDF</button>
-      <input type="file" id="txtPdfIn" accept="application/pdf,.pdf" hidden />
-      <div class="ctlrow">
-        <label for="txtOcr" data-i18n="pdf.ocr">OCR</label>
-        <select id="txtOcr">
-          <option value="auto" selected data-i18n="pdf.ocr_auto">Automatico (solo pagine senza testo)</option>
-          <option value="on" data-i18n="pdf.ocr_on">Forza OCR su tutte le pagine</option>
-          <option value="off" data-i18n="pdf.ocr_off">Niente OCR (solo testo nativo)</option>
-        </select>
-        <label for="txtLang" data-i18n="pdf.ocr_lang">Lingua</label>
-        <select id="txtLang">
+    <aside class="side isle" aria-labelledby="subpdf-text-t">
+      <div class="lead"><h2 data-i18n="x.pdf-text.t" id="subpdf-text-t">Copia il testo</h2><p data-i18n="x.pdf-text.p">Legge anche le pagine scansionate.</p></div>
+      <div class="f"><label for="txtLang" data-i18n="pdf.ocr_lang">Lingua</label><select data-seg="" id="txtLang">
           <option value="ita" selected data-i18n="pdf.ocr_lang_it">Italiano</option>
           <option value="eng" data-i18n="pdf.ocr_lang_en">Inglese</option>
           <option value="ita+eng" data-i18n="pdf.ocr_lang_iten">Italiano + Inglese</option>
-        </select>
-      </div>
-      <div class="ctlrow">
-        <label for="txtLayout" data-i18n="pdf.text_layout">Formato del testo</label>
-        <select id="txtLayout" aria-describedby="txtLayoutHint">
+        </select></div>
+      <div class="f"><label for="txtLayout" data-i18n="pdf.text_layout">Formato del testo</label><select data-seg="" id="txtLayout" aria-describedby="txtLayoutHint">
           <option value="page" data-i18n="pdf.text_by_page">Righe del documento</option>
           <option value="reading" data-i18n="pdf.text_reading">Lettura continua</option>
-        </select>
+        </select><small id="txtLayoutHint" data-i18n="pdf.text_layout_hint">Per libri e relazioni, Lettura continua ricompone le righe in paragrafi. Puoi controllare il testo prima di scaricarlo.</small></div>
+      <details class="more"><summary><span data-i18n="more">Altre opzioni</span></summary>
+      <div class="f"><label for="txtOcr" data-i18n="pdf.ocr">OCR</label><select id="txtOcr">
+          <option value="auto" selected data-i18n="pdf.ocr_auto">Automatico (solo pagine senza testo)</option>
+          <option value="on" data-i18n="pdf.ocr_on">Forza OCR su tutte le pagine</option>
+          <option value="off" data-i18n="pdf.ocr_off">Niente OCR (solo testo nativo)</option>
+        </select></div>
+</details>
+      <div class="row"><p class="hint" id="txtOcrStatus" hidden></p><button class="btn" id="btnOcrRecheck" type="button" data-recheck data-i18n="btn.recheck" hidden>Ricontrolla</button></div>
+      <div class="go">
+        <button class="btn main" type="button" id="btnTxtExtract" data-i18n="btn.extract">Estrai testo</button>
+        <section class="res" id="txtSave" hidden>
+          <h3 data-i18n="res.title">Risultati</h3>
+          <div class="row"><button class="btn" type="button" id="txtCopy" data-i18n="btn.copy">Copia testo</button>
+          <a class="btn" id="txtDownload" href="#" download data-i18n="btn.dl_txt">Scarica .txt</a></div>
+        </section>
       </div>
-      <p class="hint" id="txtLayoutHint" data-i18n="pdf.text_layout_hint">Per libri e relazioni, Lettura continua ricompone le righe in paragrafi. Puoi controllare il testo prima di scaricarlo.</p>
-      <div class="outrow">
-        <p class="hint" id="txtOcrStatus" hidden style="margin:0"></p>
-        <button class="btn btn-ghost" id="btnOcrRecheck" type="button" data-recheck data-i18n="btn.recheck">↻ Ricontrolla</button>
+    </aside>
+  </section>
+  <section class="tool" id="ocrImageBatch" data-key="image-ocr" data-light="ocr" aria-labelledby="ocrImageBatch-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.photos">Lascia qui le foto</h3>
+      <p class="formats">HEIC · JPG · PNG · TIFF</p>
+      <div class="row"><button class="btn" type="button" data-batch-pick data-i18n="drop.pick">Scegli file</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input type="file" id="txtImgIn" multiple accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden>
+        <div class="duo"><ul class="wall" data-batch-files hidden></ul>
+        <div id="imgOcrTextResult" class="said isle" hidden><pre id="imgOcrTextPreview" tabindex="0"></pre>
+        <button class="btn" id="imgOcrTextCopy" type="button" data-i18n="btn.copy">Copia testo</button></div></div>
       </div>
-      <div class="outrow">
-        <button class="btn btn-primary" id="btnTxtExtract" data-i18n="btn.extract">Estrai testo</button>
-      </div>
-      <div id="txtResult" class="txtbox" hidden>
-        <pre id="txtPreview"></pre>
-        <a class="btn btn-ghost" id="txtCopy" href="#" data-i18n="btn.copy">⧉ Copia testo</a>
-        <a class="btn btn-ghost" id="txtDownload" href="#" download data-i18n="btn.dl_txt">⬇ Scarica .txt</a>
-      </div>
-      <hr class="sep" />
-      <p class="hint" data-i18n="pdf.img_ocr_hint">Carica foto o scansioni (JPG, PNG, HEIC, TIFF…).</p>
-      <div id="ocrImageBatch">
-        <button class="btn btn-ghost" type="button" data-batch-pick data-i18n="btn.cimg">Aggiungi immagini</button>
-        <input type="file" id="txtImgIn" multiple accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden />
-        <ul class="filelist" data-batch-files hidden></ul>
-        <div class="ctlrow batch-controls">
-          <div class="pair">
-            <label for="txtImgMode" data-i18n="pdf.img_ocr_mode">Risultato</label>
-            <select id="txtImgMode">
-              <option value="text" selected data-i18n="pdf.img_ocr_text">Testo (.txt)</option>
-              <option value="pdf" data-i18n="pdf.img_ocr_pdf">PDF ricercabile</option>
-            </select>
-          </div>
-          <div class="pair">
-            <label for="txtImgLang" data-i18n="pdf.ocr_lang">Lingua</label>
-            <select id="txtImgLang">
+    </div>
+    <aside class="side isle" aria-labelledby="ocrImageBatch-t">
+      <div class="lead"><h2 data-i18n="x.image-ocr.t" id="ocrImageBatch-t">Leggi le foto</h2><p data-i18n="x.image-ocr.p">Da foto e scansioni a testo, o a PDF in cui puoi cercare.</p></div>
+      <div class="f"><label for="txtImgLang" data-i18n="pdf.ocr_lang">Lingua</label><select data-seg="" id="txtImgLang">
               <option value="ita" selected data-i18n="pdf.ocr_lang_it">Italiano</option>
               <option value="eng" data-i18n="pdf.ocr_lang_en">Inglese</option>
               <option value="ita+eng" data-i18n="pdf.ocr_lang_iten">Italiano + Inglese</option>
-            </select>
+            </select></div>
+      <div class="f"><label for="txtImgMode" data-i18n="pdf.img_ocr_mode">Risultato</label><select data-seg="" id="txtImgMode">
+              <option value="text" selected data-i18n="pdf.img_ocr_text">Testo (.txt)</option>
+              <option value="pdf" data-i18n="pdf.img_ocr_pdf">PDF ricercabile</option>
+            </select></div>
+      <div class="go">
+        <button class="btn main" type="button" id="btnImgOcr" data-i18n="btn.img_ocr" disabled>Riconosci testo</button><button class="btn" type="button" data-batch-cancel data-i18n="job.cancel" hidden>Annulla</button><p class="hint" data-batch-status role="status" aria-atomic="true"></p>
+        <section class="res" data-batch-output hidden>
+          <h3 data-i18n="table.results">Risultati</h3>
+          <ul class="filelist" data-batch-results hidden></ul>
+          <button class="btn" type="button" data-batch-zip data-i18n="btn.zip" hidden>Scarica ZIP</button>
+        </section>
+      </div>
+    </aside>
+  </section>
+  <section class="tool" id="subscan" data-key="scan" data-light="ocr" aria-labelledby="subscan-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.scan">Lascia qui foto o PDF</h3>
+      <p class="formats">HEIC · JPG · PNG · TIFF · PDF</p>
+      <div class="row"><button class="btn" type="button" data-file-picker="scanIn" data-i18n="btn.scan_pick">Scegli foto o PDF</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input type="file" id="scanIn" multiple accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif,.pdf" hidden>
+        <div class="duo"><figure><div class="ed-page-card" id="scanPage">
+              <canvas id="scanCanvas" hidden></canvas>
+              <img id="scanImg" alt="" hidden>
+              <svg class="scan-poly" id="scanPoly" viewBox="0 0 100 100" preserveAspectRatio="none" hidden aria-hidden="true">
+                <polygon id="scanPolyShape" points="" vector-effect="non-scaling-stroke" />
+              </svg>
+              <span class="scan-pt" id="scanPt1" hidden>1</span>
+              <span class="scan-pt" id="scanPt2" hidden>2</span>
+              <span class="scan-pt" id="scanPt3" hidden>3</span>
+              <span class="scan-pt" id="scanPt4" hidden>4</span>
+<p class="hint" id="scanPageEmpty" data-i18n="scan.preview_empty">Scegli un file per vederne l'anteprima.</p>
+            </div><figcaption data-i18n="before">Prima</figcaption></figure>
+        <figure id="scanOut" hidden><img id="scanOutImg" alt="" hidden><canvas id="scanOutCanvas" hidden></canvas><figcaption data-i18n="after">Dopo</figcaption></figure></div>
+        <ul class="film" id="scanList" hidden></ul>
+      </div>
+    </div>
+    <aside class="side isle" aria-labelledby="subscan-t">
+      <div class="lead"><h2 data-i18n="x.scan.t" id="subscan-t">Una scansione pulita</h2><p data-i18n="x.scan.p">Raddrizza, toglie le ombre e ritaglia il foglio.</p></div>
+      <label class="tog"><span><b data-i18n="scan.deskew">Raddrizza</b></span><input type="checkbox" id="scanDeskew" checked></label>
+      <label class="tog"><span><b data-i18n="scan.antishadow">Correggi ombre</b></span><input type="checkbox" id="scanShadow"></label>
+      <label class="tog"><span><b data-i18n="scan.binarize">Bianco/nero adattivo</b></span><input type="checkbox" id="scanBinarize"></label>
+      <details class="more"><summary data-i18n="scan.crop">Ritaglia il foglio</summary>
+        <small data-i18n="scan.crop_hint">Nell'anteprima, clicca i 4 angoli del documento: in alto a sinistra, in alto a destra, in basso a destra, in basso a sinistra. Un quinto clic ricomincia.</small>
+        <div class="row"><span class="ctl-val" id="scanPointsInfo" hidden></span><button class="btn" id="btnScanClearPts" type="button" hidden data-i18n="scan.clear_pts">Azzera angoli</button></div>
+      </details>
+      <details class="more"><summary><span data-i18n="more">Altre opzioni</span></summary>
+      <div class="f"><label for="scanFmt" data-i18n="scan.fmt">Formato immagini</label><select data-seg="" id="scanFmt">
+          <option value="png" selected>PNG</option>
+          <option value="jpg">JPEG</option>
+        </select></div>
+      <div class="f" id="scanQRow" hidden><label for="scanQ" data-i18n-text="pdf.q">Qualità <span id="scanQVal" class="ctl-val">85</span></label><input type="range" id="scanQ" min="1" max="100" value="85"></div>
+      <div class="f"><label for="scanDpi" data-i18n="pdf.dpi">DPI</label><input type="number" id="scanDpi" min="72" max="600" value="200" step="8"></div>
+</details>
+      <p class="hint" id="scanStatus" hidden role="status" aria-live="polite"></p>
+      <div class="go">
+        <button class="btn main" type="button" id="btnScan" data-i18n="btn.scan">Pulisci</button>
+      </div>
+    </aside>
+  </section>
+  <section class="tool" id="tabTables" data-key="tables" data-light="table" aria-labelledby="tabTables-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.tables">Lascia qui le tabelle</h3>
+      <p class="formats">CSV ↔ XLSX · PDF → XLSX</p>
+      <div class="row"><button class="btn" type="button" data-batch-pick data-i18n="drop.pick">Scegli file</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input id="tableInput" type="file" accept=".csv,.xlsx,.pdf" multiple hidden>
+        <ul class="filelist rows table-queue" data-batch-files hidden></ul>
+        <div id="tableActions" class="row" hidden>
+          <label for="tablePreviewFile" class="sr" data-i18n="table.preview_file">File da vedere in anteprima</label><select id="tablePreviewFile"></select>
+          <button type="button" class="btn" id="tablePreviewButton" data-i18n="table.preview">Mostra anteprima</button>
+        </div>
+        <div id="tablePreview" class="sheetx" role="region" tabindex="0" aria-labelledby="tablePreviewCaption" hidden></div>
+      </div>
+    </div>
+    <aside class="side isle" aria-labelledby="tabTables-t">
+      <div class="lead"><h2 data-i18n="x.tables.t" id="tabTables-t">Numeri veri, codici intatti</h2><p data-i18n="x.tables.p">Vedi il risultato prima di scaricarlo.</p></div>
+      <fieldset id="tableOptions" class="table-options" hidden>
+      <legend class="sr" data-i18n="table.options">Opzioni di conversione</legend>
+      <label class="tog" data-table-for="csv pdf"><span><b data-i18n="table.numbers">Riconosci numeri e date</b><small data-i18n="table.csv_hint">I codici con zeri iniziali e i valori ambigui restano testo.</small></span><input type="checkbox" id="tableNumbers" checked></label>
+<div class="table-options-grid">
+      <div class="f" data-table-for="csv xlsx"><label for="tableDelimiter" data-i18n="table.delimiter">Separatore CSV</label><select id="tableDelimiter">
+          <option value="auto" selected data-i18n="table.auto">Automatico</option>
+          <option value="comma" data-i18n="table.comma">Virgola</option>
+          <option value="semicolon" data-i18n="table.semicolon">Punto e virgola</option>
+          <option value="tab" data-i18n="table.tab">Tabulazione</option>
+        </select></div>
+      <div class="f" data-table-for="csv"><label for="tableEncoding" data-i18n="table.encoding">Codifica CSV in ingresso</label><select id="tableEncoding"><option value="auto" selected data-i18n="table.auto">Automatico</option><option value="utf8">UTF-8</option><option value="windows1252">Windows-1252</option></select></div>
+      <div class="f" data-table-for="xlsx"><label for="tableSheet" data-i18n="table.sheet">Foglio XLSX (numero)</label><input id="tableSheet" type="number" min="1" max="1000" value="1" step="1" required></div>
+      <div class="f" data-table-for="pdf"><label for="tablePage" data-i18n="table.page">Pagine PDF (vuoto = tutte)</label><input id="tablePage" type="text" value="" placeholder="1-3, 7" autocomplete="off"></div>
+
+      </div>
+
+      <p class="hint" data-table-for="xlsx" data-i18n="table.values">Il CSV esporta i valori salvati del foglio XLSX scelto.</p>
+      <p class="hint" data-table-for="pdf" data-i18n="table.pdf_hint">Dal PDF esporta in XLSX le tabelle con bordi e testo selezionabile, un foglio per tabella.</p>
+    </fieldset>
+      <div class="go">
+        <div id="tableConvertActions"><button class="btn main" type="button" id="tableConvert" data-i18n="btn.convert" disabled>Converti</button><button class="btn" type="button" data-batch-cancel data-i18n="job.cancel" hidden>Annulla</button></div><p class="hint" data-batch-status role="status" aria-atomic="true"></p>
+        <section class="res" data-batch-output hidden>
+          <h3 data-i18n="table.results">Risultati</h3>
+          <ul class="filelist" data-batch-results hidden></ul>
+          <button class="btn" type="button" data-batch-zip data-i18n="btn.zip" hidden>Scarica ZIP</button>
+        </section>
+      </div>
+    </aside>
+  </section>
+  <section class="tool" id="tabVideo" data-key="video" data-light="film" aria-labelledby="tabVideo-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.video">Lascia qui il video</h3>
+      <p class="formats">MP4 · MOV · MKV · AVI · WebM</p>
+      <div class="row"><button class="btn" type="button" data-file-picker="videoIn" data-i18n="btn.vid">Scegli video</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input type="file" id="videoIn" accept=".mp4,.m4v,.mov,.avi,.mkv,.webm,.wmv,.flv,.mpg,.mpeg,.3gp,.3g2,.ogg,video/*" hidden>
+        <div class="reel">
+          <div class="screen"><video id="videoPlayer" controls playsinline preload="metadata"></video><p class="hint" id="videoNoPreview" hidden data-i18n="vid.no_preview">Questo formato non si vede qui, ma la conversione funziona. Per tagliare scrivi i secondi a destra.</p></div>
+          <div class="trim" id="videoTrim" hidden><div class="frames"></div><u></u>
+            <input type="range" id="trimStart" min="0" max="1000" value="0" aria-label="Inizio" data-i18n-attr="aria-label:vid.gif_start"><input type="range" id="trimEnd" min="0" max="1000" value="1000" aria-label="Fine" data-i18n-attr="aria-label:vid.gif_end"></div>
+          <p class="hint" id="trimLen" role="status"></p>
+        </div>
+      </div>
+    </div>
+    <aside class="side isle" aria-labelledby="tabVideo-t">
+      <div class="lead"><h2 data-i18n="x.video.t" id="tabVideo-t">Taglia e converti</h2><p data-i18n="x.video.p">Trascina i bordi per scegliere la parte da tenere.</p></div>
+      <div class="f"><label for="videoOp" class="sr" data-i18n="vid.op">Operazione</label><select data-seg="pick" id="videoOp">
+        <option value="mp4" selected data-i18n="vid.o_mp4">MP4 — Si vede ovunque</option>
+        <option value="webm" data-i18n="vid.o_webm">WebM — Leggero, per i siti</option>
+        <option value="audio_mp3" data-i18n="vid.o_mp3">MP3 — Solo l’audio</option>
+        <option value="audio_m4a" data-i18n="vid.o_m4a">M4A — Solo l’audio, senza perdite se possibile</option>
+        <option value="gif" data-i18n="vid.o_gif">GIF — Breve, si ripete da sola</option>
+      </select></div>
+      <div class="ctlrow">
+        <div class="f half"><label for="videoGifStart" data-i18n="vid.gif_start">Inizio (s)</label><input type="number" id="videoGifStart" min="0" step="0.1"></div>
+        <div class="f half"><label for="videoGifEnd" data-i18n="vid.gif_end">Fine (s)</label><input type="number" id="videoGifEnd" min="0.1" step="0.1"></div>
+      </div>
+      <div class="ctlrow" id="vidGifRow" hidden>
+        <div class="f half"><label for="videoGifFps" data-i18n="vid.gif_fps">FPS GIF</label><input type="number" id="videoGifFps" min="1" max="30" value="10"></div>
+        <div class="f half"><label for="videoGifWidth" data-i18n="vid.gif_width">Larghezza (px)</label><input type="number" id="videoGifWidth" min="64" max="1920" value="480"></div>
+      </div>
+      <div id="vidTranscodeRow"><details class="more"><summary><span data-i18n="more">Altre opzioni</span></summary>
+      <div class="f"><label for="videoCrf" data-i18n="vid.crf">Qualità (CRF)</label><input type="number" id="videoCrf" min="0" max="51" value="23" aria-describedby="crfHint"><small id="crfHint" data-i18n="vid.crf_title">minore = qualità più alta / file più grande</small></div>
+</details></div>
+      <div class="row"><p class="hint" id="videoStatus" hidden></p><button class="btn" id="btnVideoRecheck" type="button" data-recheck data-i18n="btn.recheck" hidden>Ricontrolla</button></div>
+      <div class="go">
+        <button class="btn main" type="button" id="btnVideoConvert" data-i18n="btn.convert">Converti</button>
+      </div>
+    </aside>
+  </section>
+  <section class="tool" id="subpdf-print" data-key="pdf-print" data-light="edit" aria-labelledby="subpdf-print-t" tabindex="-1" hidden>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.pdf">Lascia qui il PDF</h3>
+      <p class="formats">PDF</p>
+      <div class="row"><button class="btn" type="button" data-file-picker="printPdfInput" data-i18n="btn.pdf">Scegli PDF</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <div class="view">
+        <input id="printPdfInput" type="file" accept=".pdf,application/pdf" hidden>
+        <section class="office-preview" id="printPdfPreview" aria-labelledby="printPdfPreviewName" hidden>
+          <div class="office-preview-heading isle">
+            <h4 id="printPdfPreviewName" tabindex="-1"></h4>
+            <button type="button" class="ico" id="printPdfPrevPage" aria-label="Pagina precedente" data-i18n-attr="aria-label:office.previous;title:office.previous" disabled><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
+            <output id="printPdfPreviewPage"></output>
+            <button type="button" class="ico" id="printPdfNextPage" aria-label="Pagina successiva" data-i18n-attr="aria-label:office.next;title:office.next" disabled><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
+            <button type="button" class="btn" id="printPdfFit" aria-controls="printPdfPaper" aria-pressed="false" data-i18n="office.fit_width">Adatta alla larghezza</button>
+
           </div>
-        </div>
-        <div class="outrow">
-          <button class="btn btn-primary" id="btnImgOcr" data-i18n="btn.img_ocr" disabled>Riconosci testo</button>
-          <button class="btn btn-ghost" type="button" data-batch-cancel data-i18n="job.cancel" hidden>Annulla</button>
-        </div>
-        <p class="hint" data-batch-status role="status" aria-atomic="true"></p>
-        <ul class="filelist" data-batch-results hidden></ul>
-        <button class="btn btn-ghost" type="button" data-batch-zip data-i18n="btn.zip" hidden>⬇ Scarica ZIP</button>
-        <div id="imgOcrTextResult" class="txtbox" hidden>
-          <pre id="imgOcrTextPreview"></pre>
-          <button class="btn btn-ghost" id="imgOcrTextCopy" type="button" data-i18n="btn.copy">⧉ Copia testo</button>
-        </div>
+          <p id="printPdfPreviewStatus" class="hint" role="status"></p>
+          <div class="office-paper" id="printPdfPaper" role="region" aria-label="Anteprima PDF" data-i18n-attr="aria-label:office.pdf_preview" hidden><canvas aria-hidden="true"></canvas></div>
+          <details class="more" id="printPdfPageText" hidden><summary data-i18n="office.text">Testo della pagina</summary><p></p></details>
+        </section>
       </div>
     </div>
+    <aside class="side isle" aria-labelledby="subpdf-print-t">
+      <div class="lead"><h2 data-i18n="x.pdf-print.t" id="subpdf-print-t">Stampa</h2><p data-i18n="x.pdf-print.p">Controlla le pagine e scegli quali stampare.</p></div>
 
-    <div class="subpane" id="subpdf-compare" hidden>
-      <p class="hint" data-i18n="pdf.compare.hint">Confronta il testo ricercabile. Per le scansioni esegui prima l’OCR. Anteprima fino a 4.000 caratteri per pagina.</p>
-      <div class="outrow">
-        <button class="btn btn-ghost" type="button" data-file-picker="compareOld" data-i18n="pdf.compare.original">PDF originale</button>
-        <input type="file" id="compareOld" accept="application/pdf,.pdf" hidden />
-        <span id="compareOldName"></span>
+      <div class="go">
+        <button class="btn main" type="button" id="printPdfPrint" data-i18n="print.title" disabled>Stampa PDF</button>
       </div>
-      <div class="outrow">
-        <button class="btn btn-ghost" type="button" data-file-picker="compareNew" data-i18n="pdf.compare.revised">PDF revisionato</button>
-        <input type="file" id="compareNew" accept="application/pdf,.pdf" hidden />
-        <span id="compareNewName"></span>
-      </div>
-      <div class="outrow"><button class="btn btn-primary" type="button" id="compareRun" data-i18n="pdf.compare.run" disabled>Confronta</button></div>
-      <p id="compareStatus" class="hint" role="status" aria-atomic="true"></p>
-      <div id="compareResult" hidden>
-        <label for="comparePage" data-i18n="pdf.compare.changes">Differenze per pagina</label>
-        <select id="comparePage" class="numin"></select>
-        <div class="compare-excerpts">
-          <div class="txtbox"><strong data-i18n="pdf.compare.original">PDF originale</strong><pre id="compareBefore"></pre></div>
-          <div class="txtbox"><strong data-i18n="pdf.compare.revised">PDF revisionato</strong><pre id="compareAfter"></pre></div>
+    </aside>
+  </section>
+  <section class="tool work" id="subpdf-edit" data-key="pdf-edit" data-light="edit" aria-labelledby="edTitle" tabindex="-1" hidden>
+    <nav id="edStrip" class="isle strip" aria-label="Pagine" data-i18n-attr="aria-label:pdf.edit.pages" hidden></nav>
+    <div class="stage">
+    <div class="empty">
+      <h3 data-i18n="drop.pdf">Lascia qui il PDF</h3>
+      <p class="formats">PDF</p>
+      <div class="row"><button class="btn" type="button" data-file-picker="edPdfIn" data-i18n="btn.pdf">Scegli PDF</button></div>
+      <svg class="dragon" viewBox="0 0 512 512" aria-hidden="true"><use href="#dragon"/></svg>
+    </div>
+      <input type="file" id="edPdfIn" accept="application/pdf,.pdf" hidden>
+      <div id="edPreview" class="ed-preview" hidden>
+        <div class="ed-page-wrap" tabindex="-1">
+<div class="ed-page-card" id="edPage">
+              <canvas id="edCanvas" hidden></canvas>
+              <img id="edPrevImg" class="ed-prev-img" alt="" hidden>
+              <span id="edPrevBadge" class="ed-prev-badge" role="status" aria-live="polite" hidden>
+                <span class="ed-prev-spin" aria-hidden="true"></span>
+                <span class="ed-prev-txt" data-i18n="pdf.edit.prev_live">Anteprima live</span>
+              </span>
+              <div class="ed-page-empty" id="edPageEmpty">
+
+                <p data-i18n="pdf.edit.loading">Caricamento pagina…</p>
+              </div>
+              <div class="textlayer" id="edText" hidden></div>
+<div class="ed-overlay" id="edSigOverlay" hidden>
+                <img id="edSigImag" alt="" draggable="false">
+                <span class="ed-h" data-h="nw"></span><span class="ed-h" data-h="ne"></span>
+                <span class="ed-h" data-h="se"></span><span class="ed-h" data-h="sw"></span>
+              </div>
+              <canvas class="ed-draw" id="edInkLayer" hidden></canvas>
+              <canvas class="ed-draw" id="edRectLayer" hidden></canvas>
+              <div class="ed-stamp-box" id="edStampBox" hidden></div>
+              <div class="ed-place-mark" id="edPlaceMark" hidden></div>
+            </div>
         </div>
+        <div id="edGrid" class="leaves cards" hidden></div>
       </div>
+      <div class="dock isle" id="edTools" role="toolbar"></div>
     </div>
-
-    <div class="subpane" id="subpdf-merge" hidden>
-      <p class="hint" data-i18n="pdf.merge_hint">Unisci 2–40 PDF in un unico documento, nell'ordine scelto.</p>
-      <button class="btn btn-ghost" type="button" data-file-picker="mergeIn" data-i18n="btn.pdfs">Scegli PDF (in ordine)</button>
-      <input type="file" id="mergeIn" multiple accept="application/pdf,.pdf" hidden />
-      <ul class="filelist" id="mergeList" hidden></ul>
-      <div class="outrow">
-        <button class="btn btn-primary" id="btnMerge" data-i18n="btn.merge">Unisci</button>
-      </div>
-    </div>
-
-    <div class="subpane" id="subpdf-split" hidden>
-      <p class="hint" data-i18n="pdf.split_hint">Scegli le pagine da tenere, per esempio 1-3, 7. Vuoto = tutte.</p>
-      <button class="btn btn-ghost" type="button" data-file-picker="splitIn" data-i18n="btn.pdf">Scegli PDF</button>
-      <input type="file" id="splitIn" accept="application/pdf,.pdf" hidden />
-      <div class="ctlrow">
-        <label for="splitPages" data-i18n="pdf.edit.pages">Pagine</label>
-        <input type="text" id="splitPages" class="numin" placeholder="1-3, 7" autocomplete="off" />
-        <label for="splitMode" data-i18n="pdf.split_into">Crea</label>
-        <select id="splitMode">
-          <option value="one" data-i18n="pdf.split_one">Un solo PDF</option>
-          <option value="each" data-i18n="pdf.split_each">Un PDF per pagina</option>
-        </select>
-      </div>
-      <div class="outrow">
-        <button class="btn btn-primary" id="btnSplit" data-i18n="btn.split">Estrai</button>
-      </div>
-    </div>
-
-    <div class="subpane" id="subpdf-edit" hidden>
-      <div class="ed-work">
-
-      <div class="ed-left">
-      <div class="ed-head">
-      <button class="btn btn-ghost" type="button" data-file-picker="edPdfIn" data-i18n="btn.pdf">Scegli PDF</button>
-      <input type="file" id="edPdfIn" accept="application/pdf,.pdf" hidden />
-      <div class="ctlrow">
-        <label for="edAction" data-i18n="pdf.edit.action">Azione</label>
-        <select id="edAction" class="grow ed-action-sel" tabindex="-1">
-          <option value="rotate" selected data-i18n="pdf.edit.rotate">🔄 Ruota pagine</option>
+    <aside class="side isle ed-left" aria-labelledby="edTitle">
+      <h2 id="edTitle"></h2>
+<select id="edAction" class="ed-action-sel" aria-hidden="true" tabindex="-1">
+          <option value="select" selected data-i18n="ed.select">Seleziona</option>
+<option value="rotate" data-i18n="pdf.edit.rotate">🔄 Ruota pagine</option>
           <option value="delete" data-i18n="pdf.edit.delete">🗑 Elimina pagine</option>
           <option value="reorder" data-i18n="pdf.edit.reorder">⇅ Riordina pagine</option>
           <option value="watermark" data-i18n="pdf.edit.wm">💧 Watermark testo</option>
@@ -533,743 +790,322 @@
           <option value="cleanup" data-i18n="pdf.edit.cleanup">Pulisci dati nascosti</option>
           <option value="searchable" data-i18n="pdf.edit.searchable">🔍 PDF ricercabile (OCR)</option>
         </select>
-      </div>
-      </div>
-      <div class="ed-tools" id="edTools" role="group"></div>
       <div class="ed-blocks" id="edBlocksHost">
-
-      <div class="ctlrow" id="edBlock-reorder" hidden>
-        <label for="edReOrder" data-i18n="pdf.edit.reorder_label">Nuovo ordine</label>
-        <input type="text" id="edReOrder" placeholder="es. 3,1,2" class="numin grow"
-               data-i18n-attr="placeholder:pdf.edit.reorder_ph" />
+        <div id="edBlock-select" class="hint"><p data-i18n="ed.select_hint">Trascina sul testo: accanto compaiono le azioni. Fuori dal testo la pagina si sposta.</p></div>
+<div class="ctlrow" id="edBlock-reorder" hidden>
+        <div class="f"><label for="edReOrder" data-i18n="pdf.edit.reorder_label">Nuovo ordine</label><input type="text" id="edReOrder" placeholder="es. 3,1,2"
+               data-i18n-attr="placeholder:pdf.edit.reorder_ph"></div>
         <span class="hint" data-i18n="pdf.edit.reorder_hint">Scrivi tutte le pagine nel nuovo ordine. Valgono gli intervalli: 5-1 le inverte.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-rotate">
-        <label for="edRotPages" data-i18n="pdf.edit.pages">Pagine</label>
-        <input type="text" id="edRotPages" value="" placeholder="tutte | 1 | 1,3,5" class="numin grow"
-               data-i18n-attr="placeholder:pdf.edit.pages_ph" />
-        <button class="btn btn-ghost ed-rot-btn" id="edRotLeft" type="button"
+        <div class="f"><label for="edRotPages" data-i18n="pdf.edit.pages">Pagine</label><input type="text" id="edRotPages" value="" placeholder="tutte | 1 | 1,3,5"
+               data-i18n-attr="placeholder:pdf.edit.pages_ph"></div>
+        <button class="btn" id="edRotLeft" type="button"
                 data-i18n-attr="title:pdf.edit.rot_left;aria-label:pdf.edit.rot_left">↺</button>
-        <button class="btn btn-ghost ed-rot-btn" id="edRotRight" type="button"
+        <button class="btn" id="edRotRight" type="button"
                 data-i18n-attr="title:pdf.edit.rot_right;aria-label:pdf.edit.rot_right">↻</button>
         <span class="ctl-val" id="edRotPending">0°</span>
         <span class="hint" data-i18n="pdf.edit.rotate_hint">Pagine vuote = tutte. Le frecce ruotano l'anteprima; «Applica» salva la rotazione.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-delete" hidden>
-        <label for="edDelPages" data-i18n="pdf.edit.del_pages">Pagine da eliminare</label>
-        <input type="text" id="edDelPages" placeholder="es. 2 o 1,3" class="numin grow"
-               data-i18n-attr="placeholder:pdf.edit.del_ph" />
+        <div class="f"><label for="edDelPages" data-i18n="pdf.edit.del_pages">Pagine da eliminare</label><input type="text" id="edDelPages" placeholder="es. 2 o 1,3"
+               data-i18n-attr="placeholder:pdf.edit.del_ph"></div>
         <span class="hint" data-i18n="pdf.edit.del_hint">Singole pagine o intervalli, separati da virgole.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-watermark" hidden>
-        <label for="edWmText" data-i18n="pdf.edit.wm_text">Testo</label>
-        <input type="text" id="edWmText" value="CONFIDENZIALE" class="numin grow" />
-        <label for="edWmCorner" data-i18n="pdf.edit.wm_pos">Posizione</label>
-        <select id="edWmCorner">
+        <div class="f"><label for="edWmText" data-i18n="pdf.edit.wm_text">Testo</label><input type="text" id="edWmText" value="CONFIDENZIALE"></div>
+        <div class="f"><label for="edWmCorner" data-i18n="pdf.edit.wm_pos">Posizione</label><select id="edWmCorner">
           <option value="center" selected data-i18n="pdf.edit.wm_center">Centro</option>
           <option value="br" data-i18n="pdf.edit.wm_br">In basso a destra</option>
           <option value="bl" data-i18n="pdf.edit.wm_bl">In basso a sinistra</option>
           <option value="tl" data-i18n="pdf.edit.wm_tl">In alto a sinistra</option>
           <option value="tr" data-i18n="pdf.edit.wm_tr">In alto a destra</option>
-        </select>
-        <label for="edWmSize" data-i18n-text="pdf.edit.wm_size">Grandezza <span id="edWmSizeVal" class="ctl-val">48</span></label>
-        <input type="range" id="edWmSize" min="10" max="160" value="48" step="4" class="slider grow" />
-        <label for="edWmOpacity" data-i18n-text="pdf.edit.wm_op">Opacità <span id="edWmOpVal" class="ctl-val">20</span></label>
-        <input type="range" id="edWmOpacity" min="5" max="100" value="20" step="5" class="slider grow" />
-        <label for="edWmRotate" data-i18n="pdf.edit.wm_rot">Rotazione</label>
-        <select id="edWmRotate">
+        </select></div>
+        <div class="f"><label for="edWmSize" data-i18n-text="pdf.edit.wm_size">Grandezza <span id="edWmSizeVal" class="ctl-val">48</span></label><input type="range" id="edWmSize" min="10" max="160" value="48" step="4"></div>
+        <div class="f"><label for="edWmOpacity" data-i18n-text="pdf.edit.wm_op">Opacità <span id="edWmOpVal" class="ctl-val">20</span></label><input type="range" id="edWmOpacity" min="5" max="100" value="20" step="5"></div>
+        <div class="f"><label for="edWmRotate" data-i18n="pdf.edit.wm_rot">Rotazione</label><select id="edWmRotate">
           <option value="0" selected data-i18n="pdf.edit.wm_rot0">Nessuna</option>
           <option value="90">90°</option>
           <option value="180">180°</option>
           <option value="-90">−90°</option>
-        </select>
+        </select></div>
         <span class="hint" data-i18n="pdf.edit.wm_hint">Compare su tutte le pagine. Grandezza in punti, opacità in % e rotazione del testo.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-signature" hidden>
-        <button class="btn btn-ghost" type="button" data-file-picker="edSigImg" data-i18n="pdf.edit.sig_load">Carica firma (immagine)</button>
-        <input type="file" id="edSigImg" accept=".png,.jpg,.jpeg,.gif,.webp" hidden />
-        <button class="btn btn-ghost" id="btnInkOpen" type="button" data-i18n="pdf.edit.sig_ink_btn">✍ Firma disegnata</button>
+        <button class="btn" type="button" data-file-picker="edSigImg" data-i18n="pdf.edit.sig_load">Carica firma (immagine)</button>
+        <input type="file" id="edSigImg" accept=".png,.jpg,.jpeg,.gif,.webp" hidden>
+        <button class="btn" id="btnInkOpen" type="button" data-i18n="pdf.edit.sig_ink_btn">✍ Firma disegnata</button>
         <div class="ctlrow" id="edTxtSignRow">
           <span class="pair">
-            <label for="edTxtName" data-i18n="pdf.edit.txt_name">Nome</label>
-            <input type="text" id="edTxtName" placeholder="es. Alessandro Rossi" class="numin grow" maxlength="240"
-                   data-i18n-attr="placeholder:pdf.edit.txt_name_ph" />
+            <div class="f"><label for="edTxtName" data-i18n="pdf.edit.txt_name">Nome</label><input type="text" id="edTxtName" placeholder="es. Alessandro Rossi" maxlength="240"
+                   data-i18n-attr="placeholder:pdf.edit.txt_name_ph"></div>
           </span>
           <span class="pair">
-            <label for="edTxtStyle" data-i18n="pdf.edit.txt_style">Stile</label>
-            <select id="edTxtStyle" class="grow"></select>
+            <div class="f"><label for="edTxtStyle" data-i18n="pdf.edit.txt_style">Stile</label><select id="edTxtStyle" class="grow"></select></div>
           </span>
           <span class="pair">
-            <label for="edTxtColor" data-i18n="pdf.edit.txt_ink">Inchiostro</label>
-            <input type="color" id="edTxtColor" value="#000000" title="Colore della firma" data-i18n-attr="title:pdf.edit.txt_ink_title" />
+            <div class="f half"><label for="edTxtColor" data-i18n="pdf.edit.txt_ink">Inchiostro</label><input type="color" id="edTxtColor" value="#000000" title="Colore della firma" data-i18n-attr="title:pdf.edit.txt_ink_title"></div>
           </span>
-          <button class="btn btn-ghost" id="btnTxtSign" type="button" data-i18n="pdf.edit.txt_gen">✒️ Genera firma</button>
+          <button class="btn" id="btnTxtSign" type="button" data-i18n="pdf.edit.txt_gen">✒️ Genera firma</button>
         </div>
-        <label for="edSigPage" data-i18n="pdf.edit.sig_page">Pagina</label>
-        <input type="number" id="edSigPage" min="1" value="1" class="numin" />
-        <label for="edSigRot" data-i18n-text="pdf.edit.sig_angle">Angolo <span id="edSigRotVal" class="ctl-val">0°</span></label>
-        <input type="range" id="edSigRot" min="-45" max="45" value="0" step="1" class="slider grow" />
-        <label for="edSigOpacity" data-i18n-text="pdf.edit.sig_op">Opacità <span id="edSigOpVal" class="ctl-val">100</span></label>
-        <input type="range" id="edSigOpacity" min="10" max="100" value="100" step="5" class="slider grow" />
-        <button class="btn btn-ghost" id="btnSigResetPos" type="button" data-i18n="pdf.edit.sig_reset">↺ Riposiziona</button>
-        <button class="btn btn-ghost" id="btnSigClear" type="button" data-i18n="pdf.edit.sig_clear">🗑 Rimuovi firma</button>
+        <div class="f half"><label for="edSigPage" data-i18n="pdf.edit.sig_page">Pagina</label><input type="number" id="edSigPage" min="1" value="1"></div>
+        <div class="f"><label for="edSigRot" data-i18n-text="pdf.edit.sig_angle">Angolo <span id="edSigRotVal" class="ctl-val">0°</span></label><input type="range" id="edSigRot" min="-45" max="45" value="0" step="1"></div>
+        <div class="f"><label for="edSigOpacity" data-i18n-text="pdf.edit.sig_op">Opacità <span id="edSigOpVal" class="ctl-val">100</span></label><input type="range" id="edSigOpacity" min="10" max="100" value="100" step="5"></div>
+        <button class="btn" id="btnSigResetPos" type="button" data-i18n="pdf.edit.sig_reset">↺ Riposiziona</button>
+        <button class="btn" id="btnSigClear" type="button" data-i18n="pdf.edit.sig_clear">🗑 Rimuovi firma</button>
       </div>
 
       <div class="ctlrow" id="edSignPad" hidden>
         <h4 data-i18n="pdf.edit.ink_title">Disegna la firma</h4>
         <canvas id="inkPad" width="480" height="160"></canvas>
         <div class="outrow">
-          <input type="color" id="inkColor" value="#1a1a2e" aria-label="Colore pennello" data-i18n-attr="aria-label:pdf.edit.ink_color" />
-          <input type="range" id="inkSize" min="2" max="12" value="4" step="1" class="slider" title="Spessore pennello"
-                 data-i18n-attr="title:pdf.edit.ink_size_title" />
-          <button class="btn btn-ghost" id="inkClear" type="button" data-i18n="pdf.edit.ink_clear">Pulisci</button>
-          <button class="btn btn-ghost" id="inkUndo" type="button" data-i18n="pdf.edit.ink_undo">↶ Annulla</button>
-          <button class="btn btn-primary" id="inkOk" type="button" data-i18n="pdf.edit.ink_use">Usa come firma</button>
+          <input type="color" id="inkColor" value="#1a1a2e" aria-label="Colore pennello" data-i18n-attr="aria-label:pdf.edit.ink_color">
+          <input type="range" id="inkSize" min="2" max="12" value="4" step="1" title="Spessore pennello"
+                 data-i18n-attr="title:pdf.edit.ink_size_title">
+          <button class="btn" id="inkClear" type="button" data-i18n="pdf.edit.ink_clear">Pulisci</button>
+          <button class="btn" id="inkUndo" type="button" data-i18n="pdf.edit.ink_undo">↶ Annulla</button>
+          <button class="btn" id="inkOk" type="button" data-i18n="pdf.edit.ink_use">Usa come firma</button>
         </div>
       </div>
 
       <div class="ctlrow" id="edBlock-annotate" hidden>
-        <label for="edAnnoKind" data-i18n="pdf.edit.kind">Tipo</label>
-        <select id="edAnnoKind">
+        <div class="f"><label for="edAnnoKind" data-i18n="pdf.edit.kind">Tipo</label><select data-seg id="edAnnoKind">
           <option value="highlight" selected data-i18n="pdf.edit.kind_highlight">Evidenzia</option>
           <option value="underline" data-i18n="pdf.edit.kind_underline">Sottolinea</option>
           <option value="strikeout" data-i18n="pdf.edit.kind_strikeout">Barra</option>
           <option value="squiggly" data-i18n="pdf.edit.kind_squiggly">Ondulato</option>
-        </select>
-        <label for="edAnnoNeedle" data-i18n="pdf.edit.needle">Testo da cercare</label>
-        <input type="text" id="edAnnoNeedle" class="numin grow" data-i18n-attr="placeholder:pdf.edit.needle_ph" />
-        <label for="edAnnoPage" data-i18n="pdf.edit.sig_page">Pagina</label>
-        <input type="number" id="edAnnoPage" min="1" value="1" class="numin" />
-        <label for="edAnnoColor" data-i18n="pdf.edit.color">Colore</label>
-        <input type="color" id="edAnnoColor" value="#ffd400" />
-        <label for="edAnnoOpacity" data-i18n-text="pdf.edit.wm_op">Opacità <span id="edAnnoOpVal" class="ctl-val">35</span></label>
-        <input type="range" id="edAnnoOpacity" min="5" max="100" value="35" step="5" class="slider grow" />
+        </select></div>
+        <div class="f"><label for="edAnnoNeedle" data-i18n="pdf.edit.needle">Testo da cercare</label><input type="text" id="edAnnoNeedle" data-i18n-attr="placeholder:pdf.edit.needle_ph"></div>
+        <div class="f half"><label for="edAnnoPage" data-i18n="pdf.edit.sig_page">Pagina</label><input type="number" id="edAnnoPage" min="1" value="1"></div>
+        <div class="f half"><label for="edAnnoColor" data-i18n="pdf.edit.color">Colore</label><input type="color" id="edAnnoColor" value="#ffd400"></div>
+        <div class="f"><label for="edAnnoOpacity" data-i18n-text="pdf.edit.wm_op">Opacità <span id="edAnnoOpVal" class="ctl-val">35</span></label><input type="range" id="edAnnoOpacity" min="5" max="100" value="35" step="5"></div>
         <span class="hint" data-i18n="pdf.edit.annotate_hint">Cerca il testo nella pagina che vedi.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-note" hidden>
-        <label for="edNotePage" data-i18n="pdf.edit.sig_page">Pagina</label>
-        <input type="number" id="edNotePage" min="1" value="1" class="numin" />
-        <label for="edNoteIcon" data-i18n="pdf.edit.note_icon">Icona</label>
-        <select id="edNoteIcon">
+        <div class="f half"><label for="edNotePage" data-i18n="pdf.edit.sig_page">Pagina</label><input type="number" id="edNotePage" min="1" value="1"></div>
+        <div class="f"><label for="edNoteIcon" data-i18n="pdf.edit.note_icon">Icona</label><select id="edNoteIcon">
           <option value="Note" selected>Note</option>
           <option value="Comment">Comment</option>
           <option value="Help">Help</option>
           <option value="Insert">Insert</option>
           <option value="Key">Key</option>
           <option value="Star">Star</option>
-        </select>
-        <label for="edNoteText" data-i18n="pdf.edit.note_text">Testo nota</label>
-        <textarea id="edNoteText" class="numin grow" rows="2"></textarea>
-        <label for="edNoteX" data-i18n="pdf.edit.pos_x">X (%)</label>
-        <input type="number" id="edNoteX" min="0" max="100" step="0.1" value="50" class="numin" />
-        <label for="edNoteY" data-i18n="pdf.edit.pos_y">Y (%)</label>
-        <input type="number" id="edNoteY" min="0" max="100" step="0.1" value="50" class="numin" />
-        <label for="edNoteColor" data-i18n="pdf.edit.color">Colore</label>
-        <input type="color" id="edNoteColor" value="#e2382c" />
+        </select></div>
+        <div class="f"><label for="edNoteText" data-i18n="pdf.edit.note_text">Testo nota</label><textarea id="edNoteText" rows="2"></textarea></div>
+        <div class="f half"><label for="edNoteX" data-i18n="pdf.edit.pos_x">X (%)</label><input type="number" id="edNoteX" min="0" max="100" step="0.1" value="50"></div>
+        <div class="f half"><label for="edNoteY" data-i18n="pdf.edit.pos_y">Y (%)</label><input type="number" id="edNoteY" min="0" max="100" step="0.1" value="50"></div>
+        <div class="f half"><label for="edNoteColor" data-i18n="pdf.edit.color">Colore</label><input type="color" id="edNoteColor" value="#e2382c"></div>
         <span class="hint" data-i18n="pdf.edit.click_pos">Clicca sull'anteprima per impostare X/Y.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-ink" hidden>
-        <label for="edInkPage" data-i18n="pdf.edit.sig_page">Pagina</label>
-        <input type="number" id="edInkPage" min="1" value="1" class="numin" />
-        <label for="edInkColor" data-i18n="pdf.edit.color">Colore</label>
-        <input type="color" id="edInkColor" value="#e2382c" />
-        <label for="edInkWidth" data-i18n="pdf.edit.ink_width">Spessore</label>
-        <input type="range" id="edInkWidth" min="0.5" max="12" value="2" step="0.5" class="slider grow" />
-        <button class="btn btn-ghost" id="btnInkLayerClear" type="button" data-i18n="pdf.edit.ink_clear">Pulisci</button>
+        <div class="f half"><label for="edInkPage" data-i18n="pdf.edit.sig_page">Pagina</label><input type="number" id="edInkPage" min="1" value="1"></div>
+        <div class="f half"><label for="edInkColor" data-i18n="pdf.edit.color">Colore</label><input type="color" id="edInkColor" value="#e2382c"></div>
+        <div class="f"><label for="edInkWidth" data-i18n="pdf.edit.ink_width">Spessore</label><input type="range" id="edInkWidth" min="0.5" max="12" value="2" step="0.5"></div>
+        <button class="btn" id="btnInkLayerClear" type="button" data-i18n="pdf.edit.ink_clear">Pulisci</button>
         <span class="hint" data-i18n="pdf.edit.ink_hint">Disegna col mouse o col dito direttamente sull'anteprima.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-stamp" hidden>
-        <label for="edStampPage" data-i18n="pdf.edit.sig_page">Pagina</label>
-        <input type="number" id="edStampPage" min="1" value="1" class="numin" />
-        <label for="edStampText" data-i18n="pdf.edit.wm_text">Testo</label>
-        <input type="text" id="edStampText" value="APPROVATO" class="numin grow" />
-        <label for="edStampX" data-i18n="pdf.edit.pos_x">X (%)</label>
-        <input type="number" id="edStampX" min="0" max="100" step="0.1" value="30" class="numin" />
-        <label for="edStampY" data-i18n="pdf.edit.pos_y">Y (%)</label>
-        <input type="number" id="edStampY" min="0" max="100" step="0.1" value="45" class="numin" />
-        <label for="edStampW" data-i18n="pdf.edit.w_pct">Larghezza (%)</label>
-        <input type="number" id="edStampW" min="5" max="100" step="1" value="30" class="numin" />
-        <label for="edStampH" data-i18n="pdf.edit.h_pct">Altezza (%)</label>
-        <input type="number" id="edStampH" min="3" max="100" step="1" value="10" class="numin" />
-        <label for="edStampRotate" data-i18n="pdf.edit.wm_rot">Rotazione</label>
-        <select id="edStampRotate">
+        <div class="f half"><label for="edStampPage" data-i18n="pdf.edit.sig_page">Pagina</label><input type="number" id="edStampPage" min="1" value="1"></div>
+        <div class="f"><label for="edStampText" data-i18n="pdf.edit.wm_text">Testo</label><input type="text" id="edStampText" value="APPROVATO"></div>
+        <div class="f half"><label for="edStampX" data-i18n="pdf.edit.pos_x">X (%)</label><input type="number" id="edStampX" min="0" max="100" step="0.1" value="30"></div>
+        <div class="f half"><label for="edStampY" data-i18n="pdf.edit.pos_y">Y (%)</label><input type="number" id="edStampY" min="0" max="100" step="0.1" value="45"></div>
+        <div class="f half"><label for="edStampW" data-i18n="pdf.edit.w_pct">Larghezza (%)</label><input type="number" id="edStampW" min="5" max="100" step="1" value="30"></div>
+        <div class="f half"><label for="edStampH" data-i18n="pdf.edit.h_pct">Altezza (%)</label><input type="number" id="edStampH" min="3" max="100" step="1" value="10"></div>
+        <div class="f"><label for="edStampRotate" data-i18n="pdf.edit.wm_rot">Rotazione</label><select id="edStampRotate">
           <option value="0" selected>0°</option>
           <option value="90">90°</option>
           <option value="180">180°</option>
           <option value="270">270°</option>
-        </select>
-        <label for="edStampSize" data-i18n="pdf.edit.size">Dimensione</label>
-        <input type="number" id="edStampSize" min="6" max="72" step="1" value="14" class="numin" />
-        <label for="edStampColor" data-i18n="pdf.edit.color">Colore</label>
-        <input type="color" id="edStampColor" value="#e2382c" />
+        </select></div>
+        <div class="f half"><label for="edStampSize" data-i18n="pdf.edit.size">Dimensione</label><input type="number" id="edStampSize" min="6" max="72" step="1" value="14"></div>
+        <div class="f half"><label for="edStampColor" data-i18n="pdf.edit.color">Colore</label><input type="color" id="edStampColor" value="#e2382c"></div>
         <span class="hint" data-i18n="pdf.edit.stamp_hint">Clicca l'anteprima per centrare X/Y · W/H in % della pagina · il riquadro tratteggiato mostra l'area del timbro.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-text" hidden>
-        <label for="edTextPage" data-i18n="pdf.edit.sig_page">Pagina</label>
-        <input type="number" id="edTextPage" min="1" value="1" class="numin" />
-        <label for="edTextBody" data-i18n="pdf.edit.text_body">Testo</label>
-        <textarea id="edTextBody" class="numin grow" rows="2"></textarea>
-        <label for="edTextX" data-i18n="pdf.edit.pos_x">X (%)</label>
-        <input type="number" id="edTextX" min="0" max="100" step="0.1" value="10" class="numin" />
-        <label for="edTextY" data-i18n="pdf.edit.pos_y">Y (%)</label>
-        <input type="number" id="edTextY" min="0" max="100" step="0.1" value="10" class="numin" />
-        <label for="edTextSize" data-i18n="pdf.edit.size">Dimensione</label>
-        <input type="number" id="edTextSize" min="6" max="96" step="1" value="12" class="numin" />
-        <label for="edTextFont" data-i18n="pdf.edit.font">Font</label>
-        <select id="edTextFont">
+        <div class="f half"><label for="edTextPage" data-i18n="pdf.edit.sig_page">Pagina</label><input type="number" id="edTextPage" min="1" value="1"></div>
+        <div class="f"><label for="edTextBody" data-i18n="pdf.edit.text_body">Testo</label><textarea id="edTextBody" rows="2"></textarea></div>
+        <div class="f half"><label for="edTextX" data-i18n="pdf.edit.pos_x">X (%)</label><input type="number" id="edTextX" min="0" max="100" step="0.1" value="10"></div>
+        <div class="f half"><label for="edTextY" data-i18n="pdf.edit.pos_y">Y (%)</label><input type="number" id="edTextY" min="0" max="100" step="0.1" value="10"></div>
+        <div class="f half"><label for="edTextSize" data-i18n="pdf.edit.size">Dimensione</label><input type="number" id="edTextSize" min="6" max="96" step="1" value="12"></div>
+        <div class="f"><label for="edTextFont" data-i18n="pdf.edit.font">Font</label><select id="edTextFont">
           <option value="helv" selected>Helvetica</option>
           <option value="hebo">Helvetica Bold</option>
           <option value="tiro">Times</option>
           <option value="tibo">Times Bold</option>
           <option value="cour">Courier</option>
           <option value="cobo">Courier Bold</option>
-        </select>
-        <label for="edTextColor" data-i18n="pdf.edit.color">Colore</label>
-        <input type="color" id="edTextColor" value="#141210" />
+        </select></div>
+        <div class="f half"><label for="edTextColor" data-i18n="pdf.edit.color">Colore</label><input type="color" id="edTextColor" value="#141210"></div>
         <span class="hint" data-i18n="pdf.edit.click_pos">Clicca sull'anteprima per impostare X/Y.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-redact" hidden>
-        <label for="edRedactMode" data-i18n="pdf.edit.redact_mode">Modo</label>
-        <select id="edRedactMode">
+        <div class="f"><label for="edRedactMode" data-i18n="pdf.edit.redact_mode">Modo</label><select data-seg id="edRedactMode">
           <option value="text" selected data-i18n="pdf.edit.redact_text">Testo cercato</option>
           <option value="rect" data-i18n="pdf.edit.redact_rects">Rettangoli</option>
-        </select>
-        <label for="edRedactNeedle" data-i18n="pdf.edit.needle">Testo da cercare</label>
-        <input type="text" id="edRedactNeedle" class="numin grow" data-i18n-attr="placeholder:pdf.edit.needle_ph" />
-        <label for="edRedactPage" data-i18n="pdf.edit.sig_page">Pagina</label>
-        <input type="number" id="edRedactPage" min="1" value="1" class="numin" />
-        <label for="edRedactFill" data-i18n="pdf.edit.fill">Colore copertura</label>
-        <input type="color" id="edRedactFill" value="#000000" />
-        <button class="btn btn-ghost" id="btnRedactClear" type="button" data-i18n="pdf.edit.ink_clear">Pulisci</button>
+        </select></div>
+        <div class="f"><label for="edRedactNeedle" data-i18n="pdf.edit.needle">Testo da cercare</label><input type="text" id="edRedactNeedle" data-i18n-attr="placeholder:pdf.edit.needle_ph"></div>
+        <div class="f half"><label for="edRedactPage" data-i18n="pdf.edit.sig_page">Pagina</label><input type="number" id="edRedactPage" min="1" value="1"></div>
+        <div class="f half"><label for="edRedactFill" data-i18n="pdf.edit.fill">Colore copertura</label><input type="color" id="edRedactFill" value="#000000"></div>
+        <button class="btn" id="btnRedactClear" type="button" data-i18n="pdf.edit.ink_clear">Pulisci</button>
         <span class="hint" data-i18n="pdf.edit.redact_hint">Testo: su tutte le pagine, compresi titolo, segnalibri, note e moduli. Rettangoli: trascina sulla pagina che vedi, anche su più pagine, poi «Applica».</span>
       </div>
 
       <div class="ctlrow" id="edBlock-replace" hidden>
-        <label for="edReplNeedle" data-i18n="pdf.edit.needle">Testo da cercare</label>
-        <input type="text" id="edReplNeedle" class="numin grow" data-i18n-attr="placeholder:pdf.edit.needle_ph" />
-        <label for="edReplWith" data-i18n="pdf.edit.replace_with">Sostituisci con</label>
-        <input type="text" id="edReplWith" class="numin grow" />
-        <label for="edReplPages" data-i18n="pdf.edit.pages">Pagine</label>
-        <input type="text" id="edReplPages" placeholder="tutte | 1 | 1,3,5" class="numin grow"
-               data-i18n-attr="placeholder:pdf.edit.pages_ph" />
+        <div class="f"><label for="edReplNeedle" data-i18n="pdf.edit.needle">Testo da cercare</label><input type="text" id="edReplNeedle" data-i18n-attr="placeholder:pdf.edit.needle_ph"></div>
+        <div class="f"><label for="edReplWith" data-i18n="pdf.edit.replace_with">Sostituisci con</label><input type="text" id="edReplWith"></div>
+        <div class="f"><label for="edReplPages" data-i18n="pdf.edit.pages">Pagine</label><input type="text" id="edReplPages" placeholder="tutte | 1 | 1,3,5"
+               data-i18n-attr="placeholder:pdf.edit.pages_ph"></div>
         <span class="hint" data-i18n="pdf.edit.repl_hint">Sostituisce il testo nella posizione e nello stile originali, senza alterare lo sfondo.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-number" hidden>
-        <label for="edNumStart" data-i18n="pdf.edit.num_start">Numero iniziale</label>
-        <input type="number" id="edNumStart" min="0" step="1" value="1" class="numin" />
-        <label for="edNumPrefix" data-i18n="pdf.edit.num_prefix">Prefisso</label>
-        <input type="text" id="edNumPrefix" class="numin" />
-        <label for="edNumSuffix" data-i18n="pdf.edit.num_suffix">Suffisso</label>
-        <input type="text" id="edNumSuffix" class="numin" />
-        <label for="edNumDigits" data-i18n="pdf.edit.num_digits">Cifre</label>
-        <input type="number" id="edNumDigits" min="1" max="12" step="1" value="6" class="numin" />
-        <label for="edNumPos" data-i18n="pdf.edit.hf_position">Posizione</label>
-        <select id="edNumPos">
+        <div class="f half"><label for="edNumStart" data-i18n="pdf.edit.num_start">Numero iniziale</label><input type="number" id="edNumStart" min="0" step="1" value="1"></div>
+        <div class="f"><label for="edNumPrefix" data-i18n="pdf.edit.num_prefix">Prefisso</label><input type="text" id="edNumPrefix"></div>
+        <div class="f"><label for="edNumSuffix" data-i18n="pdf.edit.num_suffix">Suffisso</label><input type="text" id="edNumSuffix"></div>
+        <div class="f half"><label for="edNumDigits" data-i18n="pdf.edit.num_digits">Cifre</label><input type="number" id="edNumDigits" min="1" max="12" step="1" value="6"></div>
+        <div class="f"><label for="edNumPos" data-i18n="pdf.edit.hf_position">Posizione</label><select id="edNumPos">
           <option value="tl" data-i18n="pdf.edit.pos_tl">Alto sinistra</option>
           <option value="tc" data-i18n="pdf.edit.pos_tc">Alto centro</option>
           <option value="tr" data-i18n="pdf.edit.pos_tr">Alto destra</option>
           <option value="bl" data-i18n="pdf.edit.pos_bl">Basso sinistra</option>
           <option value="bc" data-i18n="pdf.edit.pos_bc">Basso centro</option>
           <option value="br" selected data-i18n="pdf.edit.pos_br">Basso destra</option>
-        </select>
-        <label for="edNumSize" data-i18n="pdf.edit.size">Dimensione</label>
-        <input type="number" id="edNumSize" min="6" max="48" step="1" value="10" class="numin" />
-        <label for="edNumMargin" data-i18n="pdf.edit.margin">Margine</label>
-        <input type="number" id="edNumMargin" min="0" max="120" step="1" value="24" class="numin" />
-        <label for="edNumColor" data-i18n="pdf.edit.color">Colore</label>
-        <input type="color" id="edNumColor" value="#141210" />
-        <label for="edNumPages" data-i18n="pdf.edit.pages">Pagine</label>
-        <input type="text" id="edNumPages" placeholder="tutte | 1 | 1,3,5" class="numin grow"
-               data-i18n-attr="placeholder:pdf.edit.pages_ph" />
+        </select></div>
+        <div class="f half"><label for="edNumSize" data-i18n="pdf.edit.size">Dimensione</label><input type="number" id="edNumSize" min="6" max="48" step="1" value="10"></div>
+        <div class="f half"><label for="edNumMargin" data-i18n="pdf.edit.margin">Margine</label><input type="number" id="edNumMargin" min="0" max="120" step="1" value="24"></div>
+        <div class="f half"><label for="edNumColor" data-i18n="pdf.edit.color">Colore</label><input type="color" id="edNumColor" value="#141210"></div>
+        <div class="f"><label for="edNumPages" data-i18n="pdf.edit.pages">Pagine</label><input type="text" id="edNumPages" placeholder="tutte | 1 | 1,3,5"
+               data-i18n-attr="placeholder:pdf.edit.pages_ph"></div>
         <span class="hint" data-i18n="pdf.edit.number_hint">Bates: prefisso + numero a N cifre + suffisso; margine in punti dal bordo pagina.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-headerfooter" hidden>
-        <label for="edHfHeader" data-i18n="pdf.edit.hf_header">Intestazione</label>
-        <input type="text" id="edHfHeader" class="numin grow" data-i18n-attr="placeholder:pdf.edit.hf_ph" />
-        <label for="edHfFooter" data-i18n="pdf.edit.hf_footer">Piè di pagina</label>
-        <input type="text" id="edHfFooter" class="numin grow" data-i18n-attr="placeholder:pdf.edit.hf_ph" />
-        <label for="edHfPos" data-i18n="pdf.edit.hf_position">Posizione</label>
-        <select id="edHfPos">
+        <div class="f"><label for="edHfHeader" data-i18n="pdf.edit.hf_header">Intestazione</label><input type="text" id="edHfHeader" data-i18n-attr="placeholder:pdf.edit.hf_ph"></div>
+        <div class="f"><label for="edHfFooter" data-i18n="pdf.edit.hf_footer">Piè di pagina</label><input type="text" id="edHfFooter" data-i18n-attr="placeholder:pdf.edit.hf_ph"></div>
+        <div class="f"><label for="edHfPos" data-i18n="pdf.edit.hf_position">Posizione</label><select id="edHfPos">
           <option value="left" data-i18n="pdf.edit.hf_left">Sinistra</option>
           <option value="center" selected data-i18n="pdf.edit.hf_center">Centro</option>
           <option value="right" data-i18n="pdf.edit.hf_right">Destra</option>
-        </select>
-        <label for="edHfSize" data-i18n="pdf.edit.size">Dimensione</label>
-        <input type="number" id="edHfSize" min="6" max="48" step="1" value="10" class="numin" />
-        <label for="edHfMargin" data-i18n="pdf.edit.margin">Margine</label>
-        <input type="number" id="edHfMargin" min="0" max="120" step="1" value="24" class="numin" />
-        <label for="edHfColor" data-i18n="pdf.edit.color">Colore</label>
-        <input type="color" id="edHfColor" value="#141210" />
-        <label for="edHfPages" data-i18n="pdf.edit.pages">Pagine</label>
-        <input type="text" id="edHfPages" placeholder="tutte | 1 | 1,3,5" class="numin grow"
-               data-i18n-attr="placeholder:pdf.edit.pages_ph" />
+        </select></div>
+        <div class="f half"><label for="edHfSize" data-i18n="pdf.edit.size">Dimensione</label><input type="number" id="edHfSize" min="6" max="48" step="1" value="10"></div>
+        <div class="f half"><label for="edHfMargin" data-i18n="pdf.edit.margin">Margine</label><input type="number" id="edHfMargin" min="0" max="120" step="1" value="24"></div>
+        <div class="f half"><label for="edHfColor" data-i18n="pdf.edit.color">Colore</label><input type="color" id="edHfColor" value="#141210"></div>
+        <div class="f"><label for="edHfPages" data-i18n="pdf.edit.pages">Pagine</label><input type="text" id="edHfPages" placeholder="tutte | 1 | 1,3,5"
+               data-i18n-attr="placeholder:pdf.edit.pages_ph"></div>
         <span class="hint" data-i18n="pdf.edit.hf_hint">Nei testi puoi usare i segnaposto {page}, {pages} e {date}.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-insertpage" hidden>
-        <label for="edInsertAt" data-i18n="pdf.edit.insert_at">Dopo la pagina</label>
-        <input type="number" id="edInsertAt" min="0" step="1" value="1" class="numin" />
-        <label for="edInsertCount" data-i18n="pdf.edit.insert_count">Quante pagine</label>
-        <input type="number" id="edInsertCount" min="1" max="50" step="1" value="1" class="numin" />
+        <div class="f half"><label for="edInsertAt" data-i18n="pdf.edit.insert_at">Dopo la pagina</label><input type="number" id="edInsertAt" min="0" step="1" value="1"></div>
+        <div class="f half"><label for="edInsertCount" data-i18n="pdf.edit.insert_count">Quante pagine</label><input type="number" id="edInsertCount" min="1" max="50" step="1" value="1"></div>
         <span class="hint" data-i18n="pdf.edit.insert_hint">0 = all'inizio del documento.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-extract" hidden>
-        <label for="edExtractPages" data-i18n="pdf.edit.pages">Pagine</label>
-        <input type="text" id="edExtractPages" placeholder="es. 1,3,5" class="numin grow"
-               data-i18n-attr="placeholder:pdf.edit.extract_ph" />
+        <div class="f"><label for="edExtractPages" data-i18n="pdf.edit.pages">Pagine</label><input type="text" id="edExtractPages" placeholder="es. 1,3,5"
+               data-i18n-attr="placeholder:pdf.edit.extract_ph"></div>
         <span class="hint" data-i18n="pdf.edit.extract_hint">Crea un nuovo PDF con le pagine indicate, nell'ordine dato.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-form" hidden>
-        <button class="btn btn-ghost" id="btnFormLoad" type="button" data-i18n="pdf.edit.form_load">Carica campi</button>
+        <button class="btn" id="btnFormLoad" type="button" data-i18n="pdf.edit.form_load">Carica campi</button>
         <div id="edFormFields" class="ed-form-fields"></div>
         <p class="hint" id="edFormHint" data-i18n="pdf.edit.form_hint">Scegli un PDF con campi modulo, poi premi «Carica campi».</p>
       </div>
 
       <div id="edBlock-protect" hidden>
         <div class="ctlrow">
-          <label for="edPwA" data-i18n="pdf.edit.pw">Password</label>
-          <input type="password" id="edPwA" class="numin grow" autocomplete="new-password" />
-          <label for="edPwB" data-i18n="pdf.edit.pw_repeat">Conferma</label>
-          <input type="password" id="edPwB" class="numin grow" autocomplete="new-password" />
+          <div class="f"><label for="edPwA" data-i18n="pdf.edit.pw">Password</label><input type="password" id="edPwA" autocomplete="new-password"></div>
+          <div class="f"><label for="edPwB" data-i18n="pdf.edit.pw_repeat">Conferma</label><input type="password" id="edPwB" autocomplete="new-password"></div>
         </div>
         <div class="ctlrow">
-          <label for="edPwOwner" data-i18n="pdf.edit.pw_owner">Password proprietario (opzionale)</label>
-          <input type="password" id="edPwOwner" class="numin grow" autocomplete="new-password" />
+          <div class="f"><label for="edPwOwner" data-i18n="pdf.edit.pw_owner">Password proprietario (opzionale)</label><input type="password" id="edPwOwner" autocomplete="new-password"></div>
         </div>
         <div class="ctlrow">
-          <label class="chk"><input type="checkbox" id="edAllowPrint" checked /> <span data-i18n="pdf.edit.allow_print">Consenti stampa</span></label>
-          <label class="chk"><input type="checkbox" id="edAllowCopy" checked /> <span data-i18n="pdf.edit.allow_copy">Consenti copia testo</span></label>
-          <label class="chk"><input type="checkbox" id="edAllowModify" /> <span data-i18n="pdf.edit.allow_modify">Consenti modifica</span></label>
+          <label class="tog"><span><b data-i18n="pdf.edit.allow_print">Consenti stampa</b></span><input type="checkbox" id="edAllowPrint" checked></label>
+          <label class="tog"><span><b data-i18n="pdf.edit.allow_copy">Consenti copia testo</b></span><input type="checkbox" id="edAllowCopy" checked></label>
+          <label class="tog"><span><b data-i18n="pdf.edit.allow_modify">Consenti modifica</b></span><input type="checkbox" id="edAllowModify"></label>
         </div>
         <p class="hint" data-i18n="pdf.edit.protect_hint">Cifratura AES-256. Serve la password per riaprire il PDF: conservala.</p>
       </div>
 
       <div id="edBlock-unprotect" hidden>
         <div class="ctlrow">
-          <label for="edPwUnlock" data-i18n="pdf.edit.pw">Password</label>
-          <input type="password" id="edPwUnlock" class="numin grow" autocomplete="current-password" />
+          <div class="f"><label for="edPwUnlock" data-i18n="pdf.edit.pw">Password</label><input type="password" id="edPwUnlock" autocomplete="current-password"></div>
         </div>
         <p class="hint" data-i18n="pdf.edit.unprotect_hint">Rimuove la password di apertura. Un PDF non protetto viene riconsegnato invariato.</p>
       </div>
 
       <div id="edBlock-searchable" hidden>
         <div class="ctlrow">
-          <label for="edOcrLang" data-i18n="pdf.edit.ocr_lang">Lingua OCR</label>
-          <select id="edOcrLang">
+          <div class="f"><label for="edOcrLang" data-i18n="pdf.edit.ocr_lang">Lingua OCR</label><select id="edOcrLang">
             <option value="ita" selected data-i18n="pdf.ocr_lang_it">Italiano</option>
             <option value="eng" data-i18n="pdf.ocr_lang_en">Inglese</option>
             <option value="ita+eng" data-i18n="pdf.ocr_lang_iten">Italiano + Inglese</option>
-          </select>
-          <label for="edOcrPages" data-i18n="pdf.edit.pages">Pagine</label>
-          <input type="text" id="edOcrPages" placeholder="tutte | 1 | 1,3,5" class="numin grow"
-                 data-i18n-attr="placeholder:pdf.edit.pages_ph" />
+          </select></div>
+          <div class="f"><label for="edOcrPages" data-i18n="pdf.edit.pages">Pagine</label><input type="text" id="edOcrPages" placeholder="tutte | 1 | 1,3,5"
+                 data-i18n-attr="placeholder:pdf.edit.pages_ph"></div>
         </div>
         <p class="hint" data-i18n="pdf.edit.searchable_hint">Aggiunge il testo invisibile alle scansioni: il PDF diventa selezionabile e ricercabile. Vuoto = solo le pagine senza testo nativo.</p>
       </div>
       <div id="edBlock-cleanup" hidden>
-        <button class="btn btn-ghost" type="button" id="edCleanupInspect" data-i18n="pdf.edit.cleanup_inspect">Controlla il PDF</button>
+        <button class="btn" type="button" id="edCleanupInspect" data-i18n="pdf.edit.cleanup_inspect">Controlla il PDF</button>
         <p class="hint" id="edCleanupStatus" role="status" aria-atomic="true" hidden></p>
         <div class="ctlrow">
-          <label class="chk"><input type="checkbox" id="edCleanupMetadata" checked /><span data-i18n="pdf.edit.cleanup_metadata">Metadati del documento</span></label>
-          <label class="chk"><input type="checkbox" id="edCleanupAttachments" checked /><span data-i18n="pdf.edit.cleanup_attachments">Allegati del documento e delle pagine</span></label>
-          <label class="chk"><input type="checkbox" id="edCleanupAnnotations" /><span data-i18n="pdf.edit.cleanup_annotations">Commenti e annotazioni di revisione</span></label>
+          <label class="tog"><span><b data-i18n="pdf.edit.cleanup_metadata">Metadati del documento</b></span><input type="checkbox" id="edCleanupMetadata" checked></label>
+          <label class="tog"><span><b data-i18n="pdf.edit.cleanup_attachments">Allegati del documento e delle pagine</b></span><input type="checkbox" id="edCleanupAttachments" checked></label>
+          <label class="tog"><span><b data-i18n="pdf.edit.cleanup_annotations">Commenti e annotazioni di revisione</b></span><input type="checkbox" id="edCleanupAnnotations"></label>
         </div>
         <p class="hint" data-i18n="pdf.edit.cleanup_hint">Applica crea una copia con le categorie selezionate rimosse. La riscrittura può invalidare firme digitali esistenti.</p>
       </div>
       </div>
-
-      <div class="ed-foot">
-        <div class="outrow">
-          <button class="btn btn-primary" id="btnEdApply" data-i18n="btn.apply">Applica</button>
-          <button class="btn btn-ghost" id="btnEdUndo" type="button" disabled title="Ctrl+Z" data-i18n="ed.undo">Annulla modifica</button>
-          <button class="btn btn-ghost" id="btnEdRedo" type="button" disabled title="Ctrl+Y" data-i18n="ed.redo">Ripeti</button>
-          <a class="btn btn-ghost" id="edDownload" href="#" download hidden data-i18n="pdf.edit.dl">⬇ Scarica PDF modificato</a>
-        </div>
+      <p class="hint" id="edHintSig" hidden data-i18n="pdf.edit.hint_sig">Trascina la firma dove vuoi · angoli per ridimensionare</p>
+      <div class="go">
+        <button class="btn main" type="button" id="btnEdApply" data-i18n="btn.apply">Applica</button>
         <p class="hint ed-status" id="edStatus" role="status" aria-live="polite"></p>
       </div>
-      </div>
-
-      <div class="ed-right">
-        <div id="edPreview" class="ed-preview" hidden>
-          <div class="ed-preview-toolbar">
-            <button class="btn btn-ghost" id="edPgPrev" type="button" disabled title="Pagina precedente" data-i18n-attr="title:pdf.edit.pg_prev_title">◀</button>
-            <span id="edPgLabel" class="ed-pg-label">—</span>
-            <button class="btn btn-ghost" id="edPgNext" type="button" disabled title="Pagina successiva" data-i18n-attr="title:pdf.edit.pg_next_title">▶</button>
-            <select id="edPgSel" class="numin ed-pg-sel" title="Vai a pagina" data-i18n-attr="title:pdf.edit.pg_goto_title"><option value="">—</option></select>
-            <button class="btn btn-ghost ed-zoom-first" id="edZoomOut" type="button" data-i18n-attr="title:pdf.edit.zoom_out;aria-label:pdf.edit.zoom_out">−</button>
-            <span id="edZoomLabel" class="ed-zoom-label" title="Zoom anteprima">100%</span>
-            <button class="btn btn-ghost" id="edZoomIn" type="button" data-i18n-attr="title:pdf.edit.zoom_in;aria-label:pdf.edit.zoom_in">+</button>
-            <button class="btn btn-ghost" id="edZoomFit" type="button" data-i18n="pdf.edit.zoom_fit" data-i18n-attr="title:pdf.edit.zoom_fit">Adatta</button>
-          </div>
-          <div class="ed-page-wrap">
-            <div class="ed-page-card" id="edPage">
-              <canvas id="edCanvas" hidden></canvas>
-              <img id="edPrevImg" class="ed-prev-img" alt="" hidden />
-              <span id="edPrevBadge" class="ed-prev-badge" role="status" aria-live="polite" hidden>
-                <span class="ed-prev-spin" aria-hidden="true"></span>
-                <span class="ed-prev-txt" data-i18n="pdf.edit.prev_live">Anteprima live</span>
-              </span>
-              <div class="ed-page-empty" id="edPageEmpty">
-                <span class="ed-page-empty-ic">📄</span>
-                <p data-i18n="pdf.edit.loading">Caricamento pagina…</p>
-              </div>
-              <div class="ed-overlay" id="edSigOverlay" hidden>
-                <img id="edSigImag" alt="" draggable="false" />
-                <span class="ed-h" data-h="nw"></span><span class="ed-h" data-h="ne"></span>
-                <span class="ed-h" data-h="se"></span><span class="ed-h" data-h="sw"></span>
-              </div>
-              <canvas class="ed-draw" id="edInkLayer" hidden></canvas>
-              <canvas class="ed-draw" id="edRectLayer" hidden></canvas>
-              <div class="ed-stamp-box" id="edStampBox" hidden></div>
-              <div class="ed-place-mark" id="edPlaceMark" hidden></div>
-            </div>
-          </div>
-          <p class="hint ed-hint-sig" id="edHintSig" hidden data-i18n="pdf.edit.hint_sig">Trascina la firma dove vuoi · angoli per ridimensionare</p>
-        </div>
-      </div>
-
-      </div>
-    </div>
-
-    <div class="subpane" id="subscan" hidden>
-      <div class="ed-work">
-      <div class="ed-left">
-      <div class="ed-head">
-        <button class="btn btn-ghost" type="button" data-file-picker="scanIn" data-i18n="btn.scan_pick">Scegli foto o PDF</button>
-        <input type="file" id="scanIn" multiple accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif,.pdf" hidden />
-      </div>
-      <p class="hint" data-i18n="scan.hint">Raddrizza, correggi le ombre, converti in bianco/nero; ritaglio prospettico con 4 angoli.</p>
-      <ul class="filelist" id="scanList" hidden></ul>
-      <div class="ctlrow">
-        <label class="chk"><input type="checkbox" id="scanDeskew" checked /><span data-i18n="scan.deskew">Raddrizza</span></label>
-      </div>
-      <div class="ctlrow">
-        <label class="chk"><input type="checkbox" id="scanShadow" /><span data-i18n="scan.antishadow">Correggi ombre</span></label>
-      </div>
-      <div class="ctlrow">
-        <label class="chk"><input type="checkbox" id="scanBinarize" /><span data-i18n="scan.binarize">Bianco/nero adattivo</span></label>
-      </div>
-      <div class="ctlrow" id="scanQRow" hidden>
-        <label for="scanQ" data-i18n-text="pdf.q">Qualità <span id="scanQVal" class="ctl-val">85</span></label>
-        <input type="range" id="scanQ" min="1" max="100" value="85" step="1" class="slider grow" />
-      </div>
-      <div class="ctlrow">
-        <label for="scanFmt" data-i18n="scan.fmt">Formato immagini</label>
-        <select id="scanFmt">
-          <option value="png" selected>PNG</option>
-          <option value="jpg">JPEG</option>
-        </select>
-      </div>
-      <div class="ctlrow">
-        <label for="scanDpi" data-i18n="pdf.dpi">DPI</label>
-        <input type="number" id="scanDpi" min="72" max="600" value="200" step="8" class="numin" />
-      </div>
-      <p class="hint" data-i18n="scan.crop_hint">Nell'anteprima, clicca i 4 angoli del documento: in alto a sinistra, in alto a destra, in basso a destra, in basso a sinistra. Un quinto clic ricomincia.</p>
-      <p class="hint" id="scanStatus" hidden role="status" aria-live="polite"></p>
-      <div class="ed-foot">
-        <div class="outrow">
-          <button class="btn btn-ghost" id="btnScanClearPts" type="button" hidden data-i18n="scan.clear_pts">Azzera angoli</button>
-          <button class="btn btn-primary" id="btnScan" type="button" data-i18n="btn.scan">Pulisci</button>
-        </div>
-        <p class="hint" id="scanPointsInfo" hidden></p>
-      </div>
-      </div>
-
-      <div class="ed-right">
-        <div class="ed-preview">
-          <div class="ed-page-wrap">
-            <div class="ed-page-card" id="scanPage">
-              <canvas id="scanCanvas" hidden></canvas>
-              <img id="scanImg" alt="" hidden />
-              <svg class="scan-poly" id="scanPoly" viewBox="0 0 100 100" preserveAspectRatio="none" hidden aria-hidden="true">
-                <polygon id="scanPolyShape" points="" vector-effect="non-scaling-stroke" />
-              </svg>
-              <span class="scan-pt" id="scanPt1" hidden>1</span>
-              <span class="scan-pt" id="scanPt2" hidden>2</span>
-              <span class="scan-pt" id="scanPt3" hidden>3</span>
-              <span class="scan-pt" id="scanPt4" hidden>4</span>
-              <div class="ed-page-empty" id="scanPageEmpty">
-                <span class="ed-page-empty-ic">🔍</span>
-                <p data-i18n="scan.preview_empty">Scegli un file per vederne l'anteprima.</p>
-              </div>
-            </div>
-          </div>
-          <div id="scanOut" hidden>
-            <p class="hint" data-i18n="scan.result">Risultato</p>
-            <div class="scan-out-card">
-              <img id="scanOutImg" alt="" hidden />
-              <canvas id="scanOutCanvas" hidden></canvas>
-            </div>
-          </div>
-        </div>
-      </div>
-      </div>
+      <div id="edLog"><h3 data-i18n="ed.log">Cosa hai fatto</h3><p class="hint" id="edLogEmpty" data-i18n="ed.log_empty">Ancora niente. Ogni modifica finisce qui e puoi annullarla.</p><ol id="edLogList"></ol></div>
+    </aside>
+    <div class="zoom isle ed-preview-toolbar" id="edZoomBar">
+      <button class="ico" id="edPgPrev" type="button" disabled data-i18n-attr="title:pdf.edit.pg_prev_title;aria-label:pdf.edit.pg_prev_title"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
+      <span id="edPgLabel" class="ed-pg-label">-</span>
+      <button class="ico" id="edPgNext" type="button" disabled data-i18n-attr="title:pdf.edit.pg_next_title;aria-label:pdf.edit.pg_next_title"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
+      <i class="gap"></i>
+      <button class="ico" id="edZoomOut" type="button" data-i18n-attr="title:pdf.edit.zoom_out;aria-label:pdf.edit.zoom_out"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button>
+      <button class="ed-zoom-label" id="edZoomFit" type="button" data-i18n-attr="title:pdf.edit.zoom_fit"><span id="edZoomLabel">100%</span></button>
+      <button class="ico" id="edZoomIn" type="button" data-i18n-attr="title:pdf.edit.zoom_in;aria-label:pdf.edit.zoom_in"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      <button class="ico" id="edFocus" type="button" aria-pressed="false" data-i18n-attr="title:ed.focus;aria-label:ed.focus"><svg class="i" aria-hidden="true"><use href="#i-focus"/></svg></button>
     </div>
   </section>
 
-  <section class="card" id="tabCompress" role="tabpanel" aria-labelledby="tabBtn-compress" tabindex="-1" hidden>
-    <h3 class="panel-title" data-i18n="cp.title">Comprimi — riduci peso file</h3>
-    <div class="subtabs">
-      <button class="subtab active" data-csub="image" data-i18n="cp.sub.image" aria-pressed="true">Immagine</button>
-      <button class="subtab" data-csub="pdf" data-i18n="cp.sub.pdf" aria-pressed="false">PDF</button>
-      <button class="subtab" data-csub="rename" data-i18n="cp.sub.name" aria-pressed="false">Rinomina batch</button>
-    </div>
-
-    <div class="subpane" id="cimg">
-      <button class="btn btn-ghost" type="button" data-batch-pick data-i18n="btn.cimg">Aggiungi immagini</button>
-      <input type="file" id="cImgIn" multiple
-             accept=".heic,.heif,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif" hidden />
-      <ul class="filelist" data-batch-files hidden></ul>
-      <div class="ctlrow batch-controls">
-        <div class="pair">
-          <label for="cImgFmt" data-i18n="cp.fmt">Formato</label>
-          <select id="cImgFmt">
-            <option value="jpeg" selected>JPEG</option>
-            <option value="webp">WebP</option>
-            <option value="png">PNG</option>
-          </select>
-        </div>
-        <div class="pair">
-          <label for="cImgMode" data-i18n="cp.mode">Modalità</label>
-          <select id="cImgMode">
-            <option value="target" selected data-i18n="cp.mode_target">Target dimensioni</option>
-            <option value="quality" data-i18n="cp.mode_quality">Qualità fissa</option>
-          </select>
-        </div>
-      </div>
-      <div class="ctlrow" id="cImgTargetRow">
-        <label for="cImgTarget" data-i18n="cp.target">Target (KB)</label>
-        <input type="number" id="cImgTarget" min="1" max="100000" value="500" step="1" required class="numin grow" aria-describedby="cImgTargetHint" />
-        <span class="hint batch-field-hint" id="cImgTargetHint" data-i18n="cp.hint_target">Il peso obiettivo si applica a ogni immagine.</span>
-      </div>
-      <div class="ctlrow" id="cImgQualityRow" hidden>
-        <label for="cImgQ" data-i18n="cp.q">Qualità</label>
-        <input type="number" id="cImgQ" min="1" max="100" value="80" step="1" required class="numin grow" />
-      </div>
-      <div class="ctlrow">
-        <label for="cImgMaxSide" data-i18n="cp.maxside">Max lato (px)</label>
-        <input type="number" id="cImgMaxSide" min="0" step="1" placeholder="0" class="numin" aria-describedby="cImgMaxSideHint" />
-        <span class="hint batch-field-hint" id="cImgMaxSideHint" data-i18n="cp.maxside_hint">0 o vuoto = niente ridimensionamento</span>
-      </div>
-      <div class="outrow">
-        <button class="btn btn-primary" id="btnCImg" data-i18n="btn.cimg_convert" disabled>Comprimi</button>
-        <button class="btn btn-ghost" type="button" data-batch-cancel data-i18n="job.cancel" hidden>Annulla</button>
-      </div>
-      <p class="hint" data-batch-status role="status" aria-atomic="true"></p>
-      <ul class="filelist" data-batch-results hidden></ul>
-      <button class="btn btn-ghost" type="button" data-batch-zip data-i18n="btn.zip" hidden>⬇ Scarica ZIP</button>
-    </div>
-
-    <div class="subpane" id="cpdf" hidden>
-      <button class="btn btn-ghost" type="button" data-file-picker="cPdfIn" data-i18n="btn.pdf">Scegli PDF</button>
-      <input type="file" id="cPdfIn" accept="application/pdf,.pdf" hidden />
-      <div class="ctlrow">
-        <label for="cPdfLevel" data-i18n="cp.level">Livello</label>
-        <select id="cPdfLevel">
-          <option value="low" data-i18n="cp.level_low">Basso — stessa qualità</option>
-          <option value="medium" selected data-i18n="cp.level_med">Medio — immagini a 150 dpi (consigliato)</option>
-          <option value="high" data-i18n="cp.level_high">Alto — immagini a 100 dpi, file più piccolo</option>
-        </select>
-      </div>
-      <div class="outrow">
-        <button class="btn btn-primary" id="btnCPdf" data-i18n="btn.cpdf">Comprimi PDF</button>
-      </div>
-      <p class="hint" data-i18n="cp.hint_pdf">Testo, link, segnalibri e moduli restano. Cambia solo la risoluzione delle immagini.</p>
-    </div>
-
-    <div class="subpane" id="crename" hidden>
-      <p class="hint" data-i18n="cp.rn_hint">Rinomina un gruppo di file; ricevi uno ZIP con i nuovi nomi.</p>
-      <div class="ctlrow">
-        <label for="renameMode" data-i18n="cp.rn.mode">Modalità</label>
-        <select id="renameMode">
-          <option value="prefix" data-i18n="cp.rn_prefix">Prefisso (es. "viaggio")</option>
-          <option value="suffix" data-i18n="cp.rn_suffix">Suffisso (es. "_scan")</option>
-          <option value="find" data-i18n="cp.rn_find">Sostituisci testo</option>
-          <option value="number" data-i18n="cp.rn_num">Numerata (base-1, base-2…)</option>
-        </select>
-      </div>
-      <div class="ctlrow">
-        <label for="renameValue" id="renameValueLabel">Valore</label>
-        <input type="text" id="renameValue" class="numin" placeholder="prefisso/suffisso/testo/base"
-               data-i18n-attr="placeholder:cp.rn.value_ph" />
-      </div>
-      <div class="ctlrow" id="renameReplaceRow" hidden>
-        <label for="renameReplace" data-i18n="cp.rn.replace">Sostituisci con</label>
-        <input type="text" id="renameReplace" class="numin" />
-      </div>
-      <div class="ctlrow" id="renameNumRow" hidden>
-        <label for="renameStart" data-i18n="cp.rn.start">Inizia da</label>
-        <input type="number" id="renameStart" min="0" value="1" class="numin" />
-        <label for="renameStep" data-i18n="cp.rn.step">Passo</label>
-        <input type="number" id="renameStep" min="1" value="1" class="numin" />
-        <label for="renameSep" data-i18n="cp.rn.sep">Separatore</label>
-        <input type="text" id="renameSep" value="-" maxlength="2" class="numin" />
-      </div>
-      <button class="btn btn-ghost" type="button" data-file-picker="renameIn" data-i18n="btn.crn_pick">Scegli file</button>
-      <input type="file" id="renameIn" multiple hidden />
-      <ul class="filelist" id="renameList" hidden></ul>
-      <div class="outrow">
-        <button class="btn btn-ghost" id="btnRenamePreview" hidden data-i18n="btn.crn_preview">💾 Anteprima nomi</button>
-        <button class="btn btn-primary" id="btnRename" data-i18n="btn.crn">Rinomina (ZIP)</button>
-      </div>
-      <ul class="filelist" id="renamePreview" hidden></ul>
-    </div>
-  </section>
-
-  <section class="card" id="tabTables" role="tabpanel" aria-labelledby="tabBtn-tables" tabindex="-1" data-batch-drop hidden>
-    <h3 class="panel-title" data-i18n="table.title">Converti tabelle</h3>
-    <div class="table-drop" data-batch-drop-zone>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4"/>
-      </svg>
-      <div>
-        <p data-i18n="table.hint">Trascina o scegli file CSV, XLSX e PDF.</p>
-        <p class="table-formats" aria-hidden="true">CSV ↔ XLSX · PDF → XLSX</p>
-      </div>
-      <input id="tableInput" type="file" accept=".csv,.xlsx,.pdf" multiple hidden>
-      <button type="button" class="btn btn-ghost" data-batch-pick data-i18n="drop.pick">Scegli file</button>
-    </div>
-    <ul class="filelist table-queue" data-batch-files hidden></ul>
-    <fieldset id="tableOptions" class="table-options" hidden>
-      <legend data-i18n="table.options">Opzioni di conversione</legend>
-      <div class="table-options-grid">
-      <label data-table-for="csv xlsx" data-i18n-text="table.delimiter">Separatore CSV
-        <select id="tableDelimiter">
-          <option value="auto" selected data-i18n="table.auto">Automatico</option>
-          <option value="comma" data-i18n="table.comma">Virgola</option>
-          <option value="semicolon" data-i18n="table.semicolon">Punto e virgola</option>
-          <option value="tab" data-i18n="table.tab">Tabulazione</option>
-        </select>
-      </label>
-      <label data-table-for="csv" data-i18n-text="table.encoding">Codifica CSV in ingresso
-        <select id="tableEncoding"><option value="auto" selected data-i18n="table.auto">Automatico</option><option value="utf8">UTF-8</option><option value="windows1252">Windows-1252</option></select>
-      </label>
-      <label data-table-for="xlsx" data-i18n-text="table.sheet">Foglio XLSX (numero)
-        <input id="tableSheet" type="number" min="1" max="1000" value="1" step="1" required>
-      </label>
-      <label data-table-for="pdf" data-i18n-text="table.page">Pagine PDF (vuoto = tutte)
-        <input id="tablePage" type="text" value="" placeholder="1-3, 7" autocomplete="off">
-      </label>
-      <label data-table-for="csv pdf" class="check"><input id="tableNumbers" type="checkbox" checked> <span data-i18n="table.numbers">Riconosci numeri e date</span></label>
-      </div>
-      <p class="muted" data-table-for="csv pdf" data-i18n="table.csv_hint">I codici con zeri iniziali e i valori ambigui restano testo.</p>
-      <p class="muted" data-table-for="xlsx" data-i18n="table.values">Il CSV esporta i valori salvati del foglio XLSX scelto.</p>
-      <p class="muted" data-table-for="pdf" data-i18n="table.pdf_hint">Dal PDF esporta in XLSX le tabelle con bordi e testo selezionabile, un foglio per tabella.</p>
-    </fieldset>
-    <div id="tableActions" class="table-actions" hidden>
-      <div class="table-preview-tools">
-        <label data-i18n-text="table.preview_file">File da vedere in anteprima
-          <select id="tablePreviewFile"></select>
-        </label>
-        <button type="button" class="btn btn-ghost" id="tablePreviewButton" data-i18n="table.preview">Mostra anteprima</button>
-      </div>
-    </div>
-    <p class="table-status" role="status" aria-live="polite" data-batch-status></p>
-    <div id="tablePreview" class="table-preview" role="region" tabindex="0" aria-labelledby="tablePreviewCaption" hidden></div>
-    <div id="tableConvertActions" class="table-convert-actions" hidden>
-      <button type="button" class="btn btn-primary" id="tableConvert" disabled data-i18n="btn.convert">Converti</button>
-      <button type="button" class="btn btn-ghost" data-batch-cancel hidden data-i18n="job.cancel">Annulla</button>
-    </div>
-    <section class="table-results" data-batch-output hidden aria-labelledby="tableResultsHeading">
-      <div class="table-results-header">
-        <h4 id="tableResultsHeading" data-i18n="table.results">Risultati</h4>
-        <button type="button" class="btn btn-ghost" data-batch-zip hidden data-i18n="btn.zip">⬇ Scarica ZIP</button>
-      </div>
-      <ul class="filelist" data-batch-results hidden></ul>
-    </section>
-  </section>
-
-  <section class="card" id="tabVideo" role="tabpanel" aria-labelledby="tabBtn-video" tabindex="-1" hidden>
-    <h3 class="panel-title" data-i18n="vid.title">Video — transcode</h3>
-    <p class="hint" data-i18n-html="vid.hint">Converte un video in <b>MP4</b> (H.264/AAC) o <b>WebM</b> (VP9/Opus), estrae l'audio (<b>MP3</b>/<b>M4A</b>) o crea una <b>GIF</b> animata.</p>
-    <button class="btn btn-ghost" type="button" data-file-picker="videoIn" data-i18n="btn.vid">Scegli video</button>
-    <input type="file" id="videoIn" accept=".mp4,.m4v,.mov,.avi,.mkv,.webm,.wmv,.flv,.mpg,.mpeg,.3gp,.3g2,.ogg,video/*" hidden />
-    <div class="ctlrow">
-      <label for="videoOp" data-i18n="vid.op">Operazione</label>
-      <select id="videoOp">
-        <option value="convert" selected data-i18n="vid.op_convert">Converti in MP4/WebM</option>
-        <option value="audio_mp3" data-i18n="vid.op_audio_mp3">Estrai audio — MP3</option>
-        <option value="audio_m4a" data-i18n="vid.op_audio_m4a">Estrai audio — M4A</option>
-        <option value="gif" data-i18n="vid.op_gif">Crea GIF animata</option>
-      </select>
-    </div>
-    <div class="ctlrow" id="vidTranscodeRow">
-      <label for="videoFmt" data-i18n="vid.fmt">Formato</label>
-      <select id="videoFmt">
-        <option value="mp4" data-i18n="vid.fmt_mp4">MP4 — H.264/AAC (max compatibilità)</option>
-        <option value="webm" data-i18n="vid.fmt_webm">WebM — VP9/Opus (open)</option>
-      </select>
-      <label for="videoCrf" data-i18n="vid.crf">Qualità (CRF)</label>
-      <input type="number" id="videoCrf" min="0" max="51" value="23" class="numin" title="minore = qualità più alta / file più grande"
-             data-i18n-attr="title:vid.crf_title" />
-    </div>
-    <div class="ctlrow" id="vidGifRow" hidden>
-      <span class="pair">
-        <label for="videoGifFps" data-i18n="vid.gif_fps">FPS GIF</label>
-        <input type="number" id="videoGifFps" min="1" max="30" value="10" class="numin" />
-      </span>
-      <span class="pair">
-        <label for="videoGifWidth" data-i18n="vid.gif_width">Larghezza (px)</label>
-        <input type="number" id="videoGifWidth" min="64" max="1920" value="480" class="numin" />
-      </span>
-      <span class="pair">
-        <label for="videoGifStart" data-i18n="vid.gif_start">Inizio (s)</label>
-        <input type="number" id="videoGifStart" min="0" step="0.1" class="numin" />
-      </span>
-      <span class="pair">
-        <label for="videoGifEnd" data-i18n="vid.gif_end">Fine (s)</label>
-        <input type="number" id="videoGifEnd" min="0.1" step="0.1" class="numin" />
-      </span>
-    </div>
-    <div class="outrow">
-      <button class="btn btn-primary" id="btnVideoConvert" data-i18n="btn.convert">Converti</button>
-    </div>
-    <div class="outrow">
-      <p class="hint" id="videoStatus" hidden style="margin:0"></p>
-      <button class="btn btn-ghost" id="btnVideoRecheck" type="button" data-recheck data-i18n="btn.recheck">↻ Ricontrolla</button>
-    </div>
-  </section>
-
-  <section class="card results" id="resultsCard" hidden>
+  <section class="res" id="resultsCard" hidden>
     <h3 data-i18n="res.title">Risultati</h3>
     <ul id="resultsList" class="filelist"></ul>
-    <div class="outrow" style="margin-top:14px">
-      <button class="btn btn-ghost" id="btnResultsZip" hidden data-i18n="btn.zip">⬇ Scarica ZIP</button>
-    </div>
+    <button class="btn" type="button" id="btnResultsZip" hidden data-i18n="btn.zip">Scarica ZIP</button>
   </section>
-
-  <footer class="foot">
-    <button class="foot-ver foot-about" id="btnAbout" type="button" aria-haspopup="dialog"
-            data-i18n-attr="title:about.title;aria-label:about.title" title="Impostazioni e aggiornamenti">VersoCon <i id="appVersion">v0.3.11</i></button>
-    <span class="foot-note" data-i18n="res.session_note">🔒 I file restano solo su questo PC e vengono eliminati alla chiusura di VersoCon: scaricali prima di uscire.</span>
-    <button class="kofi-btn" id="btnKofi" type="button" title="Supporta su Ko-fi" data-i18n-attr="title:foot.kofi_title">
-      <svg class="kofi-cup" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
-        <path d="M3 8h14v6a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
-        <path d="M7 2v2M11 2v2M15 2v2"/>
-      </svg>
-      <span data-i18n="foot.kofi">Offrimi un caffè</span>
-    </button>
-  </footer>
-  </div>
-  </div>
 </main>
 
-<div class="nav-scrim" id="navScrim"></div>
+<div id="edBubble" class="bubble" role="toolbar" hidden>
+  <button type="button" data-bubble="highlight" data-i18n="pdf.edit.kind_highlight">Evidenzia</button>
+  <button type="button" data-bubble="underline" data-i18n="pdf.edit.kind_underline">Sottolinea</button>
+  <button type="button" data-bubble="redact" data-i18n="mode.redact">Censura</button>
+  <button type="button" data-bubble="copy" data-i18n="copy">Copia</button>
+</div>
+
+<dialog id="pal" aria-label="Cerca uno strumento" data-i18n-attr="aria-label:studio.search">
+  <input type="text" id="palInput" role="combobox" aria-expanded="true" aria-controls="palList" autocomplete="off" placeholder="Cosa vuoi fare?" data-i18n-attr="placeholder:pal.ask;aria-label:pal.ask">
+  <ul id="palList" role="listbox"></ul>
+  <p id="palNone" class="hint" hidden data-i18n="studio.no_tools">Nessuno strumento corrisponde alla ricerca.</p>
+</dialog>
 
 <dialog id="welcomeDlg" class="welcome" aria-labelledby="welcomeTitle">
   <h2 id="welcomeTitle">Benvenuto in VersoCon</h2>
@@ -1280,30 +1116,23 @@
   </div>
   <div class="welcome-row">
     <label for="welcomeTheme" data-i18n="welcome.theme">Tema</label>
-    <select id="welcomeTheme">
-      <option value="pro" data-i18n="theme.pro">Pro</option>
-      <option value="manga" data-i18n="theme.manga">Manga</option>
-    </select>
+    <select data-seg id="welcomeTheme"><option value="pro" data-i18n="theme.pro">Notte</option><option value="light" data-i18n="theme.light">Giorno</option><option value="manga" data-i18n="theme.manga">Manga</option></select>
   </div>
   <div class="welcome-upd">
-    <label class="welcome-check" for="welcomeUpdate">
-      <input type="checkbox" id="welcomeUpdate" />
-      <span data-i18n="welcome.update">Controlla gli aggiornamenti all'avvio</span>
-    </label>
-    <p class="hint" id="welcomeUpdateHint" data-i18n="welcome.update_hint">Se attivo, all'avvio VersoCon chiede a GitHub l'ultima versione pubblicata. Disattivato (predefinito): nessuna connessione.</p>
+    <label class="tog"><span><b data-i18n="welcome.update">Controlla gli aggiornamenti all'avvio</b><small id="welcomeUpdateHint" data-i18n="welcome.update_hint">Se attivo, all'avvio VersoCon chiede a GitHub l'ultima versione pubblicata. Disattivato (predefinito): nessuna connessione.</small></span><input type="checkbox" id="welcomeUpdate"></label>
     <div class="welcome-check-row">
-      <button type="button" class="btn btn-ghost" id="welcomeCheckBtn" data-i18n="welcome.check_now">Controlla ora</button>
-      <button type="button" class="btn btn-ghost" id="welcomeOpenBtn" hidden data-i18n="update.open">Aggiorna</button>
+      <button type="button" class="btn" id="welcomeCheckBtn" data-i18n="welcome.check_now">Controlla ora</button>
+      <button type="button" class="btn" id="welcomeOpenBtn" hidden data-i18n="update.open">Aggiorna</button>
     </div>
     <p class="hint" id="welcomeUpdateState" role="status"></p>
   </div>
   <p class="welcome-ver" id="welcomeVer"></p>
   <div class="welcome-foot">
-    <button type="button" class="btn btn-primary" id="welcomeOk" autofocus>Inizia</button>
+    <button type="button" class="btn" id="welcomeOk" autofocus>Inizia</button>
   </div>
 </dialog>
 
-<div id="jobBar" class="jobbar" hidden role="status" aria-live="polite">
+<div id="jobBar" class="jobbar isle" hidden role="status" aria-live="polite">
   <span class="jobbar-label" id="jobLabel"></span>
   <progress id="jobProg" class="jobbar-prog" max="100" value="0"></progress>
   <span class="jobbar-count" id="jobCount"></span>
@@ -1321,13 +1150,14 @@
     </div>
     <p class="hint" id="pdfPrintStatus" role="status"></p>
     <div class="welcome-foot">
-      <button class="btn btn-ghost" id="pdfPrintCancel" type="button" data-i18n="job.cancel">Annulla</button>
-      <button class="btn btn-primary" id="pdfPrintConfirm" type="submit" data-i18n="print.continue">Apri finestra di stampa</button>
+      <button class="btn" id="pdfPrintCancel" type="button" data-i18n="job.cancel">Annulla</button>
+      <button class="btn main" id="pdfPrintConfirm" type="submit" data-i18n="print.continue">Apri finestra di stampa</button>
     </div>
   </form>
 </dialog>
 <div id="pdfPrintSheet" aria-hidden="true"></div>
 <style id="pdfPrintSizes"></style>
+<script src="stage.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
