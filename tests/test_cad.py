@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from app import main
 from converters import cad
 from converters import cad_process
+from converters import cad_windows
 
 
 @pytest.fixture
@@ -312,6 +313,40 @@ except MemoryError:
         with cad_process.worker_job(child):
             child.communicate(input=b"1", timeout=5)
         assert child.returncode == 23
+
+
+def test_decoder_waits_for_a_finished_process_to_leave_the_job(monkeypatch):
+    """Windows refuses a new process while the previous one is torn down: the drawing is not damaged."""
+    def quota():
+        error = OSError("quota")
+        error.winerror = 1816
+        return error
+
+    answers = [quota(), quota(), "started"]
+
+    def start():
+        answer = answers.pop(0)
+        if isinstance(answer, OSError):
+            raise answer
+        return answer
+
+    assert cad_windows._when_slot_is_free(start) == "started"
+    calls = []
+
+    def missing():
+        calls.append(1)
+        raise FileNotFoundError("icacls")
+
+    with pytest.raises(FileNotFoundError):
+        cad_windows._when_slot_is_free(missing)
+    assert len(calls) == 1
+    monkeypatch.setattr(cad_windows, "_SLOT_WAIT", .05)
+
+    def never():
+        raise quota()
+
+    with pytest.raises(OSError, match="quota"):
+        cad_windows._when_slot_is_free(never)
 
 
 def test_real_dwg_corpus(client):

@@ -7,13 +7,17 @@ from ctypes import wintypes
 import os
 from pathlib import Path
 import subprocess
+import time
 from uuid import uuid4
-
-from converters.proc import NO_WINDOW
 
 _DLLS = ("libredwg-0.dll", "libiconv-2.dll", "libpcre2-8-0.dll", "libpcre2-16-0.dll")
 _MAX_BINARY = 48 * 1024 * 1024
 _ENV_KEYS = ("APPDATA", "LOCALAPPDATA", "SystemDrive", "SystemRoot", "USERPROFILE", "WINDIR")
+
+# The tools print nothing we read. A console would add one more process each, and the job allows only two.
+_DETACHED = 0x00000008
+_NOT_ENOUGH_QUOTA = 1816
+_SLOT_WAIT = 5
 
 _PTR = ctypes.c_void_p
 _DWORD = wintypes.DWORD
@@ -47,6 +51,18 @@ def _api(dll, name, result, *arguments):
 def _checked(success):
     if not success:
         raise ctypes.WinError(ctypes.get_last_error())
+
+
+def _when_slot_is_free(start):
+    """Windows counts a finished process in the job until it is torn down: wait for its place."""
+    deadline = time.monotonic() + _SLOT_WAIT
+    while True:
+        try:
+            return start()
+        except OSError as error:
+            if getattr(error, "winerror", None) != _NOT_ENOUGH_QUOTA or time.monotonic() >= deadline:
+                raise
+        time.sleep(.02)
 
 
 def _stage_engine(engine: Path, destination: Path) -> Path:
@@ -105,8 +121,9 @@ def decoder_sandbox(engine: Path, files: Path):
             (files, ["/grant", f"{package_sid}:(RD,WD,REA,X,RA,RC,S)"]),
         ):
             try:
-                subprocess.run([icacls, str(folder), *options, "/Q"], stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL, check=True, timeout=5, **NO_WINDOW)
+                _when_slot_is_free(lambda: subprocess.run(
+                    [icacls, str(folder), *options, "/Q"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL, check=True, timeout=5, creationflags=_DETACHED))
             except subprocess.SubprocessError as error:
                 raise OSError("Cannot restrict decoder workspace") from error
         attributes_size = ctypes.c_size_t()
@@ -141,9 +158,9 @@ def _launch(kernel, attributes, command, files):
     startup.startup.size = ctypes.sizeof(startup)
     startup.attributes = ctypes.cast(attributes, _PTR)
     child = _ProcessInfo()
-    # CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT
-    _checked(create(command[0], args, None, None, False, 0x08080400,
-                    block, str(files), ctypes.byref(startup), ctypes.byref(child)))
+    # EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT
+    _when_slot_is_free(lambda: _checked(create(command[0], args, None, None, False, 0x00080400 | _DETACHED,
+                                               block, str(files), ctypes.byref(startup), ctypes.byref(child))))
     close(child.thread)
 
     def poll():
