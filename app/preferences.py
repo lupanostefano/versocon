@@ -16,7 +16,7 @@ class Preferences(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     language: Literal["it", "en", "es", "fr", "de", "pt", "zh", "ja"] | None = None
-    theme: Literal["pro", "manga"] | None = None
+    theme: Literal["pro", "light", "manga"] | None = None
     onboarded: StrictBool | None = None
     update_check: StrictBool | None = None
 
