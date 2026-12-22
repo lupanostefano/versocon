@@ -852,14 +852,21 @@ def add_stamp(data: bytes, page: int, text: str, x_pct: float, y_pct: float,
     pg.draw_rect(rect, color=rgb, width=1.2, dashes="[4 2] 0", stroke_opacity=0.75)
     name = face.install(pg)
     fs = _clamp(font_size, 6, 72)
-    while pg.insert_textbox(rect, text, fontsize=fs, fontname=name,
-                            color=rgb, align=1, rotate=rot) < 0:
+    while True:
+        trial = pg.new_shape()
+        spare = trial.insert_textbox(rect, text, fontsize=fs, fontname=name, align=1, rotate=rot)
+        if spare >= 0:
+            break
         if fs < 2.0:
             raise UserError("err.stamp_small", "Il riquadro del timbro è troppo piccolo per il testo")
         fs *= 0.85
     return _save(doc)
 
 
+    # In the middle of the frame: half of the spare room goes before the first line.
+    half = spare / 2
+    room = rect + {0: (0, half, 0, 0), 90: (half, 0, 0, 0), 180: (0, 0, 0, -half), 270: (0, 0, -half, 0)}[rot]
+    pg.insert_textbox(room, text, fontsize=fs, fontname=name, color=rgb, align=1, rotate=rot)
 def add_text(data: bytes, page: int, text: str, x_pct: float, y_pct: float,
              font_size: float = 12.0, color: str = "#141210", font: str = "helv") -> bytes:
     """Inserisce testo libero con angolo alto-sinistra in (x_pct, y_pct).

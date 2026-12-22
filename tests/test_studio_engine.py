@@ -137,3 +137,12 @@ def test_a_large_box_leaves_no_text_behind():
     data = _lines()
     with pymupdf.open(stream=pdfedit.redact(data, rects=[[0, 10, 100, 30]], page=1)) as doc:
         assert doc[0].get_text().strip() == ""
+
+
+@pytest.mark.parametrize("rotate", [0, 90, 180, 270])
+def test_stamp_text_sits_in_the_middle_of_its_frame(rotate):
+    out = pdfedit.add_stamp(_lines(), 1, "PAGATO", 30, 45, 30, 20, rotate=rotate)
+    with pymupdf.open(stream=out) as doc:
+        where, page = doc[0].search_for("PAGATO")[0], doc[0].rect
+        assert abs((where.x0 + where.x1) / 2 / page.width * 100 - 45) < 1.5
+        assert abs((where.y0 + where.y1) / 2 / page.height * 100 - 55) < 1.5
