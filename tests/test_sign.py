@@ -126,3 +126,14 @@ def test_fonts_are_bundled():
     for st in sign.list_styles():
         p = sign.FONTS_DIR / st.file
         assert p.exists(), f"font mancante in bundle: {p}"
+
+
+@pytest.mark.parametrize("style", [s.key for s in sign.list_styles()])
+@pytest.mark.parametrize("name", ["Laura Bianchi", "Ágnes Gjýpq", "ace"])
+def test_the_whole_name_is_inside_the_image(name, style):
+    """Names without descenders lost the bottom of every letter."""
+    image = Image.open(io.BytesIO(sign.generate(name, style)))
+    left, top, right, bottom = image.getchannel("A").getbbox()
+    margins = (left, top, image.width - right, image.height - bottom)
+    assert min(margins) >= 12
+    assert abs(top - (image.height - bottom)) <= 6

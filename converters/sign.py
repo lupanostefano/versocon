@@ -157,14 +157,16 @@ def generate(
     if (style or "").strip().lower() == _SIGLA_KEY:
         name = _initials(name)
     font = _fit_font(path, name, height)
-    w, h = _measure(font, name)
+    left, top, right, bottom = font.getbbox(name)
+    w, h = right - left, bottom - top
 
     canvas_w = min(w + 2 * _PAD_PX + 24, 8000)
     canvas_h = min(h + 2 * _PAD_PX + 24, 8000)
     img = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    x = (canvas_w - w) // 2
-    y = (canvas_h - h) // 2
+    # The ink starts at (left, top), not at the origin: without this the bottom of the name is cut off.
+    x = (canvas_w - w) // 2 - left
+    y = (canvas_h - h) // 2 - top
     draw.text((x, y), name, font=font, fill=ink)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
