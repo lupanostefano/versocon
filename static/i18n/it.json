@@ -686,5 +686,19 @@
   "dyn.conversion_failed": "Conversione non riuscita",
   "pdf.edit.style_initials": "Sigla (iniziali)",
   "pdf.compare.same": "Il testo dei due PDF è uguale.",
-  "pdf.compare.page_n": "Pagina {n}"
+  "pdf.compare.page_n": "Pagina {n}",
+  "practice.file": "Documento di prova",
+  "practice.photo": "Foto di prova",
+  "practice.table": "Tabella di prova",
+  "practice.title": "Preventivo di prova",
+  "practice.intro": "Questo documento è finto: usalo per provare senza paura.",
+  "practice.item1": "Progetto della pagina iniziale",
+  "practice.item2": "Fotografie dei prodotti",
+  "practice.item3": "Testi in due lingue",
+  "practice.total": "Totale",
+  "practice.client": "Cliente: Studio Aurora",
+  "practice.secret": "Numero riservato: 0000 1234 0000",
+  "practice.notes": "Note e consegna",
+  "practice.extra": "Una pagina in più",
+  "practice.extra_p": "Prova a spostarla o a eliminarla."
 }

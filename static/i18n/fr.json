@@ -686,5 +686,19 @@
   "dyn.conversion_failed": "La conversion a échoué",
   "pdf.edit.style_initials": "Initiales",
   "pdf.compare.same": "Le texte des deux PDF est identique.",
-  "pdf.compare.page_n": "Page {n}"
+  "pdf.compare.page_n": "Page {n}",
+  "practice.file": "Document d’essai",
+  "practice.photo": "Photo d’essai",
+  "practice.table": "Tableau d’essai",
+  "practice.title": "Devis d’essai",
+  "practice.intro": "Ce document est fictif : exercez-vous sans crainte.",
+  "practice.item1": "Conception de la page d’accueil",
+  "practice.item2": "Photographies des produits",
+  "practice.item3": "Textes en deux langues",
+  "practice.total": "Total",
+  "practice.client": "Client : Studio Aurora",
+  "practice.secret": "Numéro confidentiel : 0000 1234 0000",
+  "practice.notes": "Notes et livraison",
+  "practice.extra": "Une page de trop",
+  "practice.extra_p": "Essayez de la déplacer ou de la supprimer."
 }

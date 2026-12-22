@@ -686,5 +686,19 @@
   "dyn.conversion_failed": "转换失败",
   "pdf.edit.style_initials": "姓名首字母",
   "pdf.compare.same": "两个 PDF 的文字相同。",
-  "pdf.compare.page_n": "第 {n} 页"
+  "pdf.compare.page_n": "第 {n} 页",
+  "practice.file": "练习文档",
+  "practice.photo": "练习照片",
+  "practice.table": "练习表格",
+  "practice.title": "练习报价单",
+  "practice.intro": "这是虚构的文档，可以放心练习。",
+  "practice.item1": "首页设计",
+  "practice.item2": "产品摄影",
+  "practice.item3": "双语文案",
+  "practice.total": "合计",
+  "practice.client": "客户：Studio Aurora",
+  "practice.secret": "保密号码：0000 1234 0000",
+  "practice.notes": "备注与交付",
+  "practice.extra": "多余的一页",
+  "practice.extra_p": "试着移动或删除它。"
 }

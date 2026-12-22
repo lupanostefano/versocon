@@ -686,5 +686,19 @@
   "dyn.conversion_failed": "A conversão falhou",
   "pdf.edit.style_initials": "Iniciais",
   "pdf.compare.same": "O texto dos dois PDFs é igual.",
-  "pdf.compare.page_n": "Página {n}"
+  "pdf.compare.page_n": "Página {n}",
+  "practice.file": "Documento de teste",
+  "practice.photo": "Foto de teste",
+  "practice.table": "Tabela de teste",
+  "practice.title": "Orçamento de teste",
+  "practice.intro": "Este documento é fictício: use-o para testar sem medo.",
+  "practice.item1": "Projeto da página inicial",
+  "practice.item2": "Fotografias dos produtos",
+  "practice.item3": "Textos em dois idiomas",
+  "practice.total": "Total",
+  "practice.client": "Cliente: Studio Aurora",
+  "practice.secret": "Número reservado: 0000 1234 0000",
+  "practice.notes": "Notas e entrega",
+  "practice.extra": "Uma página a mais",
+  "practice.extra_p": "Tente movê-la ou excluí-la."
 }

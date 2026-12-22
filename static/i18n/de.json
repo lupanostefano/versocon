@@ -686,5 +686,19 @@
   "dyn.conversion_failed": "Umwandlung fehlgeschlagen",
   "pdf.edit.style_initials": "Initialen",
   "pdf.compare.same": "Der Text der beiden PDFs ist gleich.",
-  "pdf.compare.page_n": "Seite {n}"
+  "pdf.compare.page_n": "Seite {n}",
+  "practice.file": "Übungsdokument",
+  "practice.photo": "Übungsfoto",
+  "practice.table": "Übungstabelle",
+  "practice.title": "Übungsangebot",
+  "practice.intro": "Dieses Dokument ist erfunden: Probieren Sie alles in Ruhe aus.",
+  "practice.item1": "Gestaltung der Startseite",
+  "practice.item2": "Produktfotos",
+  "practice.item3": "Texte in zwei Sprachen",
+  "practice.total": "Gesamt",
+  "practice.client": "Kunde: Studio Aurora",
+  "practice.secret": "Vertrauliche Nummer: 0000 1234 0000",
+  "practice.notes": "Hinweise und Lieferung",
+  "practice.extra": "Eine Seite zu viel",
+  "practice.extra_p": "Versuchen Sie, sie zu verschieben oder zu löschen."
 }

@@ -686,5 +686,19 @@
   "dyn.conversion_failed": "変換に失敗しました",
   "pdf.edit.style_initials": "イニシャル",
   "pdf.compare.same": "2つのPDFの文章は同じです。",
-  "pdf.compare.page_n": "{n}ページ"
+  "pdf.compare.page_n": "{n}ページ",
+  "practice.file": "練習用の文書",
+  "practice.photo": "練習用の写真",
+  "practice.table": "練習用の表",
+  "practice.title": "練習用の見積書",
+  "practice.intro": "これは架空の文書です。安心してお試しください。",
+  "practice.item1": "トップページのデザイン",
+  "practice.item2": "商品写真の撮影",
+  "practice.item3": "2言語の文章",
+  "practice.total": "合計",
+  "practice.client": "お客様：Studio Aurora",
+  "practice.secret": "非公開番号：0000 1234 0000",
+  "practice.notes": "備考と納品",
+  "practice.extra": "余分な1ページ",
+  "practice.extra_p": "移動や削除を試してみましょう。"
 }

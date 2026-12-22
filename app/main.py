@@ -34,6 +34,7 @@ from converters import cad as cadconv
 from converters import comparison as cmpconv
 from converters import scan as scanconv
 from converters import sign as sconv
+from converters.practice import practice_pdf
 from converters import tabular as tabconv
 from converters import tools as toolconv
 from converters import video as vidconv
@@ -1598,9 +1599,9 @@ class PdfEditForm(BaseModel):
     note_icon: str = "Note"
     color: str = ""                  # '#rrggbb' (vuoto → default azione)
     annot_opacity: float = 0.35
+    anno_rects: str = ""             # JSON {"pagina": [[x,y,w,h], ...]} in % pagina
     x_pct: float = 50.0
     y_pct: float = 50.0
-    anno_rects: str = ""             # JSON {"pagina": [[x,y,w,h], ...]} in % pagina
     w_pct: float = 30.0
     h_pct: float = 10.0
     anno_rotate: int = 0
@@ -1910,6 +1911,13 @@ def api_signature_styles():
     return {"styles": [
         {"key": s.key, "label": s.label, "file": s.file} for s in sconv.list_styles()
     ]}
+
+
+@app.get("/api/practice-pdf")
+def api_practice_pdf(request: Request):
+    """The document that the guided tour lets people try things on."""
+    return Response(content=practice_pdf(lambda name: T(request, f"practice.{name}")),
+                    media_type="application/pdf")
 
 
 app.mount("/", StaticFiles(directory=str(BASE_DIR / "static"), html=True), name="static")

@@ -686,5 +686,19 @@
   "dyn.conversion_failed": "Conversion failed",
   "pdf.edit.style_initials": "Initials",
   "pdf.compare.same": "The text of the two PDFs is the same.",
-  "pdf.compare.page_n": "Page {n}"
+  "pdf.compare.page_n": "Page {n}",
+  "practice.file": "Practice document",
+  "practice.photo": "Practice photo",
+  "practice.table": "Practice table",
+  "practice.title": "Practice quote",
+  "practice.intro": "This document is made up: use it to practise without worry.",
+  "practice.item1": "Home page design",
+  "practice.item2": "Product photography",
+  "practice.item3": "Copy in two languages",
+  "practice.total": "Total",
+  "practice.client": "Client: Studio Aurora",
+  "practice.secret": "Private number: 0000 1234 0000",
+  "practice.notes": "Notes and delivery",
+  "practice.extra": "One page too many",
+  "practice.extra_p": "Try moving it or deleting it."
 }
