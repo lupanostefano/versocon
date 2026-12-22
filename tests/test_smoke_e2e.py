@@ -1231,6 +1231,29 @@ def test_select_words_then_redact_and_undo(smoke, base_url):
     expect(page.locator("#edText")).to_contain_text("Studio Aurora", timeout=EXPECT_TIMEOUT)
 
 
+def test_new_signature_is_on_screen(smoke, base_url):
+    """The signature lands low on the page: the desk scrolls to it instead of looking unchanged."""
+    page = smoke.page
+    page.set_viewport_size({"width": 1366, "height": 768})
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    open_tool(page, "pdf-edit")
+    page.set_input_files("#edPdfIn", _practice(page, base_url))
+    page.locator("#edText span").first.wait_for(timeout=EXPECT_TIMEOUT)
+    page.click('#deskModes [data-mode="sign"]')
+    page.fill("#edTxtName", "Laura Bianchi")
+    page.click("#btnTxtSign")
+    expect(page.locator("#edSigOverlay")).to_be_in_viewport(ratio=1, timeout=EXPECT_TIMEOUT)
+    desk = page.locator(".ed-page-wrap")
+    seen = desk.evaluate("el => el.scrollTop")
+    assert seen > 100
+    page.click("#btnEdApply")
+    expect(page.locator("#edLogList li")).to_have_count(1, timeout=EXPECT_TIMEOUT)
+    page.wait_for_timeout(600)
+    assert abs(desk.evaluate("el => el.scrollTop") - seen) < 2   # applied: still looking at the signature
+
+
 def test_pages_on_the_table(smoke, base_url):
     import pymupdf
 

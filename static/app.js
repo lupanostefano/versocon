@@ -2763,6 +2763,7 @@
   async function loadEdPreview(file, keepView = false) {
     const keepPage = keepView ? edCurPage : 1;
     const keepZoom = keepView ? edZoom : 1;
+    const keepScroll = keepView && [edPageWrap.scrollLeft, edPageWrap.scrollTop];
     if (!keepView) clearEdPreview();
     if (!file) {
       if (edPdfDoc) { try { edPdfDoc.destroy(); } catch (e) {} edPdfDoc = null; }
@@ -2795,11 +2796,13 @@
       syncPager();
       edZoom = keepZoom;
       syncZoomUI();
-      resetWrapScroll();
+      if (!keepScroll) resetWrapScroll();
       edStatus.textContent = "";
       syncDesk();
       edShowPages();
       await renderEdPage();
+      /* An edit leaves you where you were working. */
+      if (keepScroll && edCurPage === keepPage) edPageWrap.scrollTo(...keepScroll);
     } catch (e) {
       const locked = e && (e.name === "PasswordException" || e.code === 1);
       edPdfDoc = null;
@@ -3020,6 +3023,8 @@
   document.addEventListener("vscon:lang", () => {
     if (edCleanupCounts) edCleanupStatus.textContent = IC.t("pdf.edit.cleanup_counts", edCleanupCounts);
   });
+  /* A new signature may land below the fold: bring it on screen, ready to be dragged. */
+  edSigImag.addEventListener("load", () => edSigOverlay.scrollIntoView({ block: "center", inline: "nearest" }));
   $("input#edSigImg").addEventListener("change", function () {
     const f = this.files[0] || null;
     if (f) {
