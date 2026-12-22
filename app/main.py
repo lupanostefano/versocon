@@ -529,7 +529,7 @@ def _video_run(src_name: str, src: Path, out_ext: str, task) -> dict:
         src.unlink(missing_ok=True)
 
 
-def _video_convert_run(lang: str, src: Path, src_name: str, fmt: str, crf,
+def _video_convert_run(lang: str, src: Path, src_name: str, fmt: str, crf, start=None, end=None,
                        *, progress=None, cancel=None) -> dict:
     """Transcode mp4/webm, condiviso tra endpoint sincrono e job."""
     try:
@@ -539,7 +539,7 @@ def _video_convert_run(lang: str, src: Path, src_name: str, fmt: str, crf,
 
     def task(dst):
         try:
-            return vidconv.transcode(str(src), str(dst), fmt=fmt, crf=crf,
+            return vidconv.transcode(str(src), str(dst), fmt=fmt, crf=crf, start=start, end=end,
                                      progress=progress, cancel=cancel)
         except OperationCancelled:
             raise
@@ -555,7 +555,7 @@ def _video_convert_run(lang: str, src: Path, src_name: str, fmt: str, crf,
     return _video_run(src_name, src, out_ext, task)
 
 
-def _video_audio_run(lang: str, src: Path, src_name: str, fmt: str,
+def _video_audio_run(lang: str, src: Path, src_name: str, fmt: str, start=None, end=None,
                      *, progress=None, cancel=None) -> dict:
     """Estrazione audio mp3/m4a, condivisa tra endpoint sincrono e job."""
     out_ext = (fmt or "mp3").lower().lstrip(".")
@@ -564,7 +564,7 @@ def _video_audio_run(lang: str, src: Path, src_name: str, fmt: str,
 
     def task(dst):
         try:
-            return vidconv.extract_audio(str(src), str(dst), fmt=fmt,
+            return vidconv.extract_audio(str(src), str(dst), fmt=fmt, start=start, end=end,
                                          progress=progress, cancel=cancel)
         except OperationCancelled:
             raise
@@ -1388,7 +1388,7 @@ def job_video_convert(
         JOBS.discard(job)
         raise
     JOBS.start(job, lambda j: _job_http(lambda: _video_convert_run(
-        lang, src, src_name, fmt, crf,
+        lang, src, src_name, fmt, crf, start, end,
         progress=_job_progress(j, "job.video", "second"), cancel=lambda: j.cancelled,
     )))
     return {"id": job.id}
@@ -1409,7 +1409,7 @@ def job_video_audio(
         JOBS.discard(job)
         raise
     JOBS.start(job, lambda j: _job_http(lambda: _video_audio_run(
-        lang, src, src_name, fmt,
+        lang, src, src_name, fmt, start, end,
         progress=_job_progress(j, "job.audio", "second"), cancel=lambda: j.cancelled,
     )))
     return {"id": job.id}
@@ -1417,6 +1417,8 @@ def job_video_audio(
 
 @app.post("/api/jobs/video-gif", status_code=202)
 def job_video_gif(
+    start: float | None = Form(None),
+    end: float | None = Form(None),
     request: Request,
     file: UploadFile = File(...),
     fps: int = Form(10),
@@ -1438,6 +1440,8 @@ def job_video_gif(
     )))
     return {"id": job.id}
 
+    start: float | None = Form(None),
+    end: float | None = Form(None),
 
 @app.post("/api/jobs/scan-clean", status_code=202)
 def job_scan_clean(

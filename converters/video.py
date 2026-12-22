@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import subprocess
 import tempfile
@@ -285,11 +286,30 @@ def _find_ffmpeg_or_raise() -> str:
     return ff
 
 
+def _interval(start: float | None, end: float | None, length: float | None) -> tuple[list[str], list[str], float | None]:
+    """Argomenti ffmpeg prima e dopo l'ingresso per l'intervallo scelto, con la durata risultante."""
+    first = float(start) if start is not None else 0.0
+    if not math.isfinite(first) or first < 0:
+        raise ValueError("l'inizio deve essere >= 0")
+    if end is not None and (not math.isfinite(float(end)) or float(end) <= 0):
+        raise ValueError("la fine deve essere > 0")
+    if end is not None and float(end) <= first:
+        raise UserError("err.gif_range", "La fine deve essere maggiore dell'inizio")
+    if first and length and first >= length:
+        raise UserError("err.gif_start", f"Il video dura {length:.1f} secondi", seconds=f"{length:.1f}")
+    before = ["-ss", str(first)] if first else []
+    if end is not None:
+        return before, ["-t", str(float(end) - first)], float(end) - first
+    return before, [], max(0.1, length - first) if length else None
+
+
 def transcode(
     src_path: str,
     dst_path: str,
     fmt: str = "mp4",
     crf: int | None = None,
+    start: float | None = None,
+    end: float | None = None,
     *,
     progress=None,
     cancel=None,
@@ -314,6 +334,7 @@ def transcode(
     video = _stream(info, "video")
     if info and video is None:
         raise UserError("err.video_no_picture", "Il file non contiene immagini video")
+    before, after, total = _interval(start, end, _duration(info))
     args = [
         "-i", str(src_path), "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn",
         "-vf", _picture_filter(video or {}),
@@ -322,7 +343,7 @@ def transcode(
     ]
     if ext == "mp4":
         args += ["-movflags", "+faststart"]
-    return _run_ffmpeg(ff, args, Path(dst_path), progress=progress, cancel=cancel, total_s=_duration(info))
+    return _run_ffmpeg(ff, args, Path(dst_path), progress=progress, cancel=cancel, total_s=total)
 
 
 def _quality_args(vcodec: str, crf: int) -> list[str]:
@@ -349,6 +370,8 @@ def extract_audio(
     src_path: str,
     dst_path: str,
     fmt: str = "mp3",
+    start: float | None = None,
+    end: float | None = None,
     *,
     progress=None,
     cancel=None,
@@ -377,9 +400,10 @@ def extract_audio(
     if o == "m4a" and (audio or {}).get("codec_name") == "aac":
         # È già AAC: copiarlo è immediato e non perde nulla.
         codec, extra = "copy", ["-movflags", "+faststart"]
-    args = ["-i", str(src_path), "-map", "0:a:0", "-vn", "-sn", "-dn", "-c:a", codec, *extra]
+    before, after, total = _interval(start, end, _duration(info))
+    args = [*before, "-i", str(src_path), *after, "-map", "0:a:0", "-vn", "-sn", "-dn", "-c:a", codec, *extra]
     try:
-        return _run_ffmpeg(ff, args, Path(dst_path), progress=progress, cancel=cancel, total_s=_duration(info))
+        return _run_ffmpeg(ff, args, Path(dst_path), progress=progress, cancel=cancel, total_s=total)
     except ValueError as e:
         msg = str(e).lower()
         if "does not contain any stream" in msg or "matches no streams" in msg:
@@ -416,37 +440,17 @@ def video_to_gif(
         raise ValueError(f"fps GIF fuori intervallo (1-{MAX_GIF_FPS})")
     if not MIN_GIF_WIDTH <= width <= MAX_GIF_WIDTH:
         raise ValueError(f"larghezza GIF fuori intervallo ({MIN_GIF_WIDTH}-{MAX_GIF_WIDTH})")
-    if start is not None and float(start) < 0:
-        raise ValueError("inizio GIF deve essere >= 0")
-    if end is not None and float(end) <= 0:
-        raise ValueError("fine GIF deve essere > 0")
-    if end is not None and start is not None and float(end) <= float(start):
-        raise UserError("err.gif_range", "fine GIF deve essere maggiore dell'inizio")
+    _interval(start, end, None)  # un intervallo sbagliato si segnala anche senza ffmpeg
 
     ff = _find_ffmpeg_or_raise()
     info = _probe(ff, str(src_path))
-    length = _duration(info)
-    if start is not None and length and float(start) >= length:
-        raise UserError("err.gif_start", f"Il video dura {length:.1f} secondi", seconds=f"{length:.1f}")
+    before, after, total = _interval(start, end, _duration(info))
     vf = (
         # mai più larga del video: ingrandire aggiunge solo peso
         f"fps={fps},scale='min({width},iw)':-1:flags=lanczos,"
         "split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle"
     )
-    args: list[str] = []
-    if start is not None:
-        args += ["-ss", str(float(start))]
-    args += ["-i", str(src_path)]
-    cut: float | None = None
-    if end is not None:
-        cut = float(end) - (float(start) if start is not None else 0.0)
-        args += ["-t", str(cut)]
-    args += ["-vf", vf, "-loop", "0"]
-    if cut is not None:
-        total: float | None = cut
-    else:
-        src_total = length
-        total = max(0.1, src_total - (float(start) if start is not None else 0.0)) if src_total else None
+    args = [*before, "-i", str(src_path), *after, "-vf", vf, "-loop", "0"]
     return _run_ffmpeg(
         ff, args, Path(dst_path),
         progress=progress, cancel=cancel, total_s=total,
