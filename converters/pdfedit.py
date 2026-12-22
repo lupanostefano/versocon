@@ -42,12 +42,17 @@ import io
 import hashlib
 from difflib import SequenceMatcher
 import math
+import re
 import secrets
 from pathlib import Path
 
 import pymupdf
 from PIL import Image
 
+from .errors import UserError
+from .pdfdoc import keep_pages, open_pdf, save_pdf
+from .pdftext import Face, face_for
+from .redaction import redact_document, remove_text, still_visible
 from .safeimage import open_image
 
 MAX_PAGES = 500
@@ -58,23 +63,12 @@ _ROT_VALUES = {0, 90, 180, 270}
 _WATERMARK_CORNERS = {"tl", "tr", "bl", "br", "center"}
 
 
-def _open(data: bytes) -> "pymupdf.Document":
-    if not data:
-        raise ValueError("PDF vuoto")
-    try:
-        doc = pymupdf.Document(stream=data, filetype="pdf")
-    except Exception as e:  # noqa: BLE001
-        raise ValueError(f"PDF non valido: {e}")
-    if doc.page_count > MAX_PAGES:
-        n = doc.page_count
-        doc.close()
-        raise ValueError(f"PDF con {n} pagine (max {MAX_PAGES} supportate)")
-    return doc
+def _open(data: bytes, allow_locked: bool = False) -> "pymupdf.Document":
+    return open_pdf(data, max_pages=MAX_PAGES, allow_locked=allow_locked)
 
 
 def _save(doc: "pymupdf.Document") -> bytes:
-    doc.save(buf := io.BytesIO(), garbage=3, deflate=True)
-    return buf.getvalue()
+    return save_pdf(doc)
 
 
 _REVIEW_ANNOTATIONS = {"Text", "FreeText", "Line", "Square", "Circle", "Polygon",
@@ -120,13 +114,13 @@ def _cleanup_inventory(doc: "pymupdf.Document") -> dict[str, int]:
 
 def inspect_cleanup(data: bytes) -> dict[str, int]:
     """Count document Info/XMP, named/page attachments and review annotations."""
-    with _open(data) as doc:
+    with _open(data, allow_locked=True) as doc:
         _check_cleanup_document(doc)
         return _cleanup_inventory(doc)
 
 
 def _comparison_pages(data: bytes, side: str) -> list[tuple[str, str]]:
-    with _open(data) as doc:
+    with _open(data, allow_locked=True) as doc:
         if doc.needs_pass or doc.xref_get_key(-1, "Encrypt")[0] != "null":
             raise PasswordError()
         if not doc.page_count:
@@ -189,7 +183,7 @@ def cleanup_hidden_data(data: bytes, *, metadata: bool, attachments: bool, annot
     selected = {"metadata": metadata, "attachments": attachments, "annotations": annotations}
     if not any(selected.values()):
         raise ValueError("Seleziona almeno una categoria")
-    with _open(data) as doc:
+    with _open(data, allow_locked=True) as doc:
         _check_cleanup_document(doc)
         if metadata:
             doc.xref_set_key(-1, "Info", "null")
@@ -230,7 +224,7 @@ def render_page_png(
     all'ultima pagina; `dpi` ∈ [30, 300] e viene ridotto se la pagina supera
     `MAX_PREVIEW_PIXELS`. `password` serve per i PDF cifrati (es. risultato di
     `protect`)."""
-    doc = _open(data)
+    doc = _open(data, allow_locked=True)
     try:
         p = int(page)
     except (TypeError, ValueError):
@@ -267,8 +261,26 @@ def _norm_page(page: int, n: int, field: str = "page") -> int:
     except (TypeError, ValueError):
         raise ValueError(f"{field} non valido: {page!r} (attesi interi 1..{n})")
     if p < 1 or p > n:
-        raise ValueError(f"{field} fuori range: {p} (attesi 1..{n})")
+        raise UserError("err.page_range", f"{field} fuori range: {p} (attesi 1..{n})", page=p, n=n)
     return p
+
+
+def parse_pages(text: str, n: int) -> list[int]:
+    """Pages as people write them: "1-3, 7, 12-" -> [1, 2, 3, 7, 12, ..., n] (1-based)."""
+    text = (text or "").strip()
+    if text.lower() in ("", "tutte", "all", "*"):
+        return list(range(1, n + 1))
+    out: list[int] = []
+    for part in filter(None, re.split(r"[,;\s]+", re.sub(r"\s*[-–—]\s*", "-", text))):
+        match = re.fullmatch(r"(\d*)(-?)(\d*)", part)
+        if not match or not (match[1] or match[3]):
+            raise UserError("err.pages_syntax", f"Pagine non valide: {part!r}", text=part)
+        first = int(match[1] or 1)
+        last = int(match[3] or n) if match[2] else first
+        for number in (first, last):
+            _norm_page(number, n, "pages")
+        out += range(first, last + 1) if first <= last else range(first, last - 1, -1)
+    return out
 
 
 def _norm_list(pages, n: int, field: str = "pages") -> list[int]:
@@ -282,7 +294,7 @@ def _norm_list(pages, n: int, field: str = "pages") -> list[int]:
         except (TypeError, ValueError):
             raise ValueError(f"{field} contiene un valore non valido: {p!r}")
         if ip < 1 or ip > n:
-            raise ValueError(f"{field} contiene {ip} fuori range (attesi 1..{n})")
+            raise UserError("err.page_range", f"{field} contiene {ip} fuori range (attesi 1..{n})", page=ip, n=n)
         out.append(ip - 1)
     return out
 
@@ -299,12 +311,9 @@ def reorder_pages(data: bytes, order: list[int]) -> bytes:
     except (TypeError, ValueError):
         raise ValueError(f"order contiene un valore non valido: {order!r}")
     if sorted(norm_order) != list(range(1, n + 1)):
-        raise ValueError(f"order deve essere una permutazione di 1..{n} (ricevuto {order})")
-    ordered = pymupdf.Document()
-    for idx in order:
-        ordered.insert_pdf(doc, from_page=int(idx) - 1, to_page=int(idx) - 1)
-    doc.close()
-    return _save(ordered)
+        raise UserError("err.order_incomplete", f"order deve essere una permutazione di 1..{n} (ricevuto {order})", n=n)
+    keep_pages(doc, [p - 1 for p in norm_order])
+    return _save(doc)
 
 
 def delete_pages(data: bytes, pages) -> bytes:
@@ -315,14 +324,9 @@ def delete_pages(data: bytes, pages) -> bytes:
     if not to_delete:
         return data
     if len(to_delete) >= n:
-        raise ValueError("Non puoi eliminare tutte le pagine del PDF")
-    remaining = [i for i in range(n) if i not in to_delete]
-    ordered = pymupdf.Document()
-    for idx in remaining:
-        ordered.insert_pdf(doc, from_page=idx, to_page=idx)
-    result = _save(ordered)
-    doc.close()
-    return result
+        raise UserError("err.delete_all", "Non puoi eliminare tutte le pagine del PDF")
+    keep_pages(doc, [i for i in range(n) if i not in to_delete])
+    return _save(doc)
 
 
 def rotate_pages(data: bytes, pages, angle: int = 90) -> bytes:
@@ -367,6 +371,7 @@ def watermark_text(
         raise ValueError(f"Rotation watermark: {rotate!r} non supportata (attesi 0/90/180/−90)")
     op = max(0.0, min(1.0, float(opacity)))
     fs = max(8, min(240, int(font_size)))
+    face = face_for(text)
     doc = _open(data)
     for i in range(doc.page_count):
         page = doc[i]
@@ -383,11 +388,11 @@ def watermark_text(
         # Larghezza VERA del testo (Helvetica): la vecchia stima len*fs*0.5
         # sottostimava e i testi lunghi uscivano dalla pagina, troncati.
         avail = max(10.0, (h if rot in (90, -90) else w) - 2 * margin)
-        est = pymupdf.get_text_length(line, fontname="helv", fontsize=fs2)
+        est = face.length(line, fs2)
         if est > avail:
             fs2 = max(6.0, fs2 * avail / est)
             margin = fs2 * 0.6
-            est = pymupdf.get_text_length(line, fontname="helv", fontsize=fs2)
+            est = face.length(line, fs2)
         # Estensioni misurate attorno alla baseline (Helvetica, insert_text):
         # ascende ~1.075*fs, discende ~0.3*fs. In pymupdf y cresce verso il
         # basso: gli angoli ``t*`` stanno in alto, ``b*`` in basso. Con `rotate`
@@ -426,6 +431,7 @@ def watermark_text(
         page.insert_text(
             pymupdf.Point(x0, y0),
             line,
+            fontname=face.install(page),
             fontsize=fs2,
             color=color,
             fill_opacity=op,
@@ -646,8 +652,8 @@ def _base14(fontname: str) -> str:
 
 
 def _style_at(page: "pymupdf.Page", rect: "pymupdf.Rect"):
-    """(font base14, size, colore RGB, origine baseline, direzione) dello span che copre `rect`."""
-    fallback = ("helv", 11.0, (0.0, 0.0, 0.0), pymupdf.Point(rect.x0, rect.y1), (1.0, 0.0))
+    """(font base14, size, colore RGB, origine baseline, direzione, font originale) dello span."""
+    fallback = ("helv", 11.0, (0.0, 0.0, 0.0), pymupdf.Point(rect.x0, rect.y1), (1.0, 0.0), "")
     try:
         info = page.get_text("dict")
     except Exception:  # noqa: BLE001
@@ -667,6 +673,7 @@ def _style_at(page: "pymupdf.Page", rect: "pymupdf.Rect"):
                         (((c >> 16) & 255) / 255.0, ((c >> 8) & 255) / 255.0, (c & 255) / 255.0),
                         pymupdf.Point(origin),
                         (float(direction[0]), float(direction[1])),
+                        str(span.get("font", "")),
                     )
     return fallback
 
@@ -693,45 +700,56 @@ def _rotate_for(direction: tuple[float, float]) -> int:
     return 90 if dy < 0 else 270
 
 
-def _insert_replacement(pg: "pymupdf.Page", rect: "pymupdf.Rect", text: str,
-                        font: str, size: float, color, origin: "pymupdf.Point",
-                        direction: tuple[float, float]) -> None:
-    """Inserisce `text` alla posizione originale mantenendone la direzione.
+def _original_face(page: "pymupdf.Page", span_font: str, text: str) -> Face | None:
+    """The document's own font, when it contains every character of `text`."""
+    for xref, ext, _kind, base, _name, _enc in page.get_fonts():
+        if base.split("+")[-1] != span_font.split("+")[-1] or ext not in ("ttf", "otf", "cff"):
+            continue
+        try:
+            buffer = page.parent.extract_font(xref)[3]
+            font = pymupdf.Font(fontbuffer=buffer)
+            if all(font.has_glyph(ord(c)) and (c.isspace() or font.glyph_advance(ord(c)) > 0) for c in text):
+                return Face(f"VO{xref}", font, buffer)
+        except Exception:  # noqa: BLE001 - damaged or unusual font: use a standard one
+            continue
+    return None
 
-    Testo orizzontale: inserimento diretto se ci sta, altrimenti textbox che
-    rimpicciolisce. Testo ruotato: `insert_text(rotate=...)`, riducendo il
-    corpo quanto basta a restare dentro la pagina.
-    """
+
+def _free_width(page: "pymupdf.Page", rect: "pymupdf.Rect") -> float:
+    """Horizontal room for a new word before the next one on the same line."""
+    middle = (rect.y0 + rect.y1) / 2
+    after = [w for w in page.get_text("words")
+             if w[1] < middle < w[3] and w[2] > rect.x1 + 0.5 and w[0] < page.rect.width]
+    if not after:
+        return page.rect.width - rect.x0 - 4
+    following = min(after, key=lambda w: w[0])
+    if following[0] <= rect.x1 + 0.5:  # the match is only a part of a word
+        return rect.width
+    return max(rect.width, following[0] - rect.x0 - 0.15 * rect.height)
+
+
+def _insert_replacement(pg: "pymupdf.Page", text: str, face: Face, size: float, color,
+                        origin: "pymupdf.Point", direction: tuple[float, float], room: float) -> None:
+    """Write `text` where the old one was, narrowed when it would overlap what follows."""
     rot = _rotate_for(direction)
-    width = pymupdf.get_text_length(text, fontname=font, fontsize=size)
-    if rot == 0:
-        if "\n" not in text and width <= pg.rect.width - origin.x - 4:
-            pg.insert_text(origin, text, fontsize=size, fontname=font, color=color)
-            return
-        fs = size
-        while fs >= 4.0:
-            if pg.insert_textbox(rect, text, fontsize=fs, fontname=font,
-                                 color=color, align=0) >= 0:
-                return
-            fs *= 0.85
-        pg.insert_text((rect.x0, rect.y1 - 0.5), text,
-                       fontsize=max(4.0, size / 2), fontname=font, color=color)
-        return
-
-    if rot == 90:      # dal basso verso l'alto: spazio fino al bordo alto
-        avail = origin.y - pg.rect.y0
-    elif rot == 270:   # dall'alto verso il basso
-        avail = pg.rect.y1 - origin.y
-    else:              # 180: verso sinistra
-        avail = origin.x - pg.rect.x0
-    fs = size
-    while "\n" in text or width > avail - 4:
-        if fs <= 4.0:
-            break
-        fs *= 0.85
-        width = pymupdf.get_text_length(text, fontname=font, fontsize=fs)
-    pg.insert_text(origin, text, fontsize=max(4.0, fs), fontname=font,
-                   color=color, rotate=rot)
+    if rot == 90:
+        room = origin.y - pg.rect.y0 - 4
+    elif rot == 270:
+        room = pg.rect.y1 - origin.y - 4
+    elif rot == 180:
+        room = origin.x - pg.rect.x0 - 4
+    width = face.length(text, size)
+    if width > room > 0:
+        # Up to 25% narrower letters keep the size of the line; beyond that shrink.
+        squeeze = max(0.75, room / width)
+        size *= min(1.0, room / (width * squeeze))
+    else:
+        squeeze = 1.0
+    morph = (origin, pymupdf.Matrix(squeeze, 1)) if squeeze < 1 and rot == 0 else None
+    if rot != 0 and squeeze < 1:
+        size *= squeeze
+    pg.insert_text(origin, text, fontsize=max(3.0, size), fontname=face.install(pg),
+                   color=color, rotate=rot, morph=morph)
 
 
 def annotate_text(data: bytes, page: int, needle: str, kind: str = "highlight",
@@ -752,7 +770,7 @@ def annotate_text(data: bytes, page: int, needle: str, kind: str = "highlight",
     _derotate_page(pg)
     rects = pg.search_for(needle)
     if not rects:
-        raise ValueError(f"Testo non trovato: {needle!r}")
+        raise UserError("err.text_not_found", f"Testo non trovato: {needle!r}", text=needle)
     add = {
         "highlight": pg.add_highlight_annot,
         "underline": pg.add_underline_annot,
@@ -794,14 +812,16 @@ def add_ink(data: bytes, page: int, strokes, color: str = "#e2382c", width: floa
     _derotate_page(pg)
     handwriting = []
     for stroke in strokes:
-        if not isinstance(stroke, (list, tuple)) or len(stroke) < 2:
-            raise ValueError("Ogni tratto penna richiede almeno 2 punti [x,y]")
+        if not isinstance(stroke, (list, tuple)) or not stroke:
+            raise ValueError("Ogni tratto penna richiede almeno un punto [x,y]")
         pts = []
         for pt in stroke:
             if not isinstance(pt, (list, tuple)) or len(pt) != 2:
                 raise ValueError("Punto penna non valido: atteso [x,y]")
             point = _point_pct(pg, pt[0], pt[1])
             pts.append((point.x, point.y))
+        if len(pts) == 1:  # a dot, as on an "i"
+            pts.append((pts[0][0] + 0.1, pts[0][1] + 0.1))
         handwriting.append(pts)
     annot = pg.add_ink_annot(handwriting)
     annot.set_colors(stroke=_rgb(color))
@@ -823,17 +843,19 @@ def add_stamp(data: bytes, page: int, text: str, x_pct: float, y_pct: float,
     if rot not in _ROT_VALUES:
         raise ValueError(f"Rotazione timbro non valida: {rotate} (permesse 0/90/180/270)")
     rgb = _rgb(color)
+    face = face_for(text, "hebo")
     doc = _open(data)
     p = _norm_page(page, doc.page_count)
     pg = doc[p - 1]
     _derotate_page(pg)
     rect = _rect_pct(pg, x_pct, y_pct, w_pct, h_pct)
     pg.draw_rect(rect, color=rgb, width=1.2, dashes="[4 2] 0", stroke_opacity=0.75)
+    name = face.install(pg)
     fs = _clamp(font_size, 6, 72)
-    while fs >= 4.0:
-        if pg.insert_textbox(rect, text, fontsize=fs, fontname="hebo",
-                             color=rgb, align=1, rotate=rot) >= 0:
-            break
+    while pg.insert_textbox(rect, text, fontsize=fs, fontname=name,
+                            color=rgb, align=1, rotate=rot) < 0:
+        if fs < 2.0:
+            raise UserError("err.stamp_small", "Il riquadro del timbro è troppo piccolo per il testo")
         fs *= 0.85
     return _save(doc)
 
@@ -856,51 +878,60 @@ def add_text(data: bytes, page: int, text: str, x_pct: float, y_pct: float,
     p = _norm_page(page, doc.page_count)
     pg = doc[p - 1]
     _derotate_page(pg)
+    name = face_for(text, f).install(pg)
     start = _point_pct(pg, x_pct, y_pct)
-    rect = pymupdf.Rect(start.x, start.y, pg.rect.width - 12, pg.rect.height - 12)
-    if rect.width > 20 and rect.height > 10:
-        left = pg.insert_textbox(rect, text, fontsize=fs, fontname=f, color=rgb, align=0)
-        if left >= 0:
-            return _save(doc)
-    pg.insert_text(start, text, fontsize=fs, fontname=f, color=rgb)
+    # Near the right or bottom edge the box moves back inside the page.
+    x0 = min(start.x, max(0.0, pg.rect.width - 60))
+    y0 = min(start.y, max(0.0, pg.rect.height - fs * 1.6 - 4))
+    rect = pymupdf.Rect(x0, y0, pg.rect.width - 4, pg.rect.height - 4)
+    while pg.insert_textbox(rect, text, fontsize=fs, fontname=name, color=rgb, align=0) < 0:
+        if fs < 3.0:
+            raise UserError("err.text_no_room", "Il testo non entra nella pagina da questo punto")
+        fs *= 0.9
     return _save(doc)
+
+
+def redact_with_report(data: bytes, needle: str = "", rects=None, page=None,
+                       fill: str = "#000000") -> tuple[bytes, dict]:
+    """True redaction plus a report of what was removed and what to check.
+
+    `needle` is removed from every page and from the hidden places of the file.
+    `rects` is either `{page: [[x_pct, y_pct, w_pct, h_pct], ...]}` or a list of
+    rectangles that belong to `page` (1-based).
+    """
+    needle = (needle or "").strip()
+    if not needle and not rects:
+        raise ValueError("Specifica un testo da redigere o dei rettangoli")
+    if rects and not isinstance(rects, dict):
+        if page is None:
+            raise ValueError("I rettangoli di redazione richiedono una pagina")
+        rects = {page: rects}
+    rgb = _rgb(fill, "colore copertura")
+    doc = _open(data)
+    areas: dict[int, list] = {}
+    for number, boxes in (rects or {}).items():
+        index = _norm_page(number, doc.page_count) - 1
+        if not isinstance(boxes, (list, tuple)):
+            raise ValueError("Rettangolo di redazione non valido: atteso [x,y,w,h]")
+        for box in boxes:
+            if not isinstance(box, (list, tuple)) or len(box) != 4:
+                raise ValueError("Rettangolo di redazione non valido: atteso [x,y,w,h]")
+            areas.setdefault(index, []).append(box)
+    for pg in doc:
+        if needle or pg.number in areas:
+            _derotate_page(pg)
+    areas = {i: [_rect_pct(doc[i], *box) for box in boxes] for i, boxes in areas.items()}
+    report = redact_document(doc, needle, areas, rgb)
+    out = _save(doc)
+    with _open(out) as check:
+        report["still_on"] = still_visible(check, report.pop("terms"))
+    return out, report
 
 
 def redact(data: bytes, needle: str = "", rects=None, page=None,
            fill: str = "#000000") -> bytes:
-    """Redazione VERA (il testo/immagine sotto viene rimosso, non solo coperto).
-
-    Redige tutte le occorrenze di `needle` su tutte le pagine (o su `page`),
-    e/o i rettangoli `[x_pct,y_pct,w_pct,h_pct]` indicati (richiedono `page`).
-    """
-    needle = (needle or "").strip()
-    rects = list(rects or [])
-    if not needle and not rects:
-        raise ValueError("Specifica un testo da redigere o dei rettangoli")
-    doc = _open(data)
-    n = doc.page_count
-    targets = [_norm_page(page, n) - 1] if page is not None else list(range(n))
-    if rects and page is None:
-        raise ValueError("I rettangoli di redazione richiedono una pagina")
-    rgb = _rgb(fill, "colore copertura")
-    hits = 0
-    for i in targets:
-        pg = doc[i]
-        _derotate_page(pg)
-        if needle:
-            for r in pg.search_for(needle):
-                pg.add_redact_annot(r, fill=rgb)
-                hits += 1
-        for rect in rects:
-            if not isinstance(rect, (list, tuple)) or len(rect) != 4:
-                raise ValueError("Rettangolo di redazione non valido: atteso [x,y,w,h]")
-            pg.add_redact_annot(_rect_pct(pg, *rect), fill=rgb)
-            hits += 1
-    if needle and hits == 0:
-        raise ValueError(f"Testo non trovato: {needle!r}")
-    for i in targets:
-        doc[i].apply_redactions()
-    return _save(doc)
+    """As `redact_with_report`, returning only the PDF."""
+    return redact_with_report(data, needle, rects, page, fill)[0]
 
 
 def find_replace(data: bytes, needle: str, replacement: str, pages=None,
@@ -918,29 +949,45 @@ def find_replace(data: bytes, needle: str, replacement: str, pages=None,
     doc = _open(data)
     n = doc.page_count
     targets = _norm_list(pages, n, "pages") if pages else list(range(n))
-    jobs: list[tuple] = []
+    rgb_fill = _rgb(fill, "colore copertura") if fill else None
+    found = 0
     for i in targets:
         pg = doc[i]
         _derotate_page(pg)
-        for r in pg.search_for(needle):
-            rect = pymupdf.Rect(r)
-            font, size, color, span_origin, direction = _style_at(pg, rect)
-            origin = _match_origin(rect, span_origin, direction)
-            jobs.append((i, rect, font, size, color, origin, direction))
-    if not jobs:
-        raise ValueError(f"Testo non trovato: {needle!r}")
-    rgb_fill = _rgb(fill, "colore copertura") if fill else None
-    for i, r, _f, _s, _c, _o, _d in jobs:
-        doc[i].add_redact_annot(r, fill=rgb_fill)
-    for i in targets:
-        doc[i].apply_redactions(
-            images=pymupdf.PDF_REDACT_IMAGE_NONE,
-            graphics=pymupdf.PDF_REDACT_LINE_ART_NONE,
-        )
-    if replacement:
-        for i, r, font, size, color, origin, direction in jobs:
-            _insert_replacement(doc[i], r, replacement, font, size, color, origin, direction)
+        quads = pg.search_for(needle, quads=True)
+        if not quads:
+            continue
+        found += len(quads)
+        jobs = []
+        for quad in quads:
+            rect = quad.rect
+            font, size, color, span_origin, direction, original = _style_at(pg, rect)
+            face = (_original_face(pg, original, replacement) or face_for(replacement, font)) if replacement else None
+            jobs.append((rect, face, size, color, _match_origin(rect, span_origin, direction),
+                         direction, _free_width(pg, rect)))
+        remove_text(pg, quads)
+        for rect, face, size, color, origin, direction, room in jobs:
+            if rgb_fill:
+                pg.draw_rect(rect, color=None, fill=rgb_fill)
+            if replacement:
+                _insert_replacement(pg, replacement, face, size, color, origin, direction, room)
+    if not found:
+        raise UserError("err.text_not_found", f"Testo non trovato: {needle!r}", text=needle)
     return _save(doc)
+
+
+def _margin_line(page: "pymupdf.Page", text: str, align: float, vertical: str,
+                 margin: float, size: float, color) -> None:
+    """One line inside the page margins, on all four sides; long lines shrink to fit."""
+    face = face_for(text)
+    room = max(20.0, page.rect.width - 2 * margin)
+    width = face.length(text, size)
+    if width > room:
+        size, width = size * room / width, room
+    left = min(margin, page.rect.width / 2)
+    y = margin + size if vertical == "top" else page.rect.height - margin
+    page.insert_text((left + align * (room - width), y), text, fontsize=size,
+                     fontname=face.install(page), color=color)
 
 
 def number_pages(data: bytes, start: int = 1, prefix: str = "", suffix: str = "",
@@ -973,10 +1020,7 @@ def number_pages(data: bytes, start: int = 1, prefix: str = "", suffix: str = ""
         pg = doc[i]
         _derotate_page(pg)
         txt = f"{prefix}{counter:0{nd}d}{suffix}"
-        width = pymupdf.get_text_length(txt, fontname="helv", fontsize=fs)
-        x = max(2.0, min(align_x * (pg.rect.width - width), pg.rect.width - width - 2.0))
-        y = mg + fs if vertical == "top" else pg.rect.height - mg
-        pg.insert_text((x, y), txt, fontsize=fs, fontname="helv", color=rgb)
+        _margin_line(pg, txt, align_x, vertical, mg, fs, rgb)
         counter += 1
     return _save(doc)
 
@@ -1005,15 +1049,13 @@ def header_footer(data: bytes, header: str = "", footer: str = "",
         pg = doc[i]
         _derotate_page(pg)
         subs = {"{page}": str(i + 1), "{pages}": str(n), "{date}": date}
-        for text, y in ((header, mg + fs), (footer, pg.rect.height - mg)):
+        for text, vertical in ((header, "top"), (footer, "bottom")):
             if not (text or "").strip():
                 continue
             txt = text
             for k, v in subs.items():
                 txt = txt.replace(k, v)
-            width = pymupdf.get_text_length(txt, fontname="helv", fontsize=fs)
-            x = max(2.0, min(align_x * (pg.rect.width - width), pg.rect.width - width - 2.0))
-            pg.insert_text((x, y), txt, fontsize=fs, fontname="helv", color=rgb)
+            _margin_line(pg, txt, align_x, vertical, mg, fs, rgb)
     return _save(doc)
 
 
@@ -1027,7 +1069,7 @@ def insert_blank_page(data: bytes, at: int = 1, count: int = 1) -> bytes:
     except (TypeError, ValueError):
         raise ValueError("at/count devono essere interi")
     if at_i < 1 or at_i > n + 1:
-        raise ValueError(f"at fuori range: {at_i} (attesi 1..{n + 1})")
+        raise UserError("err.page_range", f"at fuori range: {at_i} (attesi 1..{n + 1})", page=at_i, n=n + 1)
     if cnt < 1 or cnt > 50:
         raise ValueError(f"count fuori range: {cnt} (attesi 1..50)")
     w, h = (doc[0].rect.width, doc[0].rect.height) if n else (595.0, 842.0)
@@ -1042,49 +1084,102 @@ def extract_pages(data: bytes, pages) -> bytes:
     idxs = _norm_list(pages, doc.page_count, "pages")
     if not idxs:
         raise ValueError("Nessuna pagina da estrarre")
-    out = pymupdf.Document()
-    for i in idxs:
-        out.insert_pdf(doc, from_page=i, to_page=i)
-    result = _save(out)
-    out.close()
-    doc.close()
-    return result
+    keep_pages(doc, idxs)
+    return _save(doc)
 
 
-def form_fields(data: bytes) -> list[dict]:
-    """Elenca i campi modulo: [{page, name, type, value}]."""
-    doc = _open(data)
-    out: list[dict] = []
-    for i in range(doc.page_count):
-        for w in (doc[i].widgets() or []):
-            out.append({
-                "page": i + 1,
-                "name": w.field_name or "",
-                "type": (w.field_type_string or "").lower().replace(" ", "_"),
-                "value": "" if w.field_value is None else str(w.field_value),
-            })
+_FIELD_KINDS = {
+    pymupdf.PDF_WIDGET_TYPE_TEXT: "text",
+    pymupdf.PDF_WIDGET_TYPE_CHECKBOX: "checkbox",
+    pymupdf.PDF_WIDGET_TYPE_RADIOBUTTON: "radiobutton",
+    pymupdf.PDF_WIDGET_TYPE_COMBOBOX: "combobox",
+    pymupdf.PDF_WIDGET_TYPE_LISTBOX: "listbox",
+}
+_TRUE_WORDS = {"1", "true", "yes", "on", "x", "si", "sì"}
+
+
+def _on_state(widget) -> str:
+    try:
+        return str(widget.on_state() or "Yes")
+    except Exception:  # noqa: BLE001 - buttons without a normal appearance
+        return "Yes"
+
+
+def _choices(widget) -> list[list[str]]:
+    """[[stored value, visible label], ...] of a list field."""
+    out = []
+    for item in widget.choice_values or []:
+        pair = item if isinstance(item, (list, tuple)) else (item, item)
+        out.append([str(pair[0]), str(pair[-1])])
     return out
 
 
+def form_fields(data: bytes) -> list[dict]:
+    """List the fields a person can fill, once per name.
+
+    Each entry has `page` (first occurrence), `name`, `type`, `value` and, when
+    they apply, `options` ([[value, label]]), `label`, `multiline`, `readonly`.
+    """
+    doc = _open(data)
+    fields: dict[str, dict] = {}
+    for page in doc:
+        for w in page.widgets() or []:
+            kind = _FIELD_KINDS.get(w.field_type)
+            if not kind or not w.field_name:
+                continue
+            value = "" if w.field_value is None else str(w.field_value)
+            entry = fields.get(w.field_name)
+            if entry is None:
+                entry = fields[w.field_name] = {
+                    "page": page.number + 1, "name": w.field_name, "type": kind, "value": value,
+                }
+                if w.field_flags & pymupdf.PDF_FIELD_IS_READ_ONLY:
+                    entry["readonly"] = True
+                if w.field_label:
+                    entry["label"] = w.field_label
+                if kind == "text" and w.field_flags & pymupdf.PDF_TX_FIELD_IS_MULTILINE:
+                    entry["multiline"] = True
+                elif kind in ("combobox", "listbox"):
+                    entry["options"] = _choices(w)
+            if kind == "radiobutton":
+                state = _on_state(w)
+                options = entry.setdefault("options", [])
+                if [state, state] not in options:
+                    options.append([state, state])
+                if value not in ("", "Off"):
+                    entry["value"] = value
+    return list(fields.values())
+
+
 def fill_form(data: bytes, fields: dict) -> bytes:
-    """Compila i campi modulo indicati. Erra se nessun campo combacia;
-    i nomi non trovati vengono elencati nel messaggio."""
+    """Fill the given fields, on every page where they appear."""
     if not isinstance(fields, dict) or not fields:
         raise ValueError("Nessun campo modulo da compilare")
-    wanted = {str(k): ("" if v is None else str(v)) for k, v in fields.items()}
+    wanted = {str(k): v for k, v in fields.items()}
     doc = _open(data)
-    left = set(wanted)
-    for i in range(doc.page_count):
-        for w in (doc[i].widgets() or []):
-            if w.field_name in left:
-                w.field_value = wanted[w.field_name]
-                w.update()
-                left.discard(w.field_name)
-    if len(left) == len(wanted):
-        raise ValueError("Il PDF non contiene campi modulo compilabili")
-    if left:
-        raise ValueError(f"Campi non trovati: {', '.join(sorted(left))}")
-    doc.need_appearances(True)
+    seen: set[str] = set()
+    for page in doc:
+        for w in page.widgets() or []:
+            if w.field_name not in wanted:
+                continue
+            seen.add(w.field_name)
+            raw = wanted[w.field_name]
+            text = "" if raw is None else str(raw)
+            if w.field_type in (pymupdf.PDF_WIDGET_TYPE_CHECKBOX, pymupdf.PDF_WIDGET_TYPE_RADIOBUTTON):
+                state = _on_state(w)
+                on = text == state
+                if w.field_type == pymupdf.PDF_WIDGET_TYPE_CHECKBOX:
+                    on = on or raw is True or text.strip().casefold() in _TRUE_WORDS
+                w.field_value = state if on else "Off"
+            else:
+                w.field_value = text
+            w.update()
+    if not seen:
+        raise UserError("err.form_none", "Il PDF non contiene campi modulo compilabili")
+    missing = set(wanted) - seen
+    if missing:
+        names = ", ".join(sorted(missing))
+        raise UserError("err.form_missing", f"Campi non trovati: {names}", names=names)
     return _save(doc)
 
 
@@ -1115,7 +1210,7 @@ def _permissions(allow_print: bool, allow_copy: bool, allow_modify: bool) -> int
 
 def is_protected(data: bytes) -> bool:
     """True se il PDF richiede una password per l'apertura."""
-    doc = _open(data)
+    doc = _open(data, allow_locked=True)
     try:
         return bool(doc.needs_pass)
     finally:

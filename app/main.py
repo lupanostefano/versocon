@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import atexit
 import io
+import json
 import os
 import re
 import shutil
@@ -33,6 +34,7 @@ from converters import sign as sconv
 from converters import tabular as tabconv
 from converters import tools as toolconv
 from converters import video as vidconv
+from converters.errors import UserError
 from converters.report import OperationCancelled, check_cancelled, report
 from converters.safeimage import open_image
 
@@ -110,6 +112,13 @@ OUT_DIR = Path(tempfile.mkdtemp(prefix="versocon-"))
 atexit.register(shutil.rmtree, OUT_DIR, ignore_errors=True)
 # Job in background (progresso + annullo): stato in memoria, file in OUT_DIR.
 JOBS = JobManager(OUT_DIR / "jobs")
+
+
+def _why(where: Request | str, error: Exception) -> str:
+    """Error text for the user (request or language), translated when it has a key."""
+    if isinstance(error, UserError):
+        return t_lang(where if isinstance(where, str) else lang_of(where), error.key, error.params)
+    return str(error)
 
 
 def _read_capped(uf: UploadFile, limit: int) -> bytes:
@@ -404,7 +413,7 @@ def convert_pdf_to_images(
     try:
         ext = docconv.pdf_to_image_ext(fmt)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(request, e))
     try:
         pages = docconv.pdf_to_images(data, ext, dpi=dpi, quality=quality)
     except Exception as e:  # noqa: BLE001 - PDF corrotto / non supportato
@@ -464,7 +473,7 @@ def convert_images_to_pdf(
     try:
         out = docconv.images_to_pdf(payload, max_side=ms)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001 - PDF generation failure
         raise HTTPException(500, T(request, "api.pdf_gen_failed", detail=str(e)))
     name = "versocon.pdf"
@@ -548,7 +557,7 @@ def _video_convert_run(lang: str, src: Path, src_name: str, fmt: str, crf,
     try:
         out_ext = vidconv._out_container(fmt)[0]
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(lang, e))
 
     def task(dst):
         try:
@@ -561,7 +570,7 @@ def _video_convert_run(lang: str, src: Path, src_name: str, fmt: str, crf,
         except vidconv.VideoTimeoutError as e:
             raise HTTPException(504, t_lang(lang, "api.ffmpeg_timeout") + str(e))
         except ValueError as e:
-            raise HTTPException(400, str(e))
+            raise HTTPException(400, _why(lang, e))
         except Exception as e:  # noqa: BLE001 - failure generica di transcode
             raise HTTPException(500, t_lang(lang, "api.transcode_failed", detail=str(e)))
 
@@ -588,7 +597,7 @@ def _video_audio_run(lang: str, src: Path, src_name: str, fmt: str,
         except vidconv.NoAudioTrackError as e:
             raise HTTPException(400, t_lang(lang, "api.video_no_audio")) from e
         except ValueError as e:
-            raise HTTPException(400, str(e))
+            raise HTTPException(400, _why(lang, e))
         except Exception as e:  # noqa: BLE001 - failure generica di estrazione
             raise HTTPException(500, t_lang(lang, "api.audio_extract_failed", detail=str(e)))
 
@@ -610,7 +619,7 @@ def _video_gif_run(lang: str, src: Path, src_name: str, fps, width, start, end,
         except vidconv.VideoTimeoutError as e:
             raise HTTPException(504, t_lang(lang, "api.ffmpeg_timeout") + str(e))
         except ValueError as e:
-            raise HTTPException(400, str(e))
+            raise HTTPException(400, _why(lang, e))
         except Exception as e:  # noqa: BLE001 - failure generica GIF
             raise HTTPException(500, t_lang(lang, "api.gif_create_failed", detail=str(e)))
 
@@ -688,7 +697,7 @@ def compare_pdf_text(request: Request, original: UploadFile = File(...), revised
     except pdfeditconv.PasswordError as e:
         raise HTTPException(400, T(request, "pdf.compare.unlock")) from e
     except ValueError as e:
-        raise HTTPException(400, str(e)) from e
+        raise HTTPException(400, _why(request, e)) from e
 
 
 @app.post("/api/merge-pdfs")
@@ -707,7 +716,7 @@ def merge_pdfs(request: Request, files: list[UploadFile] = File(...)):
     try:
         out = toolconv.merge_pdfs(payload)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.merge_failed", detail=str(e)))
     name = "versocon_merged.pdf"
@@ -736,7 +745,7 @@ def split_pdf(
     try:
         out, pages, total = toolconv.split_pdf(data, start=start, end=end)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.pages_extract_failed", detail=str(e)))
     stem = Path(file.filename).stem or "pdf"
@@ -774,7 +783,7 @@ def rename_preview_endpoint(
     try:
         renamed = toolconv.rename_files(payload, mode=mode, value=value, start=start, step=step)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(request, e))
     mapping = [(o, n) for (o, _), (n, _) in zip(payload, renamed)]
     return {"mapping": [{"from": o, "to": n} for o, n in mapping]}
 
@@ -806,7 +815,7 @@ def rename_batch(
     try:
         renamed = toolconv.rename_preview(names, mode=mode, value=value, start=start, step=step)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(request, e))
     # Lo ZIP va su disco a blocchi: in RAM resta un solo blocco alla volta,
     # anche con centinaia di file grandi.
     fd, tmp = tempfile.mkstemp(prefix="rename-", suffix=".zip", dir=OUT_DIR)
@@ -984,7 +993,7 @@ def compress_image(
             data, out_format=fmt, quality=q, max_side=ms, target_bytes=tb
         )
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.compress_failed", detail=str(e)))
     ext = imgconv.output_ext(meta["format"])
@@ -1019,7 +1028,7 @@ def compress_pdf(
     try:
         out, meta = compconv.compress_pdf(data, level=level)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.pdf_compress_failed", detail=str(e)))
     stem = Path(name).stem or "pdf"
@@ -1077,7 +1086,7 @@ def pdf_to_text(
         else:
             raise HTTPException(501, T(request, "api.ocr_not_installed")) from e
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.extract_text_failed", detail=str(e)))
     if mode == "on" and warning is None:
@@ -1151,7 +1160,7 @@ def image_ocr(
     except exconv.OcrEngineMissingError as e:
         raise HTTPException(501, T(request, "api.ocr_not_installed")) from e
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.extract_text_failed", detail=str(e)))
 
@@ -1508,27 +1517,23 @@ def job_scan_clean(
     return {"id": job.id}
 
 
-def _expand_pages(data: bytes, pages_json: str) -> list[int]:
-    """Espande una lista pagine: "tutte"/""/lista JSON → lista 1-based completa/parziale."""
-    import json as _json
-    raw = (pages_json or "").strip()
-    if raw.lower() in ("", "tutte", "all", "*"):
-        return list(range(1, pdfeditconv.page_count(data) + 1))
-    out = _json.loads(raw)
-    if isinstance(out, int):
-        out = [out]
-    return out
+def _expand_pages(data: bytes, pages: str) -> list[int]:
+    """Pages from the form: JSON ("[1,3]") or as people write them ("1-3, 7")."""
+    raw = (pages or "").strip()
+    if raw[:1] in ("[", "{", '"'):
+        out = json.loads(raw)
+        return [out] if isinstance(out, int) else out
+    return pdfeditconv.parse_pages(raw, pdfeditconv.page_count(data))
 
 
 def _json_or_none(raw: str, field: str):
     """Parsa un campo Form JSON opzionale; None se vuoto."""
-    import json as _json
     raw = (raw or "").strip()
     if not raw:
         return None
     try:
-        return _json.loads(raw)
-    except _json.JSONDecodeError as e:
+        return json.loads(raw)
+    except json.JSONDecodeError as e:
         raise ValueError(f"{field}: JSON non valido") from e
 
 
@@ -1621,7 +1626,8 @@ _EDIT_ACTIONS = ("reorder", "delete", "rotate", "watermark", "signature",
                  "extract", "form", "protect", "unprotect", "searchable", "cleanup")
 
 
-def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes) -> tuple[str, bytes]:
+def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes,
+                    info: dict | None = None) -> tuple[str, bytes]:
     """Applica `f.action` ai `data` del PDF e ritorna `(action, pdf_bytes)`.
 
     Tutto in memoria. Errori come l'endpoint sincrono: ValueError → 400 con il
@@ -1630,15 +1636,14 @@ def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes) -> tuple[str,
     if act not in _EDIT_ACTIONS:
         raise HTTPException(400, T(request, "api.action_invalid", action=f.action))
 
-    import json
     try:
         if act == "reorder":
+            if not (f.order or "").strip():
+                raise ValueError(T(request, "api.order_invalid"))
             try:
-                order_list = json.loads(f.order) if f.order else None
+                order_list = _expand_pages(data, f.order)
             except json.JSONDecodeError as e:
                 raise ValueError(T(request, "api.order_invalid")) from e
-            if not order_list:
-                raise ValueError(T(request, "api.order_invalid"))
             out = pdfeditconv.reorder_pages(data, order_list)
         elif act == "delete":
             try:
@@ -1687,8 +1692,11 @@ def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes) -> tuple[str,
                                        icon=f.note_icon, color=f.color or "#e2382c")
         elif act == "ink":
             strokes = _json_or_none(f.ink_strokes, "strokes")
-            out = pdfeditconv.add_ink(data, f.page_num, strokes,
-                                      color=f.color or "#e2382c", width=f.text_size)
+            by_page = strokes if isinstance(strokes, dict) else {f.page_num: strokes}
+            out = data
+            for page, page_strokes in by_page.items():
+                out = pdfeditconv.add_ink(out, page, page_strokes,
+                                          color=f.color or "#e2382c", width=f.text_size)
         elif act == "stamp":
             out = pdfeditconv.add_stamp(data, f.page_num, f.text_body, f.x_pct, f.y_pct,
                                         w_pct=f.w_pct, h_pct=f.h_pct,
@@ -1700,8 +1708,11 @@ def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes) -> tuple[str,
                                        color=f.color or "#141210", font=f.font_family)
         elif act == "redact":
             rects = _json_or_none(f.redact_rects, "rects")
-            out = pdfeditconv.redact(data, needle=f.needle, rects=rects,
-                                     page=(f.page_num if rects else None), fill=f.redact_fill)
+            out, report = pdfeditconv.redact_with_report(
+                data, needle=f.needle, rects=rects,
+                page=(f.page_num if rects else None), fill=f.redact_fill)
+            if info is not None:
+                info["redaction"] = report
         elif act == "replace":
             out = pdfeditconv.find_replace(data, f.needle, f.replacement,
                                            pages=_expand_pages(data, f.pages), fill=f.replace_fill or None)
@@ -1763,7 +1774,7 @@ def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes) -> tuple[str,
     except pdfeditconv.CleanupEncryptedError as e:
         raise HTTPException(400, T(request, "api.pdf_cleanup_unlock")) from e
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(request, e))
     except HTTPException:
         raise
     except Exception as e:  # noqa: BLE001
@@ -1780,7 +1791,8 @@ def api_pdf_edit(request: Request, form: Annotated[PdfEditForm, Form()]):
     """Exécute l'un des outils de l'éditeur et enregistre le PDF résultat."""
     name = Path(form.file.filename or "").name
     data = _read_editor_pdf(request, form)
-    act, out = _apply_pdf_edit(request, form, data)
+    info: dict = {}
+    act, out = _apply_pdf_edit(request, form, data, info)
 
     suffix = {"reorder": "re", "delete": "del", "rotate": "rot",
               "watermark": "wm", "signature": "sig", "annotate": "anno",
@@ -1792,6 +1804,7 @@ def api_pdf_edit(request: Request, form: Annotated[PdfEditForm, Form()]):
               "searchable": "ocr", "cleanup": "clean"}[act]
     payload = _save_pdf_output(out, name, suffix)
     payload["action"] = act
+    payload.update(info)
     return payload
 
 
@@ -1817,7 +1830,7 @@ def api_pdf_edit_preview(request: Request, form: Annotated[PdfEditPreviewForm, F
         png, used, total = pdfeditconv.render_page_png(
             out, page=form.page, dpi=form.dpi, password=form.pdf_pw)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.editor_failed", detail=str(e)))
     return Response(content=png, media_type="image/png", headers={
@@ -1835,7 +1848,7 @@ def api_pdf_cleanup_info(request: Request, file: UploadFile = File(...)):
     except pdfeditconv.CleanupEncryptedError as e:
         raise HTTPException(400, T(request, "api.pdf_cleanup_unlock")) from e
     except ValueError as e:
-        raise HTTPException(400, str(e)) from e
+        raise HTTPException(400, _why(request, e)) from e
 
 
 @app.post("/api/pdf-form-fields")
@@ -1846,7 +1859,7 @@ def api_pdf_form_fields(request: Request, file: UploadFile = File(...)):
     try:
         return {"fields": pdfeditconv.form_fields(data)}
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.editor_failed", detail=str(e)))
 
@@ -1863,7 +1876,7 @@ def api_signature_generate(
     try:
         png = sconv.generate(name.strip(), style.lower(), max(24, min(600, size)), color)
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.sign_gen_failed", detail=str(e)))
     return Response(content=png, media_type="image/png",
