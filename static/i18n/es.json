@@ -669,5 +669,21 @@
   "table.numbers": "Reconocer números y fechas",
   "table.formulas_empty": "{n} fórmulas sin resultado guardado: abre el archivo en Excel, guárdalo y vuelve a intentarlo.",
   "office.detached": "Por seguridad, no se cargaron {n} contenidos vinculados a internet u otros archivos.",
-  "office.locked": "El documento está protegido con contraseña: quítala en Office y vuelve a intentarlo."
+  "office.locked": "El documento está protegido con contraseña: quítala en Office y vuelve a intentarlo.",
+  "err.options": "Revisa las opciones elegidas y vuelve a intentarlo.",
+  "err.unexpected": "el archivo tiene una estructura que no se puede leer.",
+  "err.text_empty": "Escribe primero el texto.",
+  "err.ink_empty": "Dibuja primero algo en la página.",
+  "err.redact_empty": "Escribe el texto que quieres ocultar o dibuja un recuadro.",
+  "err.margin_empty": "Escribe el encabezado o el pie de página.",
+  "err.pages_none": "Elige al menos una página.",
+  "err.signature_empty": "Añade primero la firma.",
+  "err.signature_big": "La imagen de la firma supera los 20 MB.",
+  "err.name_empty": "Escribe el nombre para firmar.",
+  "err.name_long": "El nombre es demasiado largo.",
+  "err.crop_small": "El área de recorte es demasiado pequeña: separa las esquinas.",
+  "err.gif_range": "El final debe ir después del inicio.",
+  "err.ocr_language": "El idioma «{lang}» no está instalado para reconocer texto.",
+  "app.close_unsaved": "Resultados sin descargar: {n}. Al cerrar VersoCon se eliminarán.\n\n¿Cerrar de todos modos?",
+  "pdf.edit.ink_color": "Color del pincel"
 }

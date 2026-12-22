@@ -669,5 +669,21 @@
   "table.numbers": "识别数字和日期",
   "table.formulas_empty": "{n} 个公式没有已保存的结果：请在 Excel 中打开并保存后重试。",
   "office.detached": "为安全起见，{n} 个链接到互联网或其他文件的内容未加载。",
-  "office.locked": "文档受密码保护：请在 Office 中移除密码后重试。"
+  "office.locked": "文档受密码保护：请在 Office 中移除密码后重试。",
+  "err.options": "请检查所选选项后重试。",
+  "err.unexpected": "无法读取该文件的结构。",
+  "err.text_empty": "请先输入文字。",
+  "err.ink_empty": "请先在页面上绘制。",
+  "err.redact_empty": "请输入要遮盖的文字或绘制方框。",
+  "err.margin_empty": "请输入页眉或页脚。",
+  "err.pages_none": "请至少选择一页。",
+  "err.signature_empty": "请先添加签名。",
+  "err.signature_big": "签名图片超过 20 MB。",
+  "err.name_empty": "请输入签名姓名。",
+  "err.name_long": "姓名过长。",
+  "err.crop_small": "裁剪区域太小：请将四角拉开。",
+  "err.gif_range": "结束时间必须晚于开始时间。",
+  "err.ocr_language": "未安装“{lang}”的文字识别语言。",
+  "app.close_unsaved": "尚未下载的结果：{n}。关闭 VersoCon 后将被删除。\n\n仍要关闭吗？",
+  "pdf.edit.ink_color": "画笔颜色"
 }

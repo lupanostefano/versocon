@@ -421,7 +421,7 @@ def video_to_gif(
     if end is not None and float(end) <= 0:
         raise ValueError("fine GIF deve essere > 0")
     if end is not None and start is not None and float(end) <= float(start):
-        raise ValueError("fine GIF deve essere maggiore dell'inizio")
+        raise UserError("err.gif_range", "fine GIF deve essere maggiore dell'inizio")
 
     ff = _find_ffmpeg_or_raise()
     info = _probe(ff, str(src_path))

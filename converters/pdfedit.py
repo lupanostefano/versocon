@@ -364,7 +364,7 @@ def watermark_text(
     corner ∈ {tl,tr,bl,br,center}; font_size pt; opacity 0..1; rotate ∈ {0,90,180,−90}.
     Se il testo non entra nella pagina, la dimensione viene ridotta per farlo entrare."""
     if not (text or "").strip():
-        raise ValueError("Testo watermark vuoto")
+        raise UserError("err.text_empty", "Testo watermark vuoto")
     if corner not in _WATERMARK_CORNERS:
         raise ValueError(f"Angolo watermark non valido: {corner!r}")
     if int(rotate) not in {0, 90, 180, -90}:
@@ -451,15 +451,15 @@ def add_signature(
     """Aggiunge una firma in immagine su una pagina (1-based).
     `width` = larghezza in POLLCI della firma (default 2in); corner ∈ angoli."""
     if not signature_image:
-        raise ValueError("Immagine firma vuota")
+        raise UserError("err.signature_empty", "Immagine firma vuota")
     if len(signature_image) > MAX_IMAGE_BYTES:
-        raise ValueError("Immagine firma supera i 20 MB")
+        raise UserError("err.signature_big", "Immagine firma supera i 20 MB")
     # normalizza in PNG se serve (PIL)
     try:
         im = open_image(io.BytesIO(signature_image))
         im.load()
     except Exception as e:  # noqa: BLE001
-        raise ValueError(f"Immagine firma non valida: {e}")
+        raise UserError("err.image_unreadable", f"Immagine firma non valida: {e}") from e
     if im.mode not in ("RGB", "RGBA"):
         im = im.convert("RGBA")
     buf = io.BytesIO()
@@ -513,14 +513,14 @@ def _derotate_page(page: "pymupdf.Page") -> None:
 def _to_rgba(image: bytes) -> Image.Image:
     """Normalizza `image` in RGBA validato (solleva ValueError se non è immagine)."""
     if not image:
-        raise ValueError("Immagine firma vuota")
+        raise UserError("err.signature_empty", "Immagine firma vuota")
     if len(image) > MAX_IMAGE_BYTES:
-        raise ValueError("Immagine firma supera i 20 MB")
+        raise UserError("err.signature_big", "Immagine firma supera i 20 MB")
     try:
         im = open_image(io.BytesIO(image))
         im.load()
     except Exception as e:  # noqa: BLE001
-        raise ValueError(f"Immagine firma non valida: {e}")
+        raise UserError("err.image_unreadable", f"Immagine firma non valida: {e}") from e
     if im.mode != "RGBA":
         im = im.convert("RGBA")
     return im
@@ -763,7 +763,7 @@ def annotate_text(data: bytes, page: int, needle: str, kind: str = "highlight",
     if kind not in _ANNOT_KINDS:
         raise ValueError(f"Tipo annotazione non valido: {kind!r} (attesi {sorted(_ANNOT_KINDS)})")
     if not (needle or "").strip():
-        raise ValueError("Testo da annotare vuoto")
+        raise UserError("err.text_empty", "Testo da annotare vuoto")
     doc = _open(data)
     p = _norm_page(page, doc.page_count)
     pg = doc[p - 1]
@@ -788,7 +788,7 @@ def add_note(data: bytes, page: int, x_pct: float, y_pct: float, text: str,
              icon: str = "Note", color: str = "#e2382c") -> bytes:
     """Aggiunge una nota a fumetto nel punto (x_pct, y_pct) della pagina."""
     if not (text or "").strip():
-        raise ValueError("Testo nota vuoto")
+        raise UserError("err.text_empty", "Testo nota vuoto")
     if icon not in _NOTE_ICONS:
         raise ValueError(f"Icona nota non valida: {icon!r} (attese {sorted(_NOTE_ICONS)})")
     doc = _open(data)
@@ -805,7 +805,7 @@ def add_note(data: bytes, page: int, x_pct: float, y_pct: float, text: str,
 def add_ink(data: bytes, page: int, strokes, color: str = "#e2382c", width: float = 2.0) -> bytes:
     """Disegna tratti a penna. `strokes` = lista di tratti, ognuno lista di [x_pct,y_pct]."""
     if not isinstance(strokes, (list, tuple)) or not strokes:
-        raise ValueError("Nessun tratto penna da disegnare")
+        raise UserError("err.ink_empty", "Nessun tratto penna da disegnare")
     doc = _open(data)
     p = _norm_page(page, doc.page_count)
     pg = doc[p - 1]
@@ -835,7 +835,7 @@ def add_stamp(data: bytes, page: int, text: str, x_pct: float, y_pct: float,
               color: str = "#e2382c", font_size: float = 14.0, rotate: int = 0) -> bytes:
     """Aggiunge un timbro di testo (riquadro bordato) ruotabile di 0/90/180/270."""
     if not (text or "").strip():
-        raise ValueError("Testo timbro vuoto")
+        raise UserError("err.text_empty", "Testo timbro vuoto")
     try:
         rot = int(rotate)
     except (TypeError, ValueError):
@@ -868,7 +868,7 @@ def add_text(data: bytes, page: int, text: str, x_pct: float, y_pct: float,
     nemmeno ridotto, viene inserito su una sola riga.
     """
     if not (text or "").strip():
-        raise ValueError("Testo vuoto")
+        raise UserError("err.text_empty", "Testo vuoto")
     f = (font or "helv").strip().lower()
     if f not in _BASE14:
         raise ValueError(f"Font non valido: {font!r} (attesi {sorted(_BASE14)})")
@@ -901,7 +901,7 @@ def redact_with_report(data: bytes, needle: str = "", rects=None, page=None,
     """
     needle = (needle or "").strip()
     if not needle and not rects:
-        raise ValueError("Specifica un testo da redigere o dei rettangoli")
+        raise UserError("err.redact_empty", "Specifica un testo da redigere o dei rettangoli")
     if rects and not isinstance(rects, dict):
         if page is None:
             raise ValueError("I rettangoli di redazione richiedono una pagina")
@@ -944,7 +944,7 @@ def find_replace(data: bytes, needle: str, replacement: str, pages=None,
     """
     needle = (needle or "")
     if not needle.strip():
-        raise ValueError("Testo da cercare vuoto")
+        raise UserError("err.text_empty", "Testo da cercare vuoto")
     replacement = replacement or ""
     doc = _open(data)
     n = doc.page_count
@@ -1031,7 +1031,7 @@ def header_footer(data: bytes, header: str = "", footer: str = "",
                   date: str = "") -> bytes:
     """Intestazione/piè di pagina. Placeholder: {page}, {pages}, {date}."""
     if not (header or "").strip() and not (footer or "").strip():
-        raise ValueError("Specifica almeno l'intestazione o il piè di pagina")
+        raise UserError("err.margin_empty", "Specifica almeno l'intestazione o il piè di pagina")
     position = (position or "center").strip().lower()
     if position not in ("left", "center", "right"):
         raise ValueError(f"Posizione non valida: {position!r} (attese left/center/right)")
@@ -1083,7 +1083,7 @@ def extract_pages(data: bytes, pages) -> bytes:
     doc = _open(data)
     idxs = _norm_list(pages, doc.page_count, "pages")
     if not idxs:
-        raise ValueError("Nessuna pagina da estrarre")
+        raise UserError("err.pages_none", "Nessuna pagina da estrarre")
     keep_pages(doc, idxs)
     return _save(doc)
 
@@ -1246,12 +1246,7 @@ def protect(
 
 def unprotect(data: bytes, password: str = "") -> bytes:
     """Rimuove la cifratura dopo aver verificato la password richiesta."""
-    if not data:
-        raise ValueError("PDF vuoto")
-    try:
-        doc = pymupdf.Document(stream=data, filetype="pdf")
-    except Exception as e:  # noqa: BLE001
-        raise ValueError(f"PDF non valido: {e}")
+    doc = _open(data, allow_locked=True)
     try:
         if doc.xref_get_key(-1, "Encrypt")[0] == "null":
             return bytes(data)

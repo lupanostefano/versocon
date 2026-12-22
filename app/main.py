@@ -123,7 +123,18 @@ def _why(where: Request | str, error: Exception) -> str:
         params = {name: _why(lang, value) if isinstance(value, UserError) else value
                   for name, value in error.params.items()}
         return t_lang(lang, error.key, params)
-    return str(error)
+    # Controlli tecnici che l'interfaccia non fa scattare: il testo è italiano.
+    _LOG.warning("richiesta rifiutata: %s", error)
+    lang = where if isinstance(where, str) else lang_of(where)
+    return str(error) if lang == "it" else t_lang(lang, "err.options")
+
+
+def _unexpected(where: Request | str, error: Exception) -> str:
+    """Testo per un guasto imprevisto: i dettagli tecnici vanno nel registro."""
+    if isinstance(error, UserError):
+        return _why(where, error)
+    _LOG.error("errore imprevisto", exc_info=error)
+    return t_lang(where if isinstance(where, str) else lang_of(where), "err.unexpected")
 
 
 def _read_capped(uf: UploadFile, limit: int) -> bytes:
@@ -351,6 +362,8 @@ def download_file(request: Request, name: str):
     p = safe_child(OUT_DIR, name)
     if p is None or not p.is_file():
         raise HTTPException(404, T(request, "api.file_not_found"))
+    if request.headers.get("sec-fetch-dest") != "image":  # le miniature non sono download
+        _UNSAVED.pop(p.name, None)
     return FileResponse(p, filename=p.name)
 
 
@@ -388,6 +401,8 @@ def download_selected_zip(request: Request, names: list[str] = Form(...)):
     except Exception:
         archive.unlink(missing_ok=True)
         raise
+    for path in paths:
+        _UNSAVED.pop(path.name, None)
     return FileResponse(
         archive, media_type="application/zip", filename="versocon.zip",
         background=BackgroundTask(archive.unlink, missing_ok=True),
@@ -424,7 +439,7 @@ def convert_pdf_to_images(
             (OUT_DIR / entry["name"]).unlink(missing_ok=True)
         if isinstance(e, UserError):
             raise HTTPException(400, _why(request, e)) from e
-        raise HTTPException(400, T(request, "api.pdf_unreadable", detail=str(e))) from e
+        raise HTTPException(400, T(request, "api.pdf_unreadable", detail=_unexpected(request, e))) from e
     if not results:
         raise HTTPException(422, T(request, "api.no_pages_found"))
     return {"results": results, "pages": len(results)}
@@ -463,7 +478,7 @@ def convert_images_to_pdf(
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001 - PDF generation failure
-        raise HTTPException(500, T(request, "api.pdf_gen_failed", detail=str(e)))
+        raise HTTPException(500, T(request, "api.pdf_gen_failed", detail=_unexpected(request, e)))
     return {
         "results": [_save_named_output("versocon.pdf", "", "pdf", out)],
         "images": len(payload),
@@ -535,7 +550,7 @@ def _video_convert_run(lang: str, src: Path, src_name: str, fmt: str, crf,
         except ValueError as e:
             raise HTTPException(400, _why(lang, e))
         except Exception as e:  # noqa: BLE001 - failure generica di transcode
-            raise HTTPException(500, t_lang(lang, "api.transcode_failed", detail=str(e)))
+            raise HTTPException(500, t_lang(lang, "api.transcode_failed", detail=_unexpected(lang, e)))
 
     return _video_run(src_name, src, out_ext, task)
 
@@ -562,7 +577,7 @@ def _video_audio_run(lang: str, src: Path, src_name: str, fmt: str,
         except ValueError as e:
             raise HTTPException(400, _why(lang, e))
         except Exception as e:  # noqa: BLE001 - failure generica di estrazione
-            raise HTTPException(500, t_lang(lang, "api.audio_extract_failed", detail=str(e)))
+            raise HTTPException(500, t_lang(lang, "api.audio_extract_failed", detail=_unexpected(lang, e)))
 
     return _video_run(src_name, src, out_ext, task)
 
@@ -584,7 +599,7 @@ def _video_gif_run(lang: str, src: Path, src_name: str, fps, width, start, end,
         except ValueError as e:
             raise HTTPException(400, _why(lang, e))
         except Exception as e:  # noqa: BLE001 - failure generica GIF
-            raise HTTPException(500, t_lang(lang, "api.gif_create_failed", detail=str(e)))
+            raise HTTPException(500, t_lang(lang, "api.gif_create_failed", detail=_unexpected(lang, e)))
 
     return _video_run(src_name, src, "gif", task)
 
@@ -681,7 +696,7 @@ def merge_pdfs(request: Request, files: list[UploadFile] = File(...)):
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(500, T(request, "api.merge_failed", detail=str(e)))
+        raise HTTPException(500, T(request, "api.merge_failed", detail=_unexpected(request, e)))
     return {
         "results": [_save_named_output("versocon_merged.pdf", "", "pdf", out)],
         "inputs": len(payload),
@@ -710,7 +725,7 @@ def split_pdf(
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(500, T(request, "api.pages_extract_failed", detail=str(e)))
+        raise HTTPException(500, T(request, "api.pages_extract_failed", detail=_unexpected(request, e)))
     name = Path(file.filename or "").name
     return {
         "results": [_save_named_output(name, f"_pag{label}", "pdf", out) for label, out in parts],
@@ -815,8 +830,18 @@ def _reserve_output(name: str, suffix: str, ext: str) -> Path:
             n += 1
 
 
+# Risultati non ancora scaricati {file: sorgente}: alla chiusura verrebbero persi.
+_UNSAVED: dict[str, str] = {}
+
+
+def unsaved_results() -> int:
+    """Quanti risultati di questa sessione non sono mai stati scaricati."""
+    return sum((OUT_DIR / name).is_file() for name in list(_UNSAVED))
+
+
 def _output_entry(dst: Path, src: str) -> dict:
     """Result as the interface expects it, with a link that survives any name."""
+    _UNSAVED[dst.name] = src
     return {
         "name": dst.name, "src": src, "size": dst.stat().st_size,
         "download": f"/api/file/{urllib.parse.quote(dst.name, safe='')}",
@@ -968,7 +993,7 @@ def compress_image(
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(500, T(request, "api.compress_failed", detail=str(e)))
+        raise HTTPException(500, T(request, "api.compress_failed", detail=_unexpected(request, e)))
     ext = imgconv.output_ext(meta["format"])
     entry = _save_named_output(name, "_c", ext, out)
     src_size = len(data)
@@ -1003,7 +1028,7 @@ def compress_pdf(
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(500, T(request, "api.pdf_compress_failed", detail=str(e)))
+        raise HTTPException(500, T(request, "api.pdf_compress_failed", detail=_unexpected(request, e)))
     entry = _save_named_output(name, f"_c-{meta['level']}", "pdf", out)
     src_size = len(data)
     saved_pct = round(100 - (len(out) / src_size * 100)) if src_size else 0
@@ -1052,7 +1077,7 @@ def pdf_to_text(
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(500, T(request, "api.extract_text_failed", detail=str(e)))
+        raise HTTPException(500, T(request, "api.extract_text_failed", detail=_unexpected(request, e)))
     if mode == "on" and warning is None:
         # OCR forzato su pagine che hanno già testo: quello nativo è esatto, l'OCR no.
         native = sum(1 for t in exconv.page_texts(data) if t.strip())
@@ -1085,7 +1110,7 @@ def image_ocr(
     request: Request,
     file: UploadFile = File(...),
     mode: str = Form("text"),
-    lang: str = Form("it"),
+    lang: str = Form("ita"),
 ):
     """OCR di un'immagine (foto o scansione).
 
@@ -1104,7 +1129,7 @@ def image_ocr(
     m = (mode or "text").strip().lower()
     if m not in ("text", "pdf"):
         raise HTTPException(400, T(request, "api.ocr_output_invalid", mode=mode))
-    ocr_lang = (lang or "it").strip() or "eng"
+    ocr_lang = (lang or "ita").strip() or "eng"
     try:
         if m == "text":
             text = exconv.ocr_image_file(data, lang=ocr_lang)
@@ -1115,7 +1140,7 @@ def image_ocr(
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(500, T(request, "api.extract_text_failed", detail=str(e)))
+        raise HTTPException(500, T(request, "api.extract_text_failed", detail=_unexpected(request, e)))
 
     if m == "text":
         entry = _save_named_output(name, "", "txt", text.encode("utf-8"))
@@ -1225,7 +1250,7 @@ def _scan_clean_core(
             results.append({"name": name, "error": _why(lang, e)})
             continue
         except Exception as e:  # noqa: BLE001 - errore per-file riportato alla UI
-            results.append({"name": name, "error": t_lang(lang, "api.scan_clean_failed", detail=str(e))})
+            results.append({"name": name, "error": t_lang(lang, "api.scan_clean_failed", detail=_unexpected(lang, e))})
             continue
         results.append(_save_named_output(name, "_clean", ext, out))
         report(progress, i + 1, total, "files")
@@ -1483,6 +1508,9 @@ def _json_or_none(raw: str, field: str):
 
 def _save_pdf_output(out: bytes, name: str, suffix: str) -> dict:
     """Salva il PDF modificato in OUT_DIR con nome univoco e payload standard."""
+    # Ogni modifica contiene le precedenti: resta da salvare solo l'ultima.
+    for earlier in [saved for saved, src in list(_UNSAVED.items()) if src == name]:
+        _UNSAVED.pop(earlier, None)
     return {"results": [_save_named_output(name, f"_{suffix}", "pdf", out)]}
 
 
@@ -1557,7 +1585,7 @@ class PdfEditForm(BaseModel):
     allow_print: bool = True
     allow_copy: bool = True
     allow_modify: bool = False
-    ocr_lang: str = "it"
+    ocr_lang: str = "ita"
     ocr_dpi: int = 200
     cleanup_metadata: bool = True
     cleanup_attachments: bool = True
@@ -1705,7 +1733,7 @@ def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes,
                 raise ValueError(T(request, "api.pages_invalid")) from e
             try:
                 out = exconv.searchable_pdf(
-                    data, lang=((f.ocr_lang or "it").strip() or "eng"),
+                    data, lang=((f.ocr_lang or "ita").strip() or "eng"),
                     dpi=f.ocr_dpi, pages=pg,
                 )
             except exconv.OcrEngineMissingError as e:
@@ -1722,7 +1750,7 @@ def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes,
     except HTTPException:
         raise
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(500, T(request, "api.editor_failed", detail=str(e)))
+        raise HTTPException(500, T(request, "api.editor_failed", detail=_unexpected(request, e)))
     return act, out
 
 
@@ -1776,7 +1804,7 @@ def api_pdf_edit_preview(request: Request, form: Annotated[PdfEditPreviewForm, F
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(500, T(request, "api.editor_failed", detail=str(e)))
+        raise HTTPException(500, T(request, "api.editor_failed", detail=_unexpected(request, e)))
     return Response(content=png, media_type="image/png", headers={
         "X-Page": str(used), "X-Pages": str(total), "X-Action": act,
         "Cache-Control": "no-store",
@@ -1805,7 +1833,7 @@ def api_pdf_form_fields(request: Request, file: UploadFile = File(...)):
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(500, T(request, "api.editor_failed", detail=str(e)))
+        raise HTTPException(500, T(request, "api.editor_failed", detail=_unexpected(request, e)))
 
 
 @app.post("/api/signature-generate")
@@ -1822,7 +1850,7 @@ def api_signature_generate(
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(500, T(request, "api.sign_gen_failed", detail=str(e)))
+        raise HTTPException(500, T(request, "api.sign_gen_failed", detail=_unexpected(request, e)))
     return Response(content=png, media_type="image/png",
                     headers={"Content-Disposition": 'attachment; filename="firm.png"'})
 

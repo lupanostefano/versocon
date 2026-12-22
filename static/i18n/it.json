@@ -690,5 +690,21 @@
   "table.numbers": "Riconosci numeri e date",
   "table.formulas_empty": "{n} formule senza risultato salvato: apri il file in Excel, salvalo e riprova.",
   "office.detached": "{n} contenuti collegati a internet o ad altri file non sono stati caricati, per sicurezza.",
-  "office.locked": "Il documento è protetto da password: togli la password in Office e riprova."
+  "office.locked": "Il documento è protetto da password: togli la password in Office e riprova.",
+  "err.options": "Controlla le opzioni scelte e riprova.",
+  "err.unexpected": "il file ha una struttura che non riesco a leggere.",
+  "err.text_empty": "Scrivi prima il testo.",
+  "err.ink_empty": "Disegna prima qualcosa sulla pagina.",
+  "err.redact_empty": "Scrivi il testo da censurare o disegna un riquadro.",
+  "err.margin_empty": "Scrivi l'intestazione o il piè di pagina.",
+  "err.pages_none": "Scegli almeno una pagina.",
+  "err.signature_empty": "Aggiungi prima la firma.",
+  "err.signature_big": "L'immagine della firma supera i 20 MB.",
+  "err.name_empty": "Scrivi il nome da firmare.",
+  "err.name_long": "Il nome è troppo lungo.",
+  "err.crop_small": "L'area da ritagliare è troppo piccola: allontana gli angoli.",
+  "err.gif_range": "La fine deve venire dopo l'inizio.",
+  "err.ocr_language": "La lingua «{lang}» non è installata per il riconoscimento del testo.",
+  "app.close_unsaved": "Risultati non ancora scaricati: {n}. Chiudendo VersoCon verranno eliminati.\n\nVuoi chiudere lo stesso?",
+  "pdf.edit.ink_color": "Colore pennello"
 }

@@ -215,11 +215,11 @@ def crop_perspective(bgr, corners):
     h, w = bgr.shape[:2]
     src = np.float32([[x * w / 100.0, y * h / 100.0] for x, y in pts])
     if abs(cv2.contourArea(src)) < 0.005 * w * h:
-        raise ValueError("area di ritaglio troppo piccola")
+        raise UserError("err.crop_small", "area di ritaglio troppo piccola")
     tw = max(np.linalg.norm(src[1] - src[0]), np.linalg.norm(src[2] - src[3]))
     th = max(np.linalg.norm(src[3] - src[0]), np.linalg.norm(src[2] - src[1]))
     if tw < 50 or th < 50:
-        raise ValueError("ritaglio troppo piccolo")
+        raise UserError("err.crop_small", "ritaglio troppo piccolo")
     dst = np.float32([[0, 0], [tw - 1, 0], [tw - 1, th - 1], [0, th - 1]])
     m = cv2.getPerspectiveTransform(src, dst)
     return cv2.warpPerspective(bgr, m, (int(round(tw)), int(round(th))))

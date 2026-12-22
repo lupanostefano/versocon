@@ -688,5 +688,21 @@
   "table.numbers": "Recognize numbers and dates",
   "table.formulas_empty": "{n} formulas have no saved result: open the file in Excel, save it and try again.",
   "office.detached": "For safety, {n} items linked to the internet or other files were not loaded.",
-  "office.locked": "The document is password-protected: remove the password in Office and try again."
+  "office.locked": "The document is password-protected: remove the password in Office and try again.",
+  "err.options": "Check the chosen options and try again.",
+  "err.unexpected": "the file has a structure that cannot be read.",
+  "err.text_empty": "Enter the text first.",
+  "err.ink_empty": "Draw something on the page first.",
+  "err.redact_empty": "Enter the text to redact or draw a box.",
+  "err.margin_empty": "Enter a header or a footer.",
+  "err.pages_none": "Choose at least one page.",
+  "err.signature_empty": "Add the signature first.",
+  "err.signature_big": "The signature image is larger than 20 MB.",
+  "err.name_empty": "Enter the name to sign.",
+  "err.name_long": "The name is too long.",
+  "err.crop_small": "The crop area is too small: move the corners apart.",
+  "err.gif_range": "The end must come after the start.",
+  "err.ocr_language": "The language “{lang}” is not installed for text recognition.",
+  "app.close_unsaved": "Results not downloaded yet: {n}. Closing VersoCon will delete them.\n\nClose anyway?",
+  "pdf.edit.ink_color": "Brush color"
 }

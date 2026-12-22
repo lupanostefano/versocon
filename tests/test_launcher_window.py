@@ -14,6 +14,12 @@ import pytest
 import run
 
 
+class _Handlers(list):
+    def __iadd__(self, handler):
+        self.append(handler)
+        return self
+
+
 class _FakeWebview(types.ModuleType):
     def __init__(self) -> None:
         super().__init__("webview")
@@ -24,7 +30,8 @@ class _FakeWebview(types.ModuleType):
 
     def create_window(self, *args, **kwargs):
         self.calls.append({"args": args, **kwargs})
-        return types.SimpleNamespace()
+        self.window = types.SimpleNamespace(events=types.SimpleNamespace(closing=_Handlers()))
+        return self.window
 
     def start(self, *args, **kwargs) -> None:
         self.started = True
@@ -39,6 +46,7 @@ def test_finestra_desktop_massimizzata_e_larga(monkeypatch, tmp_path):
     rc = run._open_ui("http://127.0.0.1:1/", force_browser=False)
 
     assert rc == 0 and fake.started
+    assert len(fake.window.events.closing) == 1, "manca la conferma prima di perdere i risultati"
     assert len(fake.calls) == 1
     call = fake.calls[0]
     assert call.get("maximized") is True, "la finestra deve aprirsi massimizzata"

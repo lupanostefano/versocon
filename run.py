@@ -44,10 +44,11 @@ import uvicorn  # noqa: E402  (dopo la guardia su sys.stdout/stderr)
 
 _APP_IMPORT_ERROR: Exception | None = None
 try:
-    from app.main import app  # noqa: E402,F401
+    from app.main import app, unsaved_results  # noqa: E402,F401
     from app import store_updates, update
     from app.desktop_engines import EnginePicker, restore_engines
-    from app.preferences import user_preferences_path
+    from app.i18n import t_lang
+    from app.preferences import read_preferences, user_preferences_path
 except Exception as _e:  # noqa: BLE001
     # Non deve uscire un traceback grezzo di PyInstaller: senza questa guardia
     # una DLL bloccata (es. criterio di controllo applicazioni di Windows)
@@ -94,6 +95,24 @@ def _show_error_dialog(title: str, text: str) -> None:
         ctypes.windll.user32.MessageBoxW(0, text, title, 0x10)  # MB_ICONERROR
     except Exception:  # noqa: BLE001
         pass
+
+
+def _may_close(window) -> bool:
+    """Ask before closing when results would be lost: they live only in this session."""
+    count = unsaved_results()
+    if not count or sys.platform != "win32":
+        return True
+    import ctypes
+
+    lang = read_preferences(app.state.preferences_path).language or "it"
+    try:
+        owner = window.native.Handle.ToInt64()
+    except Exception:  # noqa: BLE001 - the question matters more than its position
+        owner = 0
+    # MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2: Enter keeps the window open.
+    answer = ctypes.windll.user32.MessageBoxW(
+        ctypes.c_void_p(owner), t_lang(lang, "app.close_unsaved", n=count), "VersoCon", 0x4 | 0x30 | 0x100)
+    return answer != 7  # IDNO
 
 
 def _startup_failure_text(err: Exception) -> str:
@@ -148,6 +167,7 @@ def _open_ui(url: str, force_browser: bool) -> int:
             window = webview.create_window("VersoCon", url, width=1280, height=860,
                                            maximized=True, background_color="#f7f2e9", js_api=picker)
             picker._window = window
+            window.events.closing += lambda: _may_close(window)
             if update.is_store_edition():
                 window.events.shown += lambda: store_updates.bind_window(window.native)
             try:

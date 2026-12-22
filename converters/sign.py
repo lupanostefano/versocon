@@ -25,6 +25,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from .errors import UserError
+
 ROOT = Path(__file__).resolve().parent.parent
 FONTS_DIR = ROOT / "assets" / "fonts"
 
@@ -86,7 +88,7 @@ def _initials(name: str) -> str:
             continue
         letters.append(first.upper())
     if not letters:
-        raise ValueError("Nome senza iniziali valide")
+        raise UserError("err.name_empty", "Nome senza iniziali valide")
     return ".".join(letters) + "."
 
 
@@ -145,9 +147,9 @@ def generate(
     """
     name = (name or "").strip()
     if not name:
-        raise ValueError("Nome firmato vuoto")
+        raise UserError("err.name_empty", "Nome firmato vuoto")
     if len(name) > 240:
-        raise ValueError("Nome troppo lungo (max 240 char)")
+        raise UserError("err.name_long", "Nome troppo lungo (max 240 char)")
     height = int(max(20, min(2048, height or _HEIGHT_PX)))
     ink = _hex_to_rgba(color)
 

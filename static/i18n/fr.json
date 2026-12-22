@@ -669,5 +669,21 @@
   "table.numbers": "Reconnaître nombres et dates",
   "table.formulas_empty": "{n} formules sans résultat enregistré : ouvrez le fichier dans Excel, enregistrez-le et réessayez.",
   "office.detached": "Par sécurité, {n} contenus liés à internet ou à d'autres fichiers n'ont pas été chargés.",
-  "office.locked": "Le document est protégé par mot de passe : retirez-le dans Office et réessayez."
+  "office.locked": "Le document est protégé par mot de passe : retirez-le dans Office et réessayez.",
+  "err.options": "Vérifiez les options choisies et réessayez.",
+  "err.unexpected": "la structure du fichier est illisible.",
+  "err.text_empty": "Saisissez d'abord le texte.",
+  "err.ink_empty": "Dessinez d'abord quelque chose sur la page.",
+  "err.redact_empty": "Saisissez le texte à masquer ou dessinez un cadre.",
+  "err.margin_empty": "Saisissez l'en-tête ou le pied de page.",
+  "err.pages_none": "Choisissez au moins une page.",
+  "err.signature_empty": "Ajoutez d'abord la signature.",
+  "err.signature_big": "L'image de la signature dépasse 20 Mo.",
+  "err.name_empty": "Saisissez le nom à signer.",
+  "err.name_long": "Le nom est trop long.",
+  "err.crop_small": "La zone à recadrer est trop petite : écartez les coins.",
+  "err.gif_range": "La fin doit être après le début.",
+  "err.ocr_language": "La langue « {lang} » n'est pas installée pour la reconnaissance de texte.",
+  "app.close_unsaved": "Résultats non téléchargés : {n}. Ils seront supprimés à la fermeture de VersoCon.\n\nFermer quand même ?",
+  "pdf.edit.ink_color": "Couleur du pinceau"
 }

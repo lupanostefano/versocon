@@ -348,9 +348,9 @@
             <option value="webp">WebP</option>
           </select>
         </label>
-        <label data-i18n-text="pdf.q">Qualità <span id="pdfQVal" class="ctl-val">90</span></label>
+        <label for="pdfQ" data-i18n-text="pdf.q">Qualità <span id="pdfQVal" class="ctl-val">90</span></label>
         <input type="range" id="pdfQ" min="1" max="100" value="90" step="1" class="slider grow" />
-        <label data-i18n-text="pdf.dpi">DPI <span id="pdfDpiVal" class="ctl-val">150</span></label>
+        <label for="pdfDpi" data-i18n-text="pdf.dpi">DPI <span id="pdfDpiVal" class="ctl-val">150</span></label>
         <input type="number" id="pdfDpi" min="72" max="600" value="150" step="8" class="numin" />
       </div>
       <div class="outrow">
@@ -363,7 +363,7 @@
       <button class="btn btn-ghost" type="button" data-file-picker="imgToPdfIn" data-i18n="btn.images">Scegli immagini (in ordine)</button>
       <input type="file" id="imgToPdfIn" multiple accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif,.heic,.heif" hidden />
       <div class="ctlrow">
-        <label data-i18n="pdf.maxside">Max lato (px)</label>
+        <label for="imgToPdfMaxSide" data-i18n="pdf.maxside">Max lato (px)</label>
         <input type="number" id="imgToPdfMaxSide" min="0" step="1" placeholder="nessuno" class="numin"
                data-i18n-attr="placeholder:ctl.maxside_ph" />
         <span class="hint" data-i18n="pdf.maxside_hint">0 o vuoto = niente ridimensionamento</span>
@@ -509,7 +509,7 @@
       <button class="btn btn-ghost" type="button" data-file-picker="edPdfIn" data-i18n="btn.pdf">Scegli PDF</button>
       <input type="file" id="edPdfIn" accept="application/pdf,.pdf" hidden />
       <div class="ctlrow">
-        <label data-i18n="pdf.edit.action">Azione</label>
+        <label for="edAction" data-i18n="pdf.edit.action">Azione</label>
         <select id="edAction" class="grow ed-action-sel" tabindex="-1">
           <option value="rotate" selected data-i18n="pdf.edit.rotate">🔄 Ruota pagine</option>
           <option value="delete" data-i18n="pdf.edit.delete">🗑 Elimina pagine</option>
@@ -539,14 +539,14 @@
       <div class="ed-blocks" id="edBlocksHost">
 
       <div class="ctlrow" id="edBlock-reorder" hidden>
-        <label data-i18n="pdf.edit.reorder_label">Nuovo ordine</label>
+        <label for="edReOrder" data-i18n="pdf.edit.reorder_label">Nuovo ordine</label>
         <input type="text" id="edReOrder" placeholder="es. 3,1,2" class="numin grow"
                data-i18n-attr="placeholder:pdf.edit.reorder_ph" />
         <span class="hint" data-i18n="pdf.edit.reorder_hint">Permutazione 1-based dei N° pagina, nella nuova sequenza (es. 3 pagine: 3,1,2).</span>
       </div>
 
       <div class="ctlrow" id="edBlock-rotate">
-        <label data-i18n="pdf.edit.pages">Pagine</label>
+        <label for="edRotPages" data-i18n="pdf.edit.pages">Pagine</label>
         <input type="text" id="edRotPages" value="" placeholder="tutte | 1 | 1,3,5" class="numin grow"
                data-i18n-attr="placeholder:pdf.edit.pages_ph" />
         <button class="btn btn-ghost ed-rot-btn" id="edRotLeft" type="button"
@@ -558,16 +558,16 @@
       </div>
 
       <div class="ctlrow" id="edBlock-delete" hidden>
-        <label data-i18n="pdf.edit.del_pages">Pagine da eliminare</label>
+        <label for="edDelPages" data-i18n="pdf.edit.del_pages">Pagine da eliminare</label>
         <input type="text" id="edDelPages" placeholder="es. 2 o 1,3" class="numin grow"
                data-i18n-attr="placeholder:pdf.edit.del_ph" />
         <span class="hint" data-i18n="pdf.edit.del_hint">N° pagina 1-based; separa le virgole senza spazi.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-watermark" hidden>
-        <label data-i18n="pdf.edit.wm_text">Testo</label>
+        <label for="edWmText" data-i18n="pdf.edit.wm_text">Testo</label>
         <input type="text" id="edWmText" value="CONFIDENZIALE" class="numin grow" />
-        <label data-i18n="pdf.edit.wm_pos">Posizione</label>
+        <label for="edWmCorner" data-i18n="pdf.edit.wm_pos">Posizione</label>
         <select id="edWmCorner">
           <option value="center" selected data-i18n="pdf.edit.wm_center">Centro</option>
           <option value="br" data-i18n="pdf.edit.wm_br">In basso a destra</option>
@@ -575,11 +575,11 @@
           <option value="tl" data-i18n="pdf.edit.wm_tl">In alto a sinistra</option>
           <option value="tr" data-i18n="pdf.edit.wm_tr">In alto a destra</option>
         </select>
-        <label data-i18n-text="pdf.edit.wm_size">Grandezza <span id="edWmSizeVal" class="ctl-val">48</span></label>
+        <label for="edWmSize" data-i18n-text="pdf.edit.wm_size">Grandezza <span id="edWmSizeVal" class="ctl-val">48</span></label>
         <input type="range" id="edWmSize" min="10" max="160" value="48" step="4" class="slider grow" />
-        <label data-i18n-text="pdf.edit.wm_op">Opacità <span id="edWmOpVal" class="ctl-val">20</span></label>
+        <label for="edWmOpacity" data-i18n-text="pdf.edit.wm_op">Opacità <span id="edWmOpVal" class="ctl-val">20</span></label>
         <input type="range" id="edWmOpacity" min="5" max="100" value="20" step="5" class="slider grow" />
-        <label data-i18n="pdf.edit.wm_rot">Rotazione</label>
+        <label for="edWmRotate" data-i18n="pdf.edit.wm_rot">Rotazione</label>
         <select id="edWmRotate">
           <option value="0" selected data-i18n="pdf.edit.wm_rot0">Nessuna</option>
           <option value="90">90°</option>
@@ -595,25 +595,25 @@
         <button class="btn btn-ghost" id="btnInkOpen" type="button" data-i18n="pdf.edit.sig_ink_btn">✍ Firma disegnata</button>
         <div class="ctlrow" id="edTxtSignRow">
           <span class="pair">
-            <label data-i18n="pdf.edit.txt_name">Nome</label>
+            <label for="edTxtName" data-i18n="pdf.edit.txt_name">Nome</label>
             <input type="text" id="edTxtName" placeholder="es. Alessandro Rossi" class="numin grow" maxlength="240"
                    data-i18n-attr="placeholder:pdf.edit.txt_name_ph" />
           </span>
           <span class="pair">
-            <label data-i18n="pdf.edit.txt_style">Stile</label>
+            <label for="edTxtStyle" data-i18n="pdf.edit.txt_style">Stile</label>
             <select id="edTxtStyle" class="grow"></select>
           </span>
           <span class="pair">
-            <label data-i18n="pdf.edit.txt_ink">Inchiostro</label>
+            <label for="edTxtColor" data-i18n="pdf.edit.txt_ink">Inchiostro</label>
             <input type="color" id="edTxtColor" value="#000000" title="Colore della firma" data-i18n-attr="title:pdf.edit.txt_ink_title" />
           </span>
           <button class="btn btn-ghost" id="btnTxtSign" type="button" data-i18n="pdf.edit.txt_gen">✒️ Genera firma</button>
         </div>
-        <label data-i18n="pdf.edit.sig_page">Pagina</label>
+        <label for="edSigPage" data-i18n="pdf.edit.sig_page">Pagina</label>
         <input type="number" id="edSigPage" min="1" value="1" class="numin" />
-        <label data-i18n-text="pdf.edit.sig_angle">Angolo <span id="edSigRotVal" class="ctl-val">0°</span></label>
+        <label for="edSigRot" data-i18n-text="pdf.edit.sig_angle">Angolo <span id="edSigRotVal" class="ctl-val">0°</span></label>
         <input type="range" id="edSigRot" min="-45" max="45" value="0" step="1" class="slider grow" />
-        <label data-i18n-text="pdf.edit.sig_op">Opacità <span id="edSigOpVal" class="ctl-val">100</span></label>
+        <label for="edSigOpacity" data-i18n-text="pdf.edit.sig_op">Opacità <span id="edSigOpVal" class="ctl-val">100</span></label>
         <input type="range" id="edSigOpacity" min="10" max="100" value="100" step="5" class="slider grow" />
         <button class="btn btn-ghost" id="btnSigResetPos" type="button" data-i18n="pdf.edit.sig_reset">↺ Riposiziona</button>
         <button class="btn btn-ghost" id="btnSigClear" type="button" data-i18n="pdf.edit.sig_clear">🗑 Rimuovi firma</button>
@@ -623,7 +623,7 @@
         <h4 data-i18n="pdf.edit.ink_title">Firma disegnatrice</h4>
         <canvas id="inkPad" width="480" height="160"></canvas>
         <div class="outrow">
-          <input type="color" id="inkColor" value="#1a1a2e" />
+          <input type="color" id="inkColor" value="#1a1a2e" aria-label="Colore pennello" data-i18n-attr="aria-label:pdf.edit.ink_color" />
           <input type="range" id="inkSize" min="2" max="12" value="4" step="1" class="slider" title="Spessore pennello"
                  data-i18n-attr="title:pdf.edit.ink_size_title" />
           <button class="btn btn-ghost" id="inkClear" type="button" data-i18n="pdf.edit.ink_clear">Pulisci</button>
@@ -633,28 +633,28 @@
       </div>
 
       <div class="ctlrow" id="edBlock-annotate" hidden>
-        <label data-i18n="pdf.edit.kind">Tipo</label>
+        <label for="edAnnoKind" data-i18n="pdf.edit.kind">Tipo</label>
         <select id="edAnnoKind">
           <option value="highlight" selected data-i18n="pdf.edit.kind_highlight">Evidenzia</option>
           <option value="underline" data-i18n="pdf.edit.kind_underline">Sottolinea</option>
           <option value="strikeout" data-i18n="pdf.edit.kind_strikeout">Barra</option>
           <option value="squiggly" data-i18n="pdf.edit.kind_squiggly">Ondulato</option>
         </select>
-        <label data-i18n="pdf.edit.needle">Testo da cercare</label>
+        <label for="edAnnoNeedle" data-i18n="pdf.edit.needle">Testo da cercare</label>
         <input type="text" id="edAnnoNeedle" class="numin grow" data-i18n-attr="placeholder:pdf.edit.needle_ph" />
-        <label data-i18n="pdf.edit.sig_page">Pagina</label>
+        <label for="edAnnoPage" data-i18n="pdf.edit.sig_page">Pagina</label>
         <input type="number" id="edAnnoPage" min="1" value="1" class="numin" />
-        <label data-i18n="pdf.edit.color">Colore</label>
+        <label for="edAnnoColor" data-i18n="pdf.edit.color">Colore</label>
         <input type="color" id="edAnnoColor" value="#ffd400" />
-        <label data-i18n-text="pdf.edit.wm_op">Opacità <span id="edAnnoOpVal" class="ctl-val">35</span></label>
+        <label for="edAnnoOpacity" data-i18n-text="pdf.edit.wm_op">Opacità <span id="edAnnoOpVal" class="ctl-val">35</span></label>
         <input type="range" id="edAnnoOpacity" min="5" max="100" value="35" step="5" class="slider grow" />
         <span class="hint" data-i18n="pdf.edit.annotate_hint">Cerca il testo solo nella pagina indicata: se non lo trova, nessuna annotazione.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-note" hidden>
-        <label data-i18n="pdf.edit.sig_page">Pagina</label>
+        <label for="edNotePage" data-i18n="pdf.edit.sig_page">Pagina</label>
         <input type="number" id="edNotePage" min="1" value="1" class="numin" />
-        <label data-i18n="pdf.edit.note_icon">Icona</label>
+        <label for="edNoteIcon" data-i18n="pdf.edit.note_icon">Icona</label>
         <select id="edNoteIcon">
           <option value="Note" selected>Note</option>
           <option value="Comment">Comment</option>
@@ -663,67 +663,67 @@
           <option value="Key">Key</option>
           <option value="Star">Star</option>
         </select>
-        <label data-i18n="pdf.edit.note_text">Testo nota</label>
+        <label for="edNoteText" data-i18n="pdf.edit.note_text">Testo nota</label>
         <textarea id="edNoteText" class="numin grow" rows="2"></textarea>
-        <label data-i18n="pdf.edit.pos_x">X (%)</label>
+        <label for="edNoteX" data-i18n="pdf.edit.pos_x">X (%)</label>
         <input type="number" id="edNoteX" min="0" max="100" step="0.1" value="50" class="numin" />
-        <label data-i18n="pdf.edit.pos_y">Y (%)</label>
+        <label for="edNoteY" data-i18n="pdf.edit.pos_y">Y (%)</label>
         <input type="number" id="edNoteY" min="0" max="100" step="0.1" value="50" class="numin" />
-        <label data-i18n="pdf.edit.color">Colore</label>
+        <label for="edNoteColor" data-i18n="pdf.edit.color">Colore</label>
         <input type="color" id="edNoteColor" value="#e2382c" />
         <span class="hint" data-i18n="pdf.edit.click_pos">Clicca sull'anteprima per impostare X/Y.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-ink" hidden>
-        <label data-i18n="pdf.edit.sig_page">Pagina</label>
+        <label for="edInkPage" data-i18n="pdf.edit.sig_page">Pagina</label>
         <input type="number" id="edInkPage" min="1" value="1" class="numin" />
-        <label data-i18n="pdf.edit.color">Colore</label>
+        <label for="edInkColor" data-i18n="pdf.edit.color">Colore</label>
         <input type="color" id="edInkColor" value="#e2382c" />
-        <label data-i18n="pdf.edit.ink_width">Spessore</label>
+        <label for="edInkWidth" data-i18n="pdf.edit.ink_width">Spessore</label>
         <input type="range" id="edInkWidth" min="0.5" max="12" value="2" step="0.5" class="slider grow" />
         <button class="btn btn-ghost" id="btnInkLayerClear" type="button" data-i18n="pdf.edit.ink_clear">Pulisci</button>
         <span class="hint" data-i18n="pdf.edit.ink_hint">Disegna col mouse o col dito direttamente sull'anteprima.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-stamp" hidden>
-        <label data-i18n="pdf.edit.sig_page">Pagina</label>
+        <label for="edStampPage" data-i18n="pdf.edit.sig_page">Pagina</label>
         <input type="number" id="edStampPage" min="1" value="1" class="numin" />
-        <label data-i18n="pdf.edit.wm_text">Testo</label>
+        <label for="edStampText" data-i18n="pdf.edit.wm_text">Testo</label>
         <input type="text" id="edStampText" value="APPROVATO" class="numin grow" />
-        <label data-i18n="pdf.edit.pos_x">X (%)</label>
+        <label for="edStampX" data-i18n="pdf.edit.pos_x">X (%)</label>
         <input type="number" id="edStampX" min="0" max="100" step="0.1" value="30" class="numin" />
-        <label data-i18n="pdf.edit.pos_y">Y (%)</label>
+        <label for="edStampY" data-i18n="pdf.edit.pos_y">Y (%)</label>
         <input type="number" id="edStampY" min="0" max="100" step="0.1" value="45" class="numin" />
-        <label data-i18n="pdf.edit.w_pct">Larghezza (%)</label>
+        <label for="edStampW" data-i18n="pdf.edit.w_pct">Larghezza (%)</label>
         <input type="number" id="edStampW" min="5" max="100" step="1" value="30" class="numin" />
-        <label data-i18n="pdf.edit.h_pct">Altezza (%)</label>
+        <label for="edStampH" data-i18n="pdf.edit.h_pct">Altezza (%)</label>
         <input type="number" id="edStampH" min="3" max="100" step="1" value="10" class="numin" />
-        <label data-i18n="pdf.edit.wm_rot">Rotazione</label>
+        <label for="edStampRotate" data-i18n="pdf.edit.wm_rot">Rotazione</label>
         <select id="edStampRotate">
           <option value="0" selected>0°</option>
           <option value="90">90°</option>
           <option value="180">180°</option>
           <option value="270">270°</option>
         </select>
-        <label data-i18n="pdf.edit.size">Dimensione</label>
+        <label for="edStampSize" data-i18n="pdf.edit.size">Dimensione</label>
         <input type="number" id="edStampSize" min="6" max="72" step="1" value="14" class="numin" />
-        <label data-i18n="pdf.edit.color">Colore</label>
+        <label for="edStampColor" data-i18n="pdf.edit.color">Colore</label>
         <input type="color" id="edStampColor" value="#e2382c" />
         <span class="hint" data-i18n="pdf.edit.stamp_hint">Clicca l'anteprima per centrare X/Y · W/H in % della pagina · il riquadro tratteggiato mostra l'area del timbro.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-text" hidden>
-        <label data-i18n="pdf.edit.sig_page">Pagina</label>
+        <label for="edTextPage" data-i18n="pdf.edit.sig_page">Pagina</label>
         <input type="number" id="edTextPage" min="1" value="1" class="numin" />
-        <label data-i18n="pdf.edit.text_body">Testo</label>
+        <label for="edTextBody" data-i18n="pdf.edit.text_body">Testo</label>
         <textarea id="edTextBody" class="numin grow" rows="2"></textarea>
-        <label data-i18n="pdf.edit.pos_x">X (%)</label>
+        <label for="edTextX" data-i18n="pdf.edit.pos_x">X (%)</label>
         <input type="number" id="edTextX" min="0" max="100" step="0.1" value="10" class="numin" />
-        <label data-i18n="pdf.edit.pos_y">Y (%)</label>
+        <label for="edTextY" data-i18n="pdf.edit.pos_y">Y (%)</label>
         <input type="number" id="edTextY" min="0" max="100" step="0.1" value="10" class="numin" />
-        <label data-i18n="pdf.edit.size">Dimensione</label>
+        <label for="edTextSize" data-i18n="pdf.edit.size">Dimensione</label>
         <input type="number" id="edTextSize" min="6" max="96" step="1" value="12" class="numin" />
-        <label data-i18n="pdf.edit.font">Font</label>
+        <label for="edTextFont" data-i18n="pdf.edit.font">Font</label>
         <select id="edTextFont">
           <option value="helv" selected>Helvetica</option>
           <option value="hebo">Helvetica Bold</option>
@@ -732,48 +732,48 @@
           <option value="cour">Courier</option>
           <option value="cobo">Courier Bold</option>
         </select>
-        <label data-i18n="pdf.edit.color">Colore</label>
+        <label for="edTextColor" data-i18n="pdf.edit.color">Colore</label>
         <input type="color" id="edTextColor" value="#141210" />
         <span class="hint" data-i18n="pdf.edit.click_pos">Clicca sull'anteprima per impostare X/Y.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-redact" hidden>
-        <label data-i18n="pdf.edit.redact_mode">Modo</label>
+        <label for="edRedactMode" data-i18n="pdf.edit.redact_mode">Modo</label>
         <select id="edRedactMode">
           <option value="text" selected data-i18n="pdf.edit.redact_text">Testo cercato</option>
           <option value="rect" data-i18n="pdf.edit.redact_rects">Rettangoli</option>
         </select>
-        <label data-i18n="pdf.edit.needle">Testo da cercare</label>
+        <label for="edRedactNeedle" data-i18n="pdf.edit.needle">Testo da cercare</label>
         <input type="text" id="edRedactNeedle" class="numin grow" data-i18n-attr="placeholder:pdf.edit.needle_ph" />
-        <label data-i18n="pdf.edit.sig_page">Pagina</label>
+        <label for="edRedactPage" data-i18n="pdf.edit.sig_page">Pagina</label>
         <input type="number" id="edRedactPage" min="1" value="1" class="numin" />
-        <label data-i18n="pdf.edit.fill">Colore copertura</label>
+        <label for="edRedactFill" data-i18n="pdf.edit.fill">Colore copertura</label>
         <input type="color" id="edRedactFill" value="#000000" />
         <button class="btn btn-ghost" id="btnRedactClear" type="button" data-i18n="pdf.edit.ink_clear">Pulisci</button>
         <span class="hint" data-i18n="pdf.edit.redact_hint">Testo: su tutte le pagine. Rettangoli: trascina sull'anteprima (pagina indicata).</span>
       </div>
 
       <div class="ctlrow" id="edBlock-replace" hidden>
-        <label data-i18n="pdf.edit.needle">Testo da cercare</label>
+        <label for="edReplNeedle" data-i18n="pdf.edit.needle">Testo da cercare</label>
         <input type="text" id="edReplNeedle" class="numin grow" data-i18n-attr="placeholder:pdf.edit.needle_ph" />
-        <label data-i18n="pdf.edit.replace_with">Sostituisci con</label>
+        <label for="edReplWith" data-i18n="pdf.edit.replace_with">Sostituisci con</label>
         <input type="text" id="edReplWith" class="numin grow" />
-        <label data-i18n="pdf.edit.pages">Pagine</label>
+        <label for="edReplPages" data-i18n="pdf.edit.pages">Pagine</label>
         <input type="text" id="edReplPages" placeholder="tutte | 1 | 1,3,5" class="numin grow"
                data-i18n-attr="placeholder:pdf.edit.pages_ph" />
         <span class="hint" data-i18n="pdf.edit.repl_hint">Sostituisce il testo nella posizione e nello stile originali, senza alterare lo sfondo.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-number" hidden>
-        <label data-i18n="pdf.edit.num_start">Numero iniziale</label>
+        <label for="edNumStart" data-i18n="pdf.edit.num_start">Numero iniziale</label>
         <input type="number" id="edNumStart" min="0" step="1" value="1" class="numin" />
-        <label data-i18n="pdf.edit.num_prefix">Prefisso</label>
+        <label for="edNumPrefix" data-i18n="pdf.edit.num_prefix">Prefisso</label>
         <input type="text" id="edNumPrefix" class="numin" />
-        <label data-i18n="pdf.edit.num_suffix">Suffisso</label>
+        <label for="edNumSuffix" data-i18n="pdf.edit.num_suffix">Suffisso</label>
         <input type="text" id="edNumSuffix" class="numin" />
-        <label data-i18n="pdf.edit.num_digits">Cifre</label>
+        <label for="edNumDigits" data-i18n="pdf.edit.num_digits">Cifre</label>
         <input type="number" id="edNumDigits" min="1" max="12" step="1" value="6" class="numin" />
-        <label data-i18n="pdf.edit.hf_position">Posizione</label>
+        <label for="edNumPos" data-i18n="pdf.edit.hf_position">Posizione</label>
         <select id="edNumPos">
           <option value="tl" data-i18n="pdf.edit.pos_tl">Alto sinistra</option>
           <option value="tc" data-i18n="pdf.edit.pos_tc">Alto centro</option>
@@ -782,51 +782,51 @@
           <option value="bc" data-i18n="pdf.edit.pos_bc">Basso centro</option>
           <option value="br" selected data-i18n="pdf.edit.pos_br">Basso destra</option>
         </select>
-        <label data-i18n="pdf.edit.size">Dimensione</label>
+        <label for="edNumSize" data-i18n="pdf.edit.size">Dimensione</label>
         <input type="number" id="edNumSize" min="6" max="48" step="1" value="10" class="numin" />
-        <label data-i18n="pdf.edit.margin">Margine</label>
+        <label for="edNumMargin" data-i18n="pdf.edit.margin">Margine</label>
         <input type="number" id="edNumMargin" min="0" max="120" step="1" value="24" class="numin" />
-        <label data-i18n="pdf.edit.color">Colore</label>
+        <label for="edNumColor" data-i18n="pdf.edit.color">Colore</label>
         <input type="color" id="edNumColor" value="#141210" />
-        <label data-i18n="pdf.edit.pages">Pagine</label>
+        <label for="edNumPages" data-i18n="pdf.edit.pages">Pagine</label>
         <input type="text" id="edNumPages" placeholder="tutte | 1 | 1,3,5" class="numin grow"
                data-i18n-attr="placeholder:pdf.edit.pages_ph" />
         <span class="hint" data-i18n="pdf.edit.number_hint">Bates: prefisso + numero a N cifre + suffisso; margine in punti dal bordo pagina.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-headerfooter" hidden>
-        <label data-i18n="pdf.edit.hf_header">Intestazione</label>
+        <label for="edHfHeader" data-i18n="pdf.edit.hf_header">Intestazione</label>
         <input type="text" id="edHfHeader" class="numin grow" data-i18n-attr="placeholder:pdf.edit.hf_ph" />
-        <label data-i18n="pdf.edit.hf_footer">Piè di pagina</label>
+        <label for="edHfFooter" data-i18n="pdf.edit.hf_footer">Piè di pagina</label>
         <input type="text" id="edHfFooter" class="numin grow" data-i18n-attr="placeholder:pdf.edit.hf_ph" />
-        <label data-i18n="pdf.edit.hf_position">Allineamento</label>
+        <label for="edHfPos" data-i18n="pdf.edit.hf_position">Allineamento</label>
         <select id="edHfPos">
           <option value="left" data-i18n="pdf.edit.hf_left">Sinistra</option>
           <option value="center" selected data-i18n="pdf.edit.hf_center">Centro</option>
           <option value="right" data-i18n="pdf.edit.hf_right">Destra</option>
         </select>
-        <label data-i18n="pdf.edit.size">Dimensione</label>
+        <label for="edHfSize" data-i18n="pdf.edit.size">Dimensione</label>
         <input type="number" id="edHfSize" min="6" max="48" step="1" value="10" class="numin" />
-        <label data-i18n="pdf.edit.margin">Margine</label>
+        <label for="edHfMargin" data-i18n="pdf.edit.margin">Margine</label>
         <input type="number" id="edHfMargin" min="0" max="120" step="1" value="24" class="numin" />
-        <label data-i18n="pdf.edit.color">Colore</label>
+        <label for="edHfColor" data-i18n="pdf.edit.color">Colore</label>
         <input type="color" id="edHfColor" value="#141210" />
-        <label data-i18n="pdf.edit.pages">Pagine</label>
+        <label for="edHfPages" data-i18n="pdf.edit.pages">Pagine</label>
         <input type="text" id="edHfPages" placeholder="tutte | 1 | 1,3,5" class="numin grow"
                data-i18n-attr="placeholder:pdf.edit.pages_ph" />
         <span class="hint" data-i18n="pdf.edit.hf_hint">Nei testi puoi usare i segnaposto {page}, {pages} e {date}.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-insertpage" hidden>
-        <label data-i18n="pdf.edit.insert_at">Dopo la pagina</label>
+        <label for="edInsertAt" data-i18n="pdf.edit.insert_at">Dopo la pagina</label>
         <input type="number" id="edInsertAt" min="0" step="1" value="1" class="numin" />
-        <label data-i18n="pdf.edit.insert_count">Quante pagine</label>
+        <label for="edInsertCount" data-i18n="pdf.edit.insert_count">Quante pagine</label>
         <input type="number" id="edInsertCount" min="1" max="50" step="1" value="1" class="numin" />
         <span class="hint" data-i18n="pdf.edit.insert_hint">0 = all'inizio del documento.</span>
       </div>
 
       <div class="ctlrow" id="edBlock-extract" hidden>
-        <label data-i18n="pdf.edit.pages">Pagine</label>
+        <label for="edExtractPages" data-i18n="pdf.edit.pages">Pagine</label>
         <input type="text" id="edExtractPages" placeholder="es. 1,3,5" class="numin grow"
                data-i18n-attr="placeholder:pdf.edit.extract_ph" />
         <span class="hint" data-i18n="pdf.edit.extract_hint">Crea un nuovo PDF con le pagine indicate, nell'ordine dato.</span>
@@ -840,13 +840,13 @@
 
       <div id="edBlock-protect" hidden>
         <div class="ctlrow">
-          <label data-i18n="pdf.edit.pw">Password</label>
+          <label for="edPwA" data-i18n="pdf.edit.pw">Password</label>
           <input type="password" id="edPwA" class="numin grow" autocomplete="new-password" />
-          <label data-i18n="pdf.edit.pw_repeat">Conferma</label>
+          <label for="edPwB" data-i18n="pdf.edit.pw_repeat">Conferma</label>
           <input type="password" id="edPwB" class="numin grow" autocomplete="new-password" />
         </div>
         <div class="ctlrow">
-          <label data-i18n="pdf.edit.pw_owner">Password proprietario (opzionale)</label>
+          <label for="edPwOwner" data-i18n="pdf.edit.pw_owner">Password proprietario (opzionale)</label>
           <input type="password" id="edPwOwner" class="numin grow" autocomplete="new-password" />
         </div>
         <div class="ctlrow">
@@ -859,7 +859,7 @@
 
       <div id="edBlock-unprotect" hidden>
         <div class="ctlrow">
-          <label data-i18n="pdf.edit.pw">Password</label>
+          <label for="edPwUnlock" data-i18n="pdf.edit.pw">Password</label>
           <input type="password" id="edPwUnlock" class="numin grow" autocomplete="current-password" />
         </div>
         <p class="hint" data-i18n="pdf.edit.unprotect_hint">Rimuove la password di apertura. Un PDF non protetto viene riconsegnato invariato.</p>
@@ -867,13 +867,13 @@
 
       <div id="edBlock-searchable" hidden>
         <div class="ctlrow">
-          <label data-i18n="pdf.edit.ocr_lang">Lingua OCR</label>
+          <label for="edOcrLang" data-i18n="pdf.edit.ocr_lang">Lingua OCR</label>
           <select id="edOcrLang">
             <option value="ita" selected data-i18n="pdf.ocr_lang_it">Italiano</option>
             <option value="eng" data-i18n="pdf.ocr_lang_en">Inglese</option>
             <option value="ita+eng" data-i18n="pdf.ocr_lang_iten">Italiano + Inglese</option>
           </select>
-          <label data-i18n="pdf.edit.pages">Pagine</label>
+          <label for="edOcrPages" data-i18n="pdf.edit.pages">Pagine</label>
           <input type="text" id="edOcrPages" placeholder="tutte | 1 | 1,3,5" class="numin grow"
                  data-i18n-attr="placeholder:pdf.edit.pages_ph" />
         </div>
@@ -963,18 +963,18 @@
         <label class="chk"><input type="checkbox" id="scanBinarize" /><span data-i18n="scan.binarize">Bianco/nero adattivo</span></label>
       </div>
       <div class="ctlrow" id="scanQRow" hidden>
-        <label data-i18n-text="pdf.q">Qualità <span id="scanQVal" class="ctl-val">85</span></label>
+        <label for="scanQ" data-i18n-text="pdf.q">Qualità <span id="scanQVal" class="ctl-val">85</span></label>
         <input type="range" id="scanQ" min="1" max="100" value="85" step="1" class="slider grow" />
       </div>
       <div class="ctlrow">
-        <label data-i18n="scan.fmt">Formato immagini</label>
+        <label for="scanFmt" data-i18n="scan.fmt">Formato immagini</label>
         <select id="scanFmt">
           <option value="png" selected>PNG</option>
           <option value="jpg">JPEG</option>
         </select>
       </div>
       <div class="ctlrow">
-        <label data-i18n="pdf.dpi">DPI</label>
+        <label for="scanDpi" data-i18n="pdf.dpi">DPI</label>
         <input type="number" id="scanDpi" min="72" max="600" value="200" step="8" class="numin" />
       </div>
       <p class="hint" data-i18n="scan.crop_hint">Clicca sull'anteprima i 4 angoli del documento: in alto a sinistra, in alto a destra, in basso a destra, in basso a sinistra. Un quinto clic ricomincia.</p>
@@ -1077,7 +1077,7 @@
       <button class="btn btn-ghost" type="button" data-file-picker="cPdfIn" data-i18n="btn.pdf">Scegli PDF</button>
       <input type="file" id="cPdfIn" accept="application/pdf,.pdf" hidden />
       <div class="ctlrow">
-        <label data-i18n="cp.level">Livello</label>
+        <label for="cPdfLevel" data-i18n="cp.level">Livello</label>
         <select id="cPdfLevel">
           <option value="low" data-i18n="cp.level_low">Basso — minime modifiche</option>
           <option value="medium" selected data-i18n="cp.level_med">Medio — bilanciato (default)</option>
@@ -1093,7 +1093,7 @@
     <div class="subpane" id="crename" hidden>
       <p class="hint" data-i18n="cp.rn_hint">Rinomina un gruppo di file; ricevi uno ZIP con i nuovi nomi.</p>
       <div class="ctlrow">
-        <label data-i18n="cp.rn.mode">Modalità</label>
+        <label for="renameMode" data-i18n="cp.rn.mode">Modalità</label>
         <select id="renameMode">
           <option value="prefix" data-i18n="cp.rn_prefix">Prefisso (es. "viaggio")</option>
           <option value="suffix" data-i18n="cp.rn_suffix">Suffisso (es. "_scan")</option>
@@ -1102,7 +1102,7 @@
         </select>
       </div>
       <div class="ctlrow">
-        <label id="renameValueLabel">Valore</label>
+        <label for="renameValue" id="renameValueLabel">Valore</label>
         <input type="text" id="renameValue" class="numin" placeholder="prefisso/suffisso/testo/base"
                data-i18n-attr="placeholder:cp.rn.value_ph" />
       </div>
@@ -1111,11 +1111,11 @@
         <input type="text" id="renameReplace" class="numin" />
       </div>
       <div class="ctlrow" id="renameNumRow" hidden>
-        <label data-i18n="cp.rn.start">Inizia da</label>
+        <label for="renameStart" data-i18n="cp.rn.start">Inizia da</label>
         <input type="number" id="renameStart" min="0" value="1" class="numin" />
-        <label data-i18n="cp.rn.step">Passo</label>
+        <label for="renameStep" data-i18n="cp.rn.step">Passo</label>
         <input type="number" id="renameStep" min="1" value="1" class="numin" />
-        <label data-i18n="cp.rn.sep">Separatore</label>
+        <label for="renameSep" data-i18n="cp.rn.sep">Separatore</label>
         <input type="text" id="renameSep" value="-" maxlength="2" class="numin" />
       </div>
       <button class="btn btn-ghost" type="button" data-file-picker="renameIn" data-i18n="btn.crn_pick">Scegli file</button>
@@ -1198,7 +1198,7 @@
     <button class="btn btn-ghost" type="button" data-file-picker="videoIn" data-i18n="btn.vid">Scegli video</button>
     <input type="file" id="videoIn" accept=".mp4,.m4v,.mov,.avi,.mkv,.webm,.wmv,.flv,.mpg,.mpeg,.3gp,.3g2,.ogg,video/*" hidden />
     <div class="ctlrow">
-      <label data-i18n="vid.op">Operazione</label>
+      <label for="videoOp" data-i18n="vid.op">Operazione</label>
       <select id="videoOp">
         <option value="convert" selected data-i18n="vid.op_convert">Converti in MP4/WebM</option>
         <option value="audio_mp3" data-i18n="vid.op_audio_mp3">Estrai audio — MP3</option>
@@ -1207,30 +1207,30 @@
       </select>
     </div>
     <div class="ctlrow" id="vidTranscodeRow">
-      <label data-i18n="vid.fmt">Formato</label>
+      <label for="videoFmt" data-i18n="vid.fmt">Formato</label>
       <select id="videoFmt">
         <option value="mp4" data-i18n="vid.fmt_mp4">MP4 — H.264/AAC (max compatibilità)</option>
         <option value="webm" data-i18n="vid.fmt_webm">WebM — VP9/Opus (open)</option>
       </select>
-      <label data-i18n="vid.crf">Qualità (CRF)</label>
+      <label for="videoCrf" data-i18n="vid.crf">Qualità (CRF)</label>
       <input type="number" id="videoCrf" min="0" max="51" value="23" class="numin" title="minore = qualità più alta / file più grande"
              data-i18n-attr="title:vid.crf_title" />
     </div>
     <div class="ctlrow" id="vidGifRow" hidden>
       <span class="pair">
-        <label data-i18n="vid.gif_fps">FPS GIF</label>
+        <label for="videoGifFps" data-i18n="vid.gif_fps">FPS GIF</label>
         <input type="number" id="videoGifFps" min="1" max="30" value="10" class="numin" />
       </span>
       <span class="pair">
-        <label data-i18n="vid.gif_width">Larghezza GIF (px)</label>
+        <label for="videoGifWidth" data-i18n="vid.gif_width">Larghezza GIF (px)</label>
         <input type="number" id="videoGifWidth" min="64" max="1920" value="480" class="numin" />
       </span>
       <span class="pair">
-        <label data-i18n="vid.gif_start">Inizio (s)</label>
+        <label for="videoGifStart" data-i18n="vid.gif_start">Inizio (s)</label>
         <input type="number" id="videoGifStart" min="0" step="0.1" class="numin" />
       </span>
       <span class="pair">
-        <label data-i18n="vid.gif_end">Fine (s)</label>
+        <label for="videoGifEnd" data-i18n="vid.gif_end">Fine (s)</label>
         <input type="number" id="videoGifEnd" min="0.1" step="0.1" class="numin" />
       </span>
     </div>

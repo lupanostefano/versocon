@@ -669,5 +669,21 @@
   "table.numbers": "Zahlen und Daten erkennen",
   "table.formulas_empty": "{n} Formeln ohne gespeichertes Ergebnis: Öffne die Datei in Excel, speichere sie und versuche es erneut.",
   "office.detached": "Zur Sicherheit wurden {n} mit dem Internet oder anderen Dateien verknüpfte Inhalte nicht geladen.",
-  "office.locked": "Das Dokument ist passwortgeschützt: Entferne das Passwort in Office und versuche es erneut."
+  "office.locked": "Das Dokument ist passwortgeschützt: Entferne das Passwort in Office und versuche es erneut.",
+  "err.options": "Prüfe die gewählten Optionen und versuche es erneut.",
+  "err.unexpected": "die Struktur der Datei ist nicht lesbar.",
+  "err.text_empty": "Gib zuerst den Text ein.",
+  "err.ink_empty": "Zeichne zuerst etwas auf die Seite.",
+  "err.redact_empty": "Gib den zu schwärzenden Text ein oder zeichne einen Rahmen.",
+  "err.margin_empty": "Gib eine Kopf- oder Fußzeile ein.",
+  "err.pages_none": "Wähle mindestens eine Seite.",
+  "err.signature_empty": "Füge zuerst die Unterschrift hinzu.",
+  "err.signature_big": "Das Unterschriftsbild ist größer als 20 MB.",
+  "err.name_empty": "Gib den Namen für die Unterschrift ein.",
+  "err.name_long": "Der Name ist zu lang.",
+  "err.crop_small": "Der Zuschnitt ist zu klein: Ziehe die Ecken auseinander.",
+  "err.gif_range": "Das Ende muss nach dem Start liegen.",
+  "err.ocr_language": "Die Sprache „{lang}“ ist für die Texterkennung nicht installiert.",
+  "app.close_unsaved": "Noch nicht heruntergeladene Ergebnisse: {n}. Beim Schließen von VersoCon werden sie gelöscht.\n\nTrotzdem schließen?",
+  "pdf.edit.ink_color": "Pinselfarbe"
 }

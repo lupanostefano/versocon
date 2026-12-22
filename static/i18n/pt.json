@@ -669,5 +669,21 @@
   "table.numbers": "Reconhecer números e datas",
   "table.formulas_empty": "{n} fórmulas sem resultado guardado: abra o ficheiro no Excel, guarde-o e tente de novo.",
   "office.detached": "Por segurança, {n} conteúdos ligados à internet ou a outros ficheiros não foram carregados.",
-  "office.locked": "O documento está protegido por palavra-passe: remova-a no Office e tente de novo."
+  "office.locked": "O documento está protegido por palavra-passe: remova-a no Office e tente de novo.",
+  "err.options": "Verifique as opções escolhidas e tente de novo.",
+  "err.unexpected": "o ficheiro tem uma estrutura que não é possível ler.",
+  "err.text_empty": "Escreva primeiro o texto.",
+  "err.ink_empty": "Desenhe primeiro algo na página.",
+  "err.redact_empty": "Escreva o texto a ocultar ou desenhe uma caixa.",
+  "err.margin_empty": "Escreva o cabeçalho ou o rodapé.",
+  "err.pages_none": "Escolha pelo menos uma página.",
+  "err.signature_empty": "Adicione primeiro a assinatura.",
+  "err.signature_big": "A imagem da assinatura excede 20 MB.",
+  "err.name_empty": "Escreva o nome para assinar.",
+  "err.name_long": "O nome é demasiado longo.",
+  "err.crop_small": "A área de recorte é demasiado pequena: afaste os cantos.",
+  "err.gif_range": "O fim tem de vir depois do início.",
+  "err.ocr_language": "O idioma «{lang}» não está instalado para reconhecer texto.",
+  "app.close_unsaved": "Resultados ainda não transferidos: {n}. Ao fechar o VersoCon serão eliminados.\n\nFechar mesmo assim?",
+  "pdf.edit.ink_color": "Cor do pincel"
 }

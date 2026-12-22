@@ -25,6 +25,9 @@ import pymupdf
 from PIL import Image, ImageOps, ImageStat
 
 from . import engines
+from .errors import UserError
+from .pdfdoc import open_pdf
+from .pdftext import face_for
 from .proc import NO_WINDOW
 from .raster import MAX_WORK_PIXELS, fit_zoom
 from .safeimage import open_image
@@ -237,16 +240,8 @@ def page_texts(data: bytes, max_pages: int | None = None) -> list[str]:
     Ritorna una lista di stringhe (una per pagina).
     Lancio ValueError se il PDF non è valido o vuoto.
     """
-    if not data:
-        raise ValueError("PDF vuoto")
+    doc = open_pdf(data, max_pages=max_pages)
     try:
-        doc = pymupdf.Document(stream=data, filetype="pdf")
-    except Exception as e:  # noqa: BLE001
-        raise ValueError(f"PDF non valido: {e}")
-    try:
-        n = doc.page_count
-        if max_pages and n > max_pages:
-            raise ValueError(f"PDF con {n} pagine (max {max_pages} supportate)")
         return [_native_text(page) for page in doc]
     finally:
         doc.close()
@@ -272,10 +267,7 @@ def _page_png(doc: "pymupdf.Document", page_no: int, dpi: int) -> bytes:
 def page_image_png(data: bytes, page_no: int, dpi: int | None = None) -> bytes:
     """Renderizza la pagina indicata in PNG per OCR. Ritorna i bytes PNG."""
     dpi = _clamp_dpi(dpi)
-    try:
-        doc = pymupdf.Document(stream=data, filetype="pdf")
-    except Exception as e:  # noqa: BLE001
-        raise ValueError(f"PDF non valido: {e}")
+    doc = open_pdf(data)
     try:
         if page_no < 0 or page_no >= doc.page_count:
             raise ValueError(f"Pagina {page_no} fuori range")
@@ -309,7 +301,7 @@ def _recognize(tess: str, image: bytes, lang: str, output: str, *options: str) -
     if result.returncode:
         stderr = result.stderr.decode("utf-8", "replace")
         if "traineddata" in stderr or "Failed loading language" in stderr:
-            raise ValueError(f"Lingua OCR non disponibile: {lang}")
+            raise UserError("err.ocr_language", f"Lingua OCR non disponibile: {lang}", lang=lang)
         raise OcrEngineMissingError(lang)
     return result.stdout
 
@@ -435,17 +427,10 @@ def extract_text(
         raise ValueError(f"Modalità OCR non valida: {mode!r}")
     if layout not in ("page", "reading"):
         raise ValueError(f"Formato testo non valido: {layout!r}")
-    if not data:
-        raise ValueError("PDF vuoto")
-    try:
-        doc = pymupdf.Document(stream=data, filetype="pdf")
-    except Exception as e:  # noqa: BLE001
-        raise ValueError(f"PDF non valido: {e}")
+    doc = open_pdf(data, max_pages=MAX_PAGES)
     dpi = _clamp_dpi(ocr_dpi)
     try:
         n = doc.page_count
-        if n > MAX_PAGES:
-            raise ValueError(f"PDF con {n} pagine (max {MAX_PAGES} supportate)")
         out: list[str] = []
         for i in range(n):
             txt = _native_text(doc[i])
@@ -470,8 +455,10 @@ def _open_image(img: bytes) -> Image.Image:
     """Apre un file immagine (bytes) applicando l'orientamento EXIF."""
     try:
         return ImageOps.exif_transpose(open_image(io.BytesIO(img)))
+    except UserError:
+        raise
     except Exception as e:  # noqa: BLE001
-        raise ValueError(f"Immagine non valida: {e}") from e
+        raise UserError("err.image_unreadable", f"Immagine non valida: {e}") from e
 
 
 def _image_png(img: bytes) -> bytes:
@@ -488,16 +475,22 @@ def _image_png(img: bytes) -> bytes:
             return data.getvalue()
 
 
-def ocr_image_file(img: bytes, lang: str = "it") -> str:
+def _any_direction() -> tuple[str, ...]:
+    """Opzione che raddrizza le foto storte o capovolte, se il motore ha i dati per farlo."""
+    return ("--psm", "1") if "osd" in _tesseract_probe()["languages"] else ()
+
+
+def ocr_image_file(img: bytes, lang: str = DEFAULT_OCR_LANG) -> str:
     """OCR di un file immagine (foto/scansione) → testo; rispetta l'EXIF."""
     tess = _require_tesseract(lang)
-    return _recognize(tess, _image_png(img), lang, "txt").decode("utf-8")
+    text = _recognize(tess, _image_png(img), lang, "txt", *_any_direction()).decode("utf-8")
+    return text.replace("\r\n", "\n")
 
 
-def image_to_searchable_pdf(img: bytes, lang: str = "it") -> bytes:
+def image_to_searchable_pdf(img: bytes, lang: str = DEFAULT_OCR_LANG) -> bytes:
     """OCR di un'immagine → PDF con l'immagine e un layer di testo invisibile."""
     tess = _require_tesseract(lang)
-    return _recognize(tess, _image_png(img), lang, "pdf")
+    return _recognize(tess, _image_png(img), lang, "pdf", *_any_direction())
 
 
 def _page_ocr_layer(page: "pymupdf.Page", tess: str, lang: str, dpi: int) -> int:
@@ -516,23 +509,28 @@ def _page_ocr_layer(page: "pymupdf.Page", tess: str, lang: str, dpi: int) -> int
         lines.setdefault(key, []).append(
             (int(row["left"]), int(row["top"]), int(row["width"]), int(row["height"]), word)
         )
+    if not lines:
+        return 0
+    face = face_for(" ".join(word[4] for words in lines.values() for word in words))
+    fontname = face.install(page)
+    shape = page.new_shape()
     count = 0
     for words in lines.values():
-        words.sort(key=lambda w: w[0])
-        left = min(w[0] for w in words)
-        top = min(w[1] for w in words)
-        height = max(w[3] for w in words)
-        size = max(4.0, min(200.0, height * sy * 0.85))
-        baseline = top * sy + height * sy * 0.8
-        page.insert_text((left * sx, baseline), " ".join(w[4] for w in words),
-                         fontsize=size, fontname="helv", render_mode=3)
-        count += len(words)
+        # Stessa linea di base per la riga, larghezza di ogni parola come nell'immagine:
+        # selezione e ricerca evidenziano proprio la parola che si vede.
+        baseline = median(top + height for _, top, _, height, _ in words)
+        for left, _, width, _, word in words:
+            size = max(1.0, width * sx / max(0.01, face.length(word, 1)))
+            point = pymupdf.Point(left * sx, baseline * sy) * page.derotation_matrix
+            shape.insert_text(point, word, fontsize=size, fontname=fontname, render_mode=3, rotate=page.rotation)
+            count += 1
+    shape.commit()
     return count
 
 
 def searchable_pdf(
     data: bytes,
-    lang: str = "it",
+    lang: str = DEFAULT_OCR_LANG,
     dpi: int | None = None,
     pages=None,
 ) -> bytes:
@@ -543,22 +541,15 @@ def searchable_pdf(
     - `pages=[...]` (1-based) → esattamente quelle pagine.
     Richiede Tesseract (OcrEngineMissingError se assente)."""
     tess = _require_tesseract(lang)
-    if not data:
-        raise ValueError("PDF vuoto")
-    try:
-        doc = pymupdf.Document(stream=data, filetype="pdf")
-    except Exception as e:  # noqa: BLE001
-        raise ValueError(f"PDF non valido: {e}")
+    doc = open_pdf(data, max_pages=MAX_PAGES)
     try:
         n = doc.page_count
-        if n > MAX_PAGES:
-            raise ValueError(f"PDF con {n} pagine (max {MAX_PAGES} supportate)")
         dpi_c = _clamp_dpi(dpi)
         target = set(int(p) for p in pages) if pages else None
         if target:
             bad = sorted(p for p in target if p < 1 or p > n)
             if bad:
-                raise ValueError(f"Pagine fuori range: {bad} (attese 1..{n})")
+                raise UserError("err.page_range", f"Pagine fuori range: {bad} (attese 1..{n})", page=bad[0], n=n)
         for i in range(n):
             if target is not None:
                 if (i + 1) not in target:

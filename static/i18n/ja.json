@@ -669,5 +669,21 @@
   "table.numbers": "数値と日付を認識",
   "table.formulas_empty": "{n}個の数式に保存済みの結果がありません。Excelで開いて保存し、もう一度お試しください。",
   "office.detached": "安全のため、インターネットや他のファイルにリンクされた{n}件は読み込みませんでした。",
-  "office.locked": "文書はパスワードで保護されています。Officeで解除してからもう一度お試しください。"
+  "office.locked": "文書はパスワードで保護されています。Officeで解除してからもう一度お試しください。",
+  "err.options": "選択したオプションを確認して、もう一度お試しください。",
+  "err.unexpected": "ファイルの構造を読み取れません。",
+  "err.text_empty": "先に文字を入力してください。",
+  "err.ink_empty": "先にページに描いてください。",
+  "err.redact_empty": "伏せる文字を入力するか、枠を描いてください。",
+  "err.margin_empty": "ヘッダーまたはフッターを入力してください。",
+  "err.pages_none": "1ページ以上選んでください。",
+  "err.signature_empty": "先に署名を追加してください。",
+  "err.signature_big": "署名画像が20MBを超えています。",
+  "err.name_empty": "署名する名前を入力してください。",
+  "err.name_long": "名前が長すぎます。",
+  "err.crop_small": "切り抜き範囲が小さすぎます。角を広げてください。",
+  "err.gif_range": "終了は開始より後にしてください。",
+  "err.ocr_language": "文字認識用の言語「{lang}」がインストールされていません。",
+  "app.close_unsaved": "未保存の結果：{n}件。VersoConを閉じると削除されます。\n\nそれでも閉じますか？",
+  "pdf.edit.ink_color": "ブラシの色"
 }
