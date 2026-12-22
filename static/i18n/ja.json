@@ -62,14 +62,12 @@
   "table.invalid_options": "CSV の設定を確認してください。",
   "table.input_limit": "ファイルが上限の{max}MBを超えています。",
   "table.sheet_missing": "選んだシート番号はファイルに存在しません。",
-
   "table.title": "表の変換",
   "table.hint": "CSV、XLSX、PDF ファイルをドラッグするか選択してください。",
   "table.page": "PDFページ（空欄 = すべて）",
   "table.pdf_hint": "罫線と選択可能な文字を持つPDFの表をXLSXに書き出します（表ごとに1シート）。",
   "table.page_missing": "選んだページ番号はこの PDF に存在しません。",
   "table.no_pdf_tables": "このページに罫線と選択可能なテキストを含む表が見つかりません。",
-
   "drop.title": "ここに写真をドラッグ",
   "drop.hint": "HEIC · HEIF · JPG · PNG · WebP — 複数ファイル対応",
   "drop.pick": "ファイルを選択",
@@ -511,8 +509,7 @@
   "api.action_invalid": "無効な操作: {action}（reorder/delete/rotate/watermark/signature のいずれか）",
   "api.signature_missing": "署名画像がありません",
   "api.editor_failed": "PDFエディターに失敗しました: {detail}",
-  "api.sign_gen_failed": "署名の生成に失敗しました: {detail}"
-,
+  "api.sign_gen_failed": "署名の生成に失敗しました: {detail}",
   "api.job_not_found": "操作が見つからないか期限切れです。",
   "job.running": "処理中…",
   "job.video": "動画を変換中…",
@@ -687,5 +684,7 @@
   "app.close_unsaved": "未保存の結果：{n}件。VersoConを閉じると削除されます。\n\nそれでも閉じますか？",
   "pdf.edit.ink_color": "ブラシの色",
   "dyn.conversion_failed": "変換に失敗しました",
-  "pdf.edit.style_initials": "イニシャル"
+  "pdf.edit.style_initials": "イニシャル",
+  "pdf.compare.same": "2つのPDFの文章は同じです。",
+  "pdf.compare.page_n": "{n}ページ"
 }

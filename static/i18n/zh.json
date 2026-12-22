@@ -62,14 +62,12 @@
   "table.invalid_options": "请检查 CSV 选项。",
   "table.input_limit": "文件超过 {max} MB 的限制。",
   "table.sheet_missing": "文件中不存在所选工作表编号。",
-
   "table.title": "转换表格",
   "table.hint": "拖入或选择 CSV、XLSX 和 PDF 文件。",
   "table.page": "PDF 页面（留空 = 全部）",
   "table.pdf_hint": "将 PDF 中带边框且文字可选的表格导出为 XLSX，每个表格一个工作表。",
   "table.page_missing": "所选页码不存在于此 PDF 中。",
   "table.no_pdf_tables": "此页没有找到带边框及可选文本的表格。",
-
   "drop.title": "将照片拖到此处",
   "drop.hint": "HEIC · HEIF · JPG · PNG · WebP — 多文件",
   "drop.pick": "选择文件",
@@ -511,8 +509,7 @@
   "api.action_invalid": "操作无效：{action}（应为 reorder/delete/rotate/watermark/signature）",
   "api.signature_missing": "缺少签名图片",
   "api.editor_failed": "PDF 编辑器操作失败：{detail}",
-  "api.sign_gen_failed": "签名生成失败：{detail}"
-,
+  "api.sign_gen_failed": "签名生成失败：{detail}",
   "api.job_not_found": "操作未找到或已过期。",
   "job.running": "正在处理…",
   "job.video": "正在转换视频…",
@@ -687,5 +684,7 @@
   "app.close_unsaved": "尚未下载的结果：{n}。关闭 VersoCon 后将被删除。\n\n仍要关闭吗？",
   "pdf.edit.ink_color": "画笔颜色",
   "dyn.conversion_failed": "转换失败",
-  "pdf.edit.style_initials": "姓名首字母"
+  "pdf.edit.style_initials": "姓名首字母",
+  "pdf.compare.same": "两个 PDF 的文字相同。",
+  "pdf.compare.page_n": "第 {n} 页"
 }

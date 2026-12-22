@@ -62,14 +62,12 @@
   "table.invalid_options": "Vérifiez les options CSV.",
   "table.input_limit": "Le fichier dépasse la limite de {max} Mo.",
   "table.sheet_missing": "Le numéro de feuille choisi n’existe pas dans ce fichier.",
-
   "table.title": "Convertir les tableaux",
   "table.hint": "Déposez ou sélectionnez des fichiers CSV, XLSX et PDF.",
   "table.page": "Pages PDF (vide = toutes)",
   "table.pdf_hint": "Exporte en XLSX les tableaux du PDF avec bordures et texte sélectionnable, une feuille par tableau.",
   "table.page_missing": "Le numéro de page choisi n’existe pas dans ce PDF.",
   "table.no_pdf_tables": "Aucun tableau avec bordures et texte sélectionnable sur cette page.",
-
   "drop.title": "Déposez les photos ici",
   "drop.hint": "HEIC · HEIF · JPG · PNG · WebP — multi-fichiers",
   "drop.pick": "Choisir des fichiers",
@@ -511,8 +509,7 @@
   "api.action_invalid": "Action non valide : {action} (attendu : reorder/delete/rotate/watermark/signature)",
   "api.signature_missing": "Image de signature manquante",
   "api.editor_failed": "Échec de l'éditeur PDF : {detail}",
-  "api.sign_gen_failed": "Échec de la génération de la signature : {detail}"
-,
+  "api.sign_gen_failed": "Échec de la génération de la signature : {detail}",
   "api.job_not_found": "Opération introuvable ou expirée.",
   "job.running": "Opération en cours…",
   "job.video": "Conversion vidéo en cours…",
@@ -687,5 +684,7 @@
   "app.close_unsaved": "Résultats non téléchargés : {n}. Ils seront supprimés à la fermeture de VersoCon.\n\nFermer quand même ?",
   "pdf.edit.ink_color": "Couleur du pinceau",
   "dyn.conversion_failed": "La conversion a échoué",
-  "pdf.edit.style_initials": "Initiales"
+  "pdf.edit.style_initials": "Initiales",
+  "pdf.compare.same": "Le texte des deux PDF est identique.",
+  "pdf.compare.page_n": "Page {n}"
 }

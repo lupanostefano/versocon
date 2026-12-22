@@ -31,12 +31,10 @@
   "tagline": "Convert everything · 何でも変換",
   "nav.aria": "Tipo di conversione",
   "nav.menu": "Apri il menu",
-
   "nav.photos": "🖼 Foto",
   "nav.pdf": "📄 PDF",
   "nav.compress": "🗜 Comprimi",
   "nav.video": "🎬 Video",
-
   "nav.tables": "Tabelle",
   "table.delimiter": "Separatore CSV",
   "table.comma": "Virgola",
@@ -64,19 +62,16 @@
   "table.invalid_options": "Controlla le opzioni del CSV.",
   "table.input_limit": "Il file supera il limite di {max} MB.",
   "table.sheet_missing": "Il numero di foglio scelto non esiste nel file.",
-
   "table.title": "Converti tabelle",
   "table.hint": "Trascina o scegli file CSV, XLSX e PDF.",
   "table.page": "Pagine PDF (vuoto = tutte)",
   "table.pdf_hint": "Dal PDF esporta in XLSX le tabelle con bordi e testo selezionabile, un foglio per tabella.",
   "table.page_missing": "Il numero di pagina scelto non esiste nel PDF.",
   "table.no_pdf_tables": "Nessuna tabella con bordi e testo selezionabile nella pagina scelta.",
-
   "drop.title": "Trascina qui le foto",
   "drop.hint": "HEIC · HEIF · JPG · PNG · WebP — multi-file",
   "drop.pick": "Scegli file",
   "dropzone.aria": "Zona drag and drop",
-
   "ctl.format": "Formato di uscita",
   "ctl.quality": "Qualità",
   "ctl.maxside": "Max lato (px)",
@@ -85,7 +80,6 @@
   "ctl.strip_exif": "Rimuovi dati EXIF/GPS",
   "ctl.strip_exif_title": "Elimina i metadati EXIF (data, GPS, fotocamera) dai file convertiti",
   "ctl.out": "Output",
-
   "btn.zip": "⬇ Scarica ZIP",
   "btn.convert": "Converti",
   "btn.pdf": "Scegli PDF",
@@ -94,10 +88,8 @@
   "btn.video": "Scegli video",
   "btn.pick": "Scegli file",
   "btn.scan_pick": "Scegli foto o PDF",
-
   "btn.recheck": "↻ Ricontrolla",
   "ctl.all": "tutte",
-
   "pdf.title": "PDF",
   "pdf.sub.images": "PDF → immagini",
   "pdf.sub.impdf": "Immagini → PDF",
@@ -106,9 +98,7 @@
   "pdf.sub.split": "Estrai pagine",
   "pdf.sub.edit": "Editor PDF",
   "pdf.sub.scan": "Pulizia scansioni",
-
   "pdf.pages_hint": "Un'immagine per ogni pagina del PDF.",
-
   "pdf.fmt": "Formato",
   "pdf.q": "Qualità",
   "pdf.dpi": "DPI",
@@ -133,13 +123,10 @@
   "btn.img_ocr": "Riconosci testo",
   "btn.copy": "⧉ Copia testo",
   "btn.dl_txt": "⬇ Scarica .txt",
-
   "pdf.merge_hint": "Unisci 2–40 PDF in un unico documento, nell'ordine scelto.",
   "btn.merge": "Unisci",
-
   "pdf.split_hint": "Scegli le pagine da tenere, per esempio 1-3, 7. Vuoto = tutte.",
   "btn.split": "Estrai",
-
   "scan.hint": "Raddrizza, correggi le ombre, converti in bianco/nero; ritaglio prospettico con 4 angoli.",
   "scan.deskew": "Raddrizza",
   "scan.antishadow": "Correggi ombre",
@@ -153,7 +140,6 @@
   "scan.no_engine": "Motore OpenCV non disponibile: la pulizia scansioni è disattivata.",
   "btn.scan": "Pulisci",
   "btn.scanning": "Pulizia in corso…",
-
   "pdf.edit.action": "Azione",
   "pdf.edit.rotate": "🔄 Ruota pagine",
   "pdf.edit.delete": "🗑 Elimina pagine",
@@ -302,7 +288,6 @@
   "pdf.edit.form_load": "Carica campi",
   "pdf.edit.form_none": "Nessun campo modulo in questo PDF.",
   "pdf.edit.form_hint": "Scegli un PDF con campi modulo, poi premi «Carica campi».",
-
   "cp.title": "Comprimi — riduci peso file",
   "cp.sub.image": "Immagine",
   "cp.sub.pdf": "PDF",
@@ -339,7 +324,6 @@
   "btn.crn_pick": "Scegli file",
   "btn.crn_preview": "💾 Anteprima nomi",
   "btn.crn": "Rinomina (ZIP)",
-
   "vid.title": "Video — transcode",
   "vid.hint": "Converte un video in <b>MP4</b> (H.264/AAC) o <b>WebM</b> (VP9/Opus), estrae l'audio (<b>MP3</b>/<b>M4A</b>) o crea una <b>GIF</b> animata.",
   "btn.vid": "Scegli video",
@@ -357,18 +341,14 @@
   "vid.gif_width": "Larghezza (px)",
   "vid.gif_start": "Inizio (s)",
   "vid.gif_end": "Fine (s)",
-
   "res.title": "Risultati",
   "res.session_note": "🔒 I file restano solo su questo PC e vengono eliminati alla chiusura di VersoCon: scaricali prima di uscire.",
-
   "foot.kofi_title": "Supporta su Ko-fi",
   "foot.kofi": "Offrimi un caffè",
-
   "i18n_label": "Lingua",
   "theme.title": "Tema",
   "theme.pro": "Pro",
   "theme.manga": "Manga",
-
   "about.title": "Impostazioni e aggiornamenti",
   "welcome.title": "Benvenuto in VersoCon",
   "welcome.lead": "Converti foto, PDF e video senza inviare nulla in rete: i file restano su questo PC e vengono eliminati alla chiusura.",
@@ -394,12 +374,10 @@
   "i18n_pt": "Português",
   "i18n_zh": "中文",
   "i18n_ja": "日本語",
-
   "dyn.err_preview": "⚠ Errore anteprima: {msg}",
   "dyn.applied": "✓ {name} ({size})",
   "dyn.ffmpeg_missing": "⚠ componente video incluso mancante o danneggiato: la conversione non è disponibile. Reinstalla l'app.",
   "dyn.ocr_off": "⚠ componente OCR incluso mancante o danneggiato: verrà estratto solo il testo nativo. Reinstalla l'app.",
-
   "dyn.fmt_unsupported": "Formato non supportato: {name}",
   "dyn.no_files": "Nessun file in coda.",
   "btn.converting": "Conversione in corso…",
@@ -478,7 +456,6 @@
   "dyn.scan_pick_first": "Scegli prima almeno un file.",
   "dyn.scan_done": "Pulizia completata ✓ ({n} file)",
   "dyn.generic_error": "Errore",
-
   "api.support_not_configured": "Link di supporto non configurato.",
   "api.update_fail": "Controllo aggiornamenti non riuscito: verifica la connessione e riprova.",
   "api.file_empty": "File vuoto",
@@ -532,8 +509,7 @@
   "api.action_invalid": "Azione non valida: {action} (attesi reorder/delete/rotate/watermark/signature)",
   "api.signature_missing": "Immagine firma mancante",
   "api.editor_failed": "Editor PDF fallito: {detail}",
-  "api.sign_gen_failed": "Generazione firma fallita: {detail}"
-,
+  "api.sign_gen_failed": "Generazione firma fallita: {detail}",
   "api.job_not_found": "Operazione non trovata o scaduta.",
   "job.running": "Operazione in corso…",
   "job.video": "Conversione video in corso…",
@@ -708,5 +684,7 @@
   "app.close_unsaved": "Risultati non ancora scaricati: {n}. Chiudendo VersoCon verranno eliminati.\n\nVuoi chiudere lo stesso?",
   "pdf.edit.ink_color": "Colore pennello",
   "dyn.conversion_failed": "Conversione non riuscita",
-  "pdf.edit.style_initials": "Sigla (iniziali)"
+  "pdf.edit.style_initials": "Sigla (iniziali)",
+  "pdf.compare.same": "Il testo dei due PDF è uguale.",
+  "pdf.compare.page_n": "Pagina {n}"
 }

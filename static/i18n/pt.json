@@ -62,14 +62,12 @@
   "table.invalid_options": "Verifique as opções CSV.",
   "table.input_limit": "O ficheiro excede o limite de {max} MB.",
   "table.sheet_missing": "O número de folha selecionado não existe no ficheiro.",
-
   "table.title": "Converter tabelas",
   "table.hint": "Arraste ou escolha ficheiros CSV, XLSX e PDF.",
   "table.page": "Páginas PDF (vazio = todas)",
   "table.pdf_hint": "Exporta para XLSX as tabelas do PDF com contornos e texto selecionável, uma folha por tabela.",
   "table.page_missing": "O número de página escolhido não existe neste PDF.",
   "table.no_pdf_tables": "Não há tabelas com contornos e texto selecionável nesta página.",
-
   "drop.title": "Arrasta as fotos para aqui",
   "drop.hint": "HEIC · HEIF · JPG · PNG · WebP — vários ficheiros",
   "drop.pick": "Escolher ficheiros",
@@ -511,8 +509,7 @@
   "api.action_invalid": "Ação inválida: {action} (esperados reorder/delete/rotate/watermark/signature)",
   "api.signature_missing": "Imagem da assinatura em falta",
   "api.editor_failed": "Falha no editor de PDF: {detail}",
-  "api.sign_gen_failed": "Falha ao gerar a assinatura: {detail}"
-,
+  "api.sign_gen_failed": "Falha ao gerar a assinatura: {detail}",
   "api.job_not_found": "Operação não encontrada ou expirada.",
   "job.running": "Operação em curso…",
   "job.video": "A converter vídeo…",
@@ -687,5 +684,7 @@
   "app.close_unsaved": "Resultados ainda não transferidos: {n}. Ao fechar o VersoCon serão eliminados.\n\nFechar mesmo assim?",
   "pdf.edit.ink_color": "Cor do pincel",
   "dyn.conversion_failed": "A conversão falhou",
-  "pdf.edit.style_initials": "Iniciais"
+  "pdf.edit.style_initials": "Iniciais",
+  "pdf.compare.same": "O texto dos dois PDFs é igual.",
+  "pdf.compare.page_n": "Página {n}"
 }

@@ -31,12 +31,10 @@
   "tagline": "Convert everything · 何でも変換",
   "nav.aria": "Conversion type",
   "nav.menu": "Open menu",
-
   "nav.photos": "🖼 Photos",
   "nav.pdf": "📄 PDF",
   "nav.compress": "🗜 Compress",
   "nav.video": "🎬 Video",
-
   "nav.tables": "Tables",
   "table.delimiter": "CSV delimiter",
   "table.comma": "Comma",
@@ -64,19 +62,16 @@
   "table.invalid_options": "Check the CSV options.",
   "table.input_limit": "The file exceeds the {max} MB limit.",
   "table.sheet_missing": "The selected sheet number does not exist in this file.",
-
   "table.title": "Convert tables",
   "table.hint": "Drop or choose CSV, XLSX and PDF files.",
   "table.page": "PDF pages (empty = all)",
   "table.pdf_hint": "Exports PDF tables with borders and selectable text to XLSX, one sheet per table.",
   "table.page_missing": "The selected page number does not exist in this PDF.",
   "table.no_pdf_tables": "No ruled tables with selectable text were found on this page.",
-
   "drop.title": "Drop photos here",
   "drop.hint": "HEIC · HEIF · JPG · PNG · WebP — multi-file",
   "drop.pick": "Choose files",
   "dropzone.aria": "Drag and drop area",
-
   "ctl.format": "Output format",
   "ctl.quality": "Quality",
   "ctl.maxside": "Max side (px)",
@@ -86,7 +81,6 @@
   "ctl.strip_exif_title": "Strip EXIF metadata (date, GPS, camera) from converted files",
   "ctl.out": "Output",
   "ctl.all": "all",
-
   "btn.zip": "⬇ Download ZIP",
   "btn.convert": "Convert",
   "btn.pdf": "Choose PDF",
@@ -95,7 +89,6 @@
   "btn.video": "Choose video",
   "btn.pick": "Choose files",
   "btn.scan_pick": "Pick photos or PDFs",
-
   "btn.recheck": "↻ Re-check",
   "pdf.title": "PDF",
   "pdf.sub.images": "PDF → images",
@@ -106,7 +99,6 @@
   "pdf.sub.edit": "PDF editor",
   "pdf.sub.scan": "Scan cleanup",
   "pdf.pages_hint": "One image for every page of the PDF.",
-
   "pdf.fmt": "Format",
   "pdf.q": "Quality",
   "pdf.dpi": "DPI",
@@ -131,13 +123,10 @@
   "btn.img_ocr": "Recognize text",
   "btn.copy": "⧉ Copy text",
   "btn.dl_txt": "⬇ Download .txt",
-
   "pdf.merge_hint": "Merge 2–40 PDFs into one document, in the chosen order.",
   "btn.merge": "Merge",
-
   "pdf.split_hint": "Choose the pages to keep, for example 1-3, 7. Empty = all.",
   "btn.split": "Extract",
-
   "scan.hint": "Deskew, fix shadows, convert to black & white; perspective crop with 4 corners.",
   "scan.deskew": "Deskew",
   "scan.antishadow": "Fix shadows",
@@ -151,7 +140,6 @@
   "scan.no_engine": "OpenCV engine not available: scan cleanup is disabled.",
   "btn.scan": "Clean",
   "btn.scanning": "Cleaning…",
-
   "pdf.edit.action": "Action",
   "pdf.edit.rotate": "🔄 Rotate pages",
   "pdf.edit.delete": "🗑 Delete pages",
@@ -300,7 +288,6 @@
   "pdf.edit.form_load": "Load fields",
   "pdf.edit.form_none": "No form fields in this PDF.",
   "pdf.edit.form_hint": "Pick a PDF with form fields, then press «Load fields».",
-
   "cp.title": "Compress — reduce file size",
   "cp.sub.image": "Image",
   "cp.sub.pdf": "PDF",
@@ -337,7 +324,6 @@
   "btn.crn_pick": "Choose files",
   "btn.crn_preview": "💾 Preview names",
   "btn.crn": "Rename (ZIP)",
-
   "vid.title": "Video — transcode",
   "vid.hint": "Converts a video to <b>MP4</b> (H.264/AAC) or <b>WebM</b> (VP9/Opus), extracts audio (<b>MP3</b>/<b>M4A</b>) or creates an animated <b>GIF</b>.",
   "btn.vid": "Choose video",
@@ -355,18 +341,14 @@
   "vid.gif_width": "Width (px)",
   "vid.gif_start": "Start (s)",
   "vid.gif_end": "End (s)",
-
   "res.title": "Results",
   "res.session_note": "🔒 Files stay on this PC only and are deleted when VersoCon closes: download them before quitting.",
-
   "foot.kofi_title": "Support on Ko-fi",
   "foot.kofi": "Buy me a coffee",
-
   "i18n_label": "Language",
   "theme.title": "Theme",
   "theme.pro": "Pro",
   "theme.manga": "Manga",
-
   "about.title": "Settings & updates",
   "welcome.title": "Welcome to VersoCon",
   "welcome.lead": "Convert photos, PDFs and videos without sending anything online: files stay on this PC and are deleted when you close VersoCon.",
@@ -392,12 +374,10 @@
   "i18n_pt": "Português",
   "i18n_zh": "中文",
   "i18n_ja": "日本語",
-
   "dyn.err_preview": "⚠ Preview error: {msg}",
   "dyn.applied": "✓ {name} ({size})",
   "dyn.ffmpeg_missing": "⚠ bundled video component missing or damaged: conversion is unavailable. Reinstall the app.",
   "dyn.ocr_off": "⚠ bundled OCR component missing or damaged: only native text will be extracted. Reinstall the app.",
-
   "dyn.fmt_unsupported": "Unsupported format: {name}",
   "dyn.no_files": "No files in queue.",
   "btn.converting": "Converting…",
@@ -476,7 +456,6 @@
   "dyn.scan_pick_first": "Pick at least one file first.",
   "dyn.scan_done": "Cleanup complete ✓ ({n} files)",
   "dyn.generic_error": "Error",
-
   "api.support_not_configured": "Support link not configured.",
   "api.update_fail": "Update check failed: check your connection and try again.",
   "api.file_empty": "Empty file",
@@ -530,8 +509,7 @@
   "api.action_invalid": "Invalid action: {action} (expected reorder/delete/rotate/watermark/signature)",
   "api.signature_missing": "Signature image missing",
   "api.editor_failed": "PDF editor failed: {detail}",
-  "api.sign_gen_failed": "Signature generation failed: {detail}"
-,
+  "api.sign_gen_failed": "Signature generation failed: {detail}",
   "api.job_not_found": "Operation not found or expired.",
   "job.running": "Working…",
   "job.video": "Converting video…",
@@ -706,5 +684,7 @@
   "app.close_unsaved": "Results not downloaded yet: {n}. Closing VersoCon will delete them.\n\nClose anyway?",
   "pdf.edit.ink_color": "Brush color",
   "dyn.conversion_failed": "Conversion failed",
-  "pdf.edit.style_initials": "Initials"
+  "pdf.edit.style_initials": "Initials",
+  "pdf.compare.same": "The text of the two PDFs is the same.",
+  "pdf.compare.page_n": "Page {n}"
 }

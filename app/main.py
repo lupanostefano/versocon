@@ -31,6 +31,7 @@ from converters import images as imgconv
 from converters import office as officeconv
 from converters import cad as cadconv
 from converters import scan as scanconv
+from converters import comparison as cmpconv
 from converters import sign as sconv
 from converters import tabular as tabconv
 from converters import tools as toolconv
@@ -695,6 +696,22 @@ def merge_pdfs(request: Request, files: list[UploadFile] = File(...)):
         out = toolconv.merge_pdfs(payload)
     except ValueError as e:
         raise HTTPException(400, _why(request, e))
+@app.post("/api/pdf-compare-report")
+def compare_pdf_report(request: Request, original: UploadFile = File(...), revised: UploadFile = File(...)):
+    """The same comparison as a PDF: each differing page, before and after, with the changed words marked."""
+    names = [Path(uf.filename or "").name for uf in (original, revised)]
+    old, new = _read_pdf_upload(request, original), _read_pdf_upload(request, revised)
+    words = {key: T(request, "pdf.compare." + key) for key in
+             ("title", "original", "revised", "added", "removed", "changed", "unassessed", "same", "page_n")}
+    try:
+        out = cmpconv.comparison_pdf(pdfeditconv.compare_text(old, new), names, words)
+    except pdfeditconv.PasswordError as e:
+        raise HTTPException(400, T(request, "pdf.compare.unlock")) from e
+    except ValueError as e:
+        raise HTTPException(400, _why(request, e)) from e
+    return {"results": [_save_named_output(names[1], "_compare", "pdf", out)]}
+
+
     except Exception as e:  # noqa: BLE001
         raise HTTPException(500, T(request, "api.merge_failed", detail=_unexpected(request, e)))
     return {

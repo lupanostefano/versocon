@@ -62,14 +62,12 @@
   "table.invalid_options": "CSV-Optionen prüfen.",
   "table.input_limit": "Die Datei überschreitet das Limit von {max} MB.",
   "table.sheet_missing": "Die gewählte Tabellenblattnummer ist nicht vorhanden.",
-
   "table.title": "Tabellen konvertieren",
   "table.hint": "CSV-, XLSX- und PDF-Dateien hierher ziehen oder auswählen.",
   "table.page": "PDF-Seiten (leer = alle)",
   "table.pdf_hint": "Exportiert PDF-Tabellen mit Rahmen und auswählbarem Text nach XLSX, ein Blatt pro Tabelle.",
   "table.page_missing": "Die gewählte Seite ist in dieser PDF-Datei nicht vorhanden.",
   "table.no_pdf_tables": "Keine Tabelle mit Rahmenlinien und auswählbarem Text auf dieser Seite gefunden.",
-
   "drop.title": "Fotos hier ablegen",
   "drop.hint": "HEIC · HEIF · JPG · PNG · WebP — mehrere Dateien",
   "drop.pick": "Dateien wählen",
@@ -511,8 +509,7 @@
   "api.action_invalid": "Ungültige Aktion: {action} (erwartet reorder/delete/rotate/watermark/signature)",
   "api.signature_missing": "Signaturbild fehlt",
   "api.editor_failed": "PDF-Editor fehlgeschlagen: {detail}",
-  "api.sign_gen_failed": "Signaturerstellung fehlgeschlagen: {detail}"
-,
+  "api.sign_gen_failed": "Signaturerstellung fehlgeschlagen: {detail}",
   "api.job_not_found": "Vorgang nicht gefunden oder abgelaufen.",
   "job.running": "Vorgang läuft…",
   "job.video": "Video wird konvertiert…",
@@ -687,5 +684,7 @@
   "app.close_unsaved": "Noch nicht heruntergeladene Ergebnisse: {n}. Beim Schließen von VersoCon werden sie gelöscht.\n\nTrotzdem schließen?",
   "pdf.edit.ink_color": "Pinselfarbe",
   "dyn.conversion_failed": "Umwandlung fehlgeschlagen",
-  "pdf.edit.style_initials": "Initialen"
+  "pdf.edit.style_initials": "Initialen",
+  "pdf.compare.same": "Der Text der beiden PDFs ist gleich.",
+  "pdf.compare.page_n": "Seite {n}"
 }

@@ -62,14 +62,12 @@
   "table.invalid_options": "Revisa las opciones de CSV.",
   "table.input_limit": "El archivo supera el límite de {max} MB.",
   "table.sheet_missing": "No existe ese número de hoja en el archivo.",
-
   "table.title": "Convertir tablas",
   "table.hint": "Arrastra o elige archivos CSV, XLSX y PDF.",
   "table.page": "Páginas PDF (vacío = todas)",
   "table.pdf_hint": "Exporta a XLSX las tablas del PDF con bordes y texto seleccionable, una hoja por tabla.",
   "table.page_missing": "Ese número de página no existe en el PDF.",
   "table.no_pdf_tables": "No hay tablas con bordes y texto seleccionable en esta página.",
-
   "drop.title": "Arrastra las fotos aquí",
   "drop.hint": "HEIC · HEIF · JPG · PNG · WebP — multiarchivo",
   "drop.pick": "Elegir archivos",
@@ -511,8 +509,7 @@
   "api.action_invalid": "Acción no válida: {action} (esperados reorder/delete/rotate/watermark/signature)",
   "api.signature_missing": "Falta la imagen de la firma",
   "api.editor_failed": "Editor PDF fallido: {detail}",
-  "api.sign_gen_failed": "No se pudo generar la firma: {detail}"
-,
+  "api.sign_gen_failed": "No se pudo generar la firma: {detail}",
   "api.job_not_found": "Operación no encontrada o caducada.",
   "job.running": "Operación en curso…",
   "job.video": "Convirtiendo video…",
@@ -687,5 +684,7 @@
   "app.close_unsaved": "Resultados sin descargar: {n}. Al cerrar VersoCon se eliminarán.\n\n¿Cerrar de todos modos?",
   "pdf.edit.ink_color": "Color del pincel",
   "dyn.conversion_failed": "La conversión no se ha completado",
-  "pdf.edit.style_initials": "Iniciales"
+  "pdf.edit.style_initials": "Iniciales",
+  "pdf.compare.same": "El texto de los dos PDF es igual.",
+  "pdf.compare.page_n": "Página {n}"
 }
