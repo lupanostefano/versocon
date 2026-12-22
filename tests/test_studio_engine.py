@@ -139,6 +139,19 @@ def test_a_large_box_leaves_no_text_behind():
         assert doc[0].get_text().strip() == ""
 
 
+def test_selected_words_are_marked_where_they_are():
+    data = _lines()
+    with pymupdf.open(stream=data) as doc:
+        word = doc[0].search_for("riga 2 IBAN")[0]
+        box = _share(word, doc[0].rect)
+    out = pdfedit.annotate_text(data, 1, "", "highlight", boxes=[box])
+    with pymupdf.open(stream=out) as doc:
+        page = doc[0]
+        marks = list(page.annots())
+        assert len(marks) == 1 and marks[0].type[1] == "Highlight"
+        assert abs(marks[0].rect.y0 - word.y0) < 4 and abs(marks[0].rect.x1 - word.x1) < 6
+
+
 @pytest.mark.parametrize("rotate", [0, 90, 180, 270])
 def test_stamp_text_sits_in_the_middle_of_its_frame(rotate):
     out = pdfedit.add_stamp(_lines(), 1, "PAGATO", 30, 45, 30, 20, rotate=rotate)

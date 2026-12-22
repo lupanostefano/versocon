@@ -1599,6 +1599,7 @@ class PdfEditForm(BaseModel):
     annot_opacity: float = 0.35
     x_pct: float = 50.0
     y_pct: float = 50.0
+    anno_rects: str = ""             # JSON {"pagina": [[x,y,w,h], ...]} in % pagina
     w_pct: float = 30.0
     h_pct: float = 10.0
     anno_rotate: int = 0
@@ -1700,8 +1701,12 @@ def _apply_pdf_edit(request: Request, f: PdfEditForm, data: bytes,
                 rotation=f.sig_rot, opacity=f.sig_opacity,
             )
         elif act == "annotate":
-            out = pdfeditconv.annotate_text(data, f.page_num, f.needle, kind=f.anno_kind,
-                                            color=f.color, opacity=f.annot_opacity)
+            marked = _json_or_none(f.anno_rects, "rects")
+            by_page = marked if isinstance(marked, dict) else {f.page_num: marked}
+            out = data
+            for page, boxes in by_page.items():
+                out = pdfeditconv.annotate_text(out, page, f.needle, kind=f.anno_kind,
+                                                color=f.color, opacity=f.annot_opacity, boxes=boxes)
         elif act == "note":
             out = pdfeditconv.add_note(data, f.page_num, f.x_pct, f.y_pct, f.text_body,
                                        icon=f.note_icon, color=f.color or "#e2382c")

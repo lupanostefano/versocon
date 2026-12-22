@@ -753,8 +753,9 @@ def _insert_replacement(pg: "pymupdf.Page", text: str, face: Face, size: float, 
 
 
 def annotate_text(data: bytes, page: int, needle: str, kind: str = "highlight",
-                  color: str = "", opacity: float = 0.35) -> bytes:
-    """Annota TUTTE le occorrenze di `needle` sulla pagina (1-based).
+                  color: str = "", opacity: float = 0.35, boxes=None) -> bytes:
+    """Annota TUTTE le occorrenze di `needle` sulla pagina (1-based), oppure le
+    righe selezionate a mano: `boxes` = lista di [x,y,w,h] in % della pagina.
 
     `kind` ∈ {highlight,underline,strikeout,squiggly}; `color` '#rrggbb'
     (default per tipo); `opacity` 0.05..1.0.
@@ -762,13 +763,15 @@ def annotate_text(data: bytes, page: int, needle: str, kind: str = "highlight",
     kind = (kind or "").strip().lower()
     if kind not in _ANNOT_KINDS:
         raise ValueError(f"Tipo annotazione non valido: {kind!r} (attesi {sorted(_ANNOT_KINDS)})")
-    if not (needle or "").strip():
+    if not boxes and not (needle or "").strip():
         raise UserError("err.text_empty", "Testo da annotare vuoto")
+    if boxes and not all(isinstance(box, (list, tuple)) and len(box) == 4 for box in boxes):
+        raise ValueError("Riga selezionata non valida: atteso [x,y,w,h]")
     doc = _open(data)
     p = _norm_page(page, doc.page_count)
     pg = doc[p - 1]
     _derotate_page(pg)
-    rects = pg.search_for(needle)
+    rects = [_rect_pct(pg, *box) for box in boxes] if boxes else pg.search_for(needle)
     if not rects:
         raise UserError("err.text_not_found", f"Testo non trovato: {needle!r}", text=needle)
     add = {
@@ -860,13 +863,13 @@ def add_stamp(data: bytes, page: int, text: str, x_pct: float, y_pct: float,
         if fs < 2.0:
             raise UserError("err.stamp_small", "Il riquadro del timbro è troppo piccolo per il testo")
         fs *= 0.85
-    return _save(doc)
-
-
     # In the middle of the frame: half of the spare room goes before the first line.
     half = spare / 2
     room = rect + {0: (0, half, 0, 0), 90: (half, 0, 0, 0), 180: (0, 0, 0, -half), 270: (0, 0, -half, 0)}[rot]
     pg.insert_textbox(room, text, fontsize=fs, fontname=name, color=rgb, align=1, rotate=rot)
+    return _save(doc)
+
+
 def add_text(data: bytes, page: int, text: str, x_pct: float, y_pct: float,
              font_size: float = 12.0, color: str = "#141210", font: str = "helv") -> bytes:
     """Inserisce testo libero con angolo alto-sinistra in (x_pct, y_pct).
