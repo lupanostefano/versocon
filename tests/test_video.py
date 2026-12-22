@@ -34,7 +34,7 @@ def test_out_container_webm():
     ext, vcodec, acodec = vidconv._out_container("webm")
     assert ext == "webm"
     assert vcodec == "libvpx-vp9"
-    assert acodec == "libvorbis"
+    assert acodec == "libopus"
 
 
 def test_out_container_alias_h264():

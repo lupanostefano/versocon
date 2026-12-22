@@ -87,7 +87,7 @@ def test_transcode_no_console(monkeypatch, tmp_path):
         return _FakeProc(["out_time_us=1000\n", "progress=end\n"])
 
     monkeypatch.setattr(vid, "_find_ffmpeg", lambda: "ffmpeg")
-    monkeypatch.setattr(vid, "_probe_duration", lambda ff, p: None)
+    monkeypatch.setattr(vid, "_probe", lambda ff, p: {})
     monkeypatch.setattr(vid.subprocess, "Popen", fake_popen)
     size = vid.transcode(str(src), str(tmp_path / "out.mp4"))
     assert calls == [FLAG]

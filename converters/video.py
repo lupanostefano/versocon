@@ -5,18 +5,25 @@ restituisce un errore 503 chiaro.
 """
 from __future__ import annotations
 
+import json
+import logging
 import os
 import subprocess
 import tempfile
+import threading
 import time
 from pathlib import Path
 
 from . import engines
+from .errors import UserError
 from .proc import NO_WINDOW
 from .report import OperationCancelled, report
 
 MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024  # 2 GB di input
-FFMPEG_TIMEOUT = 300  # secondi
+# Un film può richiedere ore: si interrompe solo se ffmpeg smette di avanzare.
+STALL_SECONDS = 300
+
+_LOG = logging.getLogger("versocon")
 
 VIDEO_IN_EXT = {
     ".mp4", ".m4v", ".mov", ".avi", ".mkv", ".webm",
@@ -24,10 +31,10 @@ VIDEO_IN_EXT = {
 }
 
 # formato di uscita -> codec (video/audio) di default.
-# mp4: H.264 + AAC (massima compatibilità). webm: VP9 + Vorbis (open).
+# mp4: H.264 + AAC (massima compatibilità). webm: VP9 + Opus (open).
 _OUT = {
     "mp4": ("libx264", "aac"),
-    "webm": ("libvpx-vp9", "libvorbis"),
+    "webm": ("libvpx-vp9", "libopus"),
 }
 
 # formato audio di uscita -> (codec, argomenti extra)
@@ -46,7 +53,7 @@ class MissingFfmpegError(RuntimeError):
 
 
 class VideoTimeoutError(RuntimeError):
-    """L'operazione ha superato il timeout."""
+    """ffmpeg è fermo da troppo tempo."""
 
 
 class NoAudioTrackError(ValueError):
@@ -106,55 +113,97 @@ def _find_ffprobe(ff: str) -> str | None:
     return None
 
 
-def _probe_duration(ff: str, src_path: str) -> float | None:
-    """Durata del file in secondi (ffprobe); None → progresso indeterminato."""
+def _probe(ff: str, src_path: str) -> dict:
+    """Durata e tracce del file (ffprobe); vuoto se non leggibile."""
     probe = _find_ffprobe(ff)
     if not probe:
-        return None
+        return {}
     try:
         r = subprocess.run(
-            [probe, "-v", "error", "-show_entries", "format=duration",
-             "-of", "default=nw=1:nk=1", str(src_path)],
-            capture_output=True, timeout=20, **NO_WINDOW,
+            [probe, "-v", "error", "-show_format", "-show_streams", "-of", "json", str(src_path)],
+            capture_output=True, timeout=30, **NO_WINDOW,
         )
-        value = float((r.stdout or b"").decode("utf-8", "replace").strip())
-        return value if value > 0 else None
+        return json.loads(r.stdout or b"{}")
     except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+
+
+def _duration(info: dict) -> float | None:
+    """Secondi totali; None → progresso indeterminato."""
+    try:
+        value = float(info["format"]["duration"])
+    except (KeyError, TypeError, ValueError):
         return None
+    return value if value > 0 else None
 
 
-def _pump_progress(
-    proc: subprocess.Popen,
-    progress,
-    cancel,
-    total_s: float | None,
-    started: float,
-) -> None:
-    """Legge le righe di ``-progress pipe:1`` e segnala l'avanzamento reale.
+def _stream(info: dict, kind: str) -> dict | None:
+    """Prima traccia di quel tipo (le copertine dei brani non sono video)."""
+    for stream in info.get("streams", ()):
+        if stream.get("codec_type") == kind and not stream.get("disposition", {}).get("attached_pic"):
+            return stream
+    return None
 
-    Si ferma subito (uccidendo ffmpeg) se l'utente annulla o se scade il timeout.
+
+class _Watchdog(threading.Thread):
+    """Ferma ffmpeg se l'utente annulla o se non avanza più.
+
+    Sta in un thread a parte: se ffmpeg si blocca non scrive nulla, e chi legge
+    il suo avanzamento resterebbe in attesa per sempre.
     """
+
+    def __init__(self, proc: subprocess.Popen, cancel) -> None:
+        super().__init__(daemon=True)
+        self._proc, self._cancel = proc, cancel
+        self._done = threading.Event()
+        self._last = time.monotonic()
+        self.reason = ""
+
+    def check_cancelled(self) -> None:
+        if self._cancel is not None and self._cancel():
+            raise OperationCancelled()
+
+    def moved(self) -> None:
+        self._last = time.monotonic()
+
+    def run(self) -> None:
+        while not self._done.wait(0.25):
+            if self._cancel is not None and self._cancel():
+                self.reason = "cancelled"
+            elif time.monotonic() - self._last > STALL_SECONDS:
+                self.reason = "stalled"
+            if self.reason:
+                self._proc.kill()
+                return
+
+    def stop(self) -> None:
+        self._done.set()
+        self.join(timeout=5)
+
+
+def _pump_progress(proc: subprocess.Popen, watchdog: _Watchdog, progress, total_s: float | None) -> None:
+    """Legge le righe di ``-progress pipe:1`` e segnala l'avanzamento reale."""
     total = int(total_s) if total_s else None
     report(progress, 0, total, "seconds")
+    position = None
     for raw in proc.stdout:
-        if cancel is not None and cancel():
-            raise OperationCancelled()
-        if time.monotonic() - started > FFMPEG_TIMEOUT:
-            raise VideoTimeoutError(f"superato il timeout di {FFMPEG_TIMEOUT}s")
-        line = raw.decode("utf-8", "replace").strip()
-        if line.startswith("out_time_us=") and total:
+        watchdog.check_cancelled()
+        key, _, value = raw.decode("utf-8", "replace").strip().partition("=")
+        if key not in ("out_time_us", "total_size") or value in ("", "N/A") or (key, value) == position:
+            continue
+        position = (key, value)
+        watchdog.moved()
+        if key == "out_time_us" and total:
             try:
-                us = int(line.split("=", 1)[1])
+                report(progress, max(0, min(int(value) // 1_000_000, total)), total, "seconds")
             except ValueError:
                 continue
-            report(progress, min(int(us / 1_000_000), total), total, "seconds")
 
 
 def _run_ffmpeg(
     ff: str,
     args: list[str],
     dst: Path,
-    label: str = "Operazione",
     *,
     progress=None,
     cancel=None,
@@ -172,26 +221,36 @@ def _run_ffmpeg(
     tmp = Path(tmpname)
     err = tempfile.TemporaryFile()
 
-    started = time.monotonic()
     try:
-        cmd = [ff, "-y", "-hide_banner", *args, "-progress", "pipe:1", "-nostats", "-loglevel", "error", str(tmp)]
+        cmd = [ff, "-y", "-nostdin", "-hide_banner", *args, "-progress", "pipe:1", "-nostats", "-loglevel", "error", str(tmp)]
         try:
             proc = subprocess.Popen(
-                cmd, stdout=subprocess.PIPE, stderr=err, **NO_WINDOW
+                cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=err, **NO_WINDOW
             )
         except OSError as e:
             raise ValueError(f"ffmpeg non avviabile: {e}") from e
+        watchdog = _Watchdog(proc, cancel)
+        watchdog.start()
         try:
-            _pump_progress(proc, progress, cancel, total_s, started)
+            _pump_progress(proc, watchdog, progress, total_s)
             code = proc.wait()
         except BaseException:
             proc.kill()
             proc.wait()
             raise
+        finally:
+            watchdog.stop()
+        if watchdog.reason == "cancelled":
+            raise OperationCancelled()
+        if watchdog.reason == "stalled":
+            raise VideoTimeoutError(f"nessun avanzamento per {STALL_SECONDS}s")
         if code != 0:
             err.seek(0)
-            tail = err.read().decode("utf-8", "replace").strip()[-400:]
-            raise ValueError(f"ffmpeg ha fallito (codice {code}){(' — ' + tail) if tail else ''}")
+            tail = err.read().decode("utf-8", "replace").strip()[-600:]
+            _LOG.error("ffmpeg codice %s: %s", code, tail)
+            if "No space left" in tail:
+                raise UserError("err.disk_full", "Spazio su disco esaurito")
+            raise UserError("err.video_failed", f"ffmpeg ha fallito (codice {code}) — {tail}")
         if total_s:
             report(progress, int(total_s), int(total_s), "seconds")
         # Spostamento atomico dell'output; su Windows può servire un tentativo in più
@@ -251,16 +310,39 @@ def transcode(
         dst_path = str(Path(dst_path).with_suffix("." + ext))
 
     ff = _find_ffmpeg_or_raise()
-    crf = 23 if crf is None else int(crf)
+    info = _probe(ff, str(src_path))
+    video = _stream(info, "video")
+    if info and video is None:
+        raise UserError("err.video_no_picture", "Il file non contiene immagini video")
     args = [
-        "-i", str(src_path),
-        "-c:v", vcodec, "-crf", str(crf), "-preset", "medium",
-        "-c:a", acodec, "-movflags", "+faststart",
+        "-i", str(src_path), "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn",
+        "-vf", _picture_filter(video or {}),
+        "-c:v", vcodec, *_quality_args(vcodec, 23 if crf is None else int(crf)),
+        "-c:a", acodec, "-b:a", "192k" if acodec == "aac" else "160k", "-ac", "2",
     ]
-    return _run_ffmpeg(
-        ff, args, Path(dst_path), label="Transcode",
-        progress=progress, cancel=cancel, total_s=_probe_duration(ff, str(src_path)),
-    )
+    if ext == "mp4":
+        args += ["-movflags", "+faststart"]
+    return _run_ffmpeg(ff, args, Path(dst_path), progress=progress, cancel=cancel, total_s=_duration(info))
+
+
+def _quality_args(vcodec: str, crf: int) -> list[str]:
+    """La stessa qualità dà un risultato simile nei due formati (scala x264, 0-51)."""
+    crf = max(0, min(51, crf))
+    if vcodec == "libx264":
+        return ["-crf", str(crf), "-preset", "medium"]
+    # VP9 usa 0-63 e, senza questi parametri, un solo core e un tetto di bitrate.
+    threads = min(16, os.cpu_count() or 4)
+    return ["-crf", str(round(crf * 63 / 51 + 3) if crf else 0), "-b:v", "0", "-deadline", "good",
+            "-cpu-used", "4", "-row-mt", "1", "-tile-columns", "2", "-threads", str(threads)]
+
+
+def _picture_filter(video: dict) -> str:
+    """Misure pari e colori a 8 bit, che ogni lettore apre; l'HDR diventa SDR."""
+    steps = []
+    if video.get("color_transfer") in ("smpte2084", "arib-std-b67"):
+        steps += ["zscale=t=linear:npl=100", "format=gbrpf32le", "zscale=p=bt709",
+                  "tonemap=hable:desat=0", "zscale=t=bt709:m=bt709:r=tv"]
+    return ",".join([*steps, "scale=trunc(iw/2)*2:trunc(ih/2)*2", "setsar=1", "format=yuv420p"])
 
 
 def extract_audio(
@@ -288,12 +370,16 @@ def extract_audio(
 
     ff = _find_ffmpeg_or_raise()
     codec, extra = _AUDIO_OUT[o]
-    args = ["-i", str(src_path), "-vn", "-c:a", codec, *extra]
+    info = _probe(ff, str(src_path))
+    audio = _stream(info, "audio")
+    if info and audio is None:
+        raise NoAudioTrackError("Il video non contiene una traccia audio.")
+    if o == "m4a" and (audio or {}).get("codec_name") == "aac":
+        # È già AAC: copiarlo è immediato e non perde nulla.
+        codec, extra = "copy", ["-movflags", "+faststart"]
+    args = ["-i", str(src_path), "-map", "0:a:0", "-vn", "-sn", "-dn", "-c:a", codec, *extra]
     try:
-        return _run_ffmpeg(
-            ff, args, Path(dst_path), label="Estrazione audio",
-            progress=progress, cancel=cancel, total_s=_probe_duration(ff, str(src_path)),
-        )
+        return _run_ffmpeg(ff, args, Path(dst_path), progress=progress, cancel=cancel, total_s=_duration(info))
     except ValueError as e:
         msg = str(e).lower()
         if "does not contain any stream" in msg or "matches no streams" in msg:
@@ -338,9 +424,14 @@ def video_to_gif(
         raise ValueError("fine GIF deve essere maggiore dell'inizio")
 
     ff = _find_ffmpeg_or_raise()
+    info = _probe(ff, str(src_path))
+    length = _duration(info)
+    if start is not None and length and float(start) >= length:
+        raise UserError("err.gif_start", f"Il video dura {length:.1f} secondi", seconds=f"{length:.1f}")
     vf = (
-        f"fps={fps},scale={width}:-1:flags=lanczos,"
-        "split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse"
+        # mai più larga del video: ingrandire aggiunge solo peso
+        f"fps={fps},scale='min({width},iw)':-1:flags=lanczos,"
+        "split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle"
     )
     args: list[str] = []
     if start is not None:
@@ -354,10 +445,10 @@ def video_to_gif(
     if cut is not None:
         total: float | None = cut
     else:
-        src_total = _probe_duration(ff, str(src_path))
+        src_total = length
         total = max(0.1, src_total - (float(start) if start is not None else 0.0)) if src_total else None
     return _run_ffmpeg(
-        ff, args, Path(dst_path), label="Creazione GIF",
+        ff, args, Path(dst_path),
         progress=progress, cancel=cancel, total_s=total,
     )
 

@@ -253,3 +253,45 @@ def test_i18n_keys_present_all_languages():
                     "vid.gif_start", "vid.gif_end", "dyn.audio_extracted",
                     "dyn.gif_created", "api.video_no_audio"):
             assert key in data, f"{lang}: manca {key}"
+
+
+# ── formati difficili: misure dispari, HDR, qualità, stallo ─────────────────
+def _probe(path: Path) -> dict:
+    return vidconv._stream(vidconv._probe(_ff(), str(path)), "video")
+
+
+@requires_ffmpeg
+@pytest.mark.parametrize("fmt,codec", [("mp4", "h264"), ("webm", "vp9")])
+def test_odd_size_and_rich_colours_become_playable(tmp_path, fmt, codec):
+    src = tmp_path / "src.avi"
+    subprocess.run([_ff(), "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=161x121:r=10:d=1",
+                    "-c:v", "ffv1", "-pix_fmt", "yuv444p", str(src)], check=True)
+    vidconv.transcode(str(src), str(tmp_path / f"o.{fmt}"), fmt)
+    video = _probe(tmp_path / f"o.{fmt}")
+    assert (video["codec_name"], video["width"], video["height"], video["pix_fmt"]) == (codec, 160, 120, "yuv420p")
+
+
+def test_hdr_is_mapped_and_quality_scale_is_shared():
+    assert "tonemap" in vidconv._picture_filter({"color_transfer": "smpte2084"})
+    assert "tonemap" not in vidconv._picture_filter({"color_transfer": "bt709"})
+    h264, vp9 = (vidconv._quality_args(codec, 23) for codec in ("libx264", "libvpx-vp9"))
+    assert h264[:2] == ["-crf", "23"] and vp9[:4] == ["-crf", "31", "-b:v", "0"]
+
+
+def test_a_stuck_engine_is_stopped(monkeypatch, tmp_path):
+    monkeypatch.setattr(vidconv, "STALL_SECONDS", 0.5)
+    real = subprocess.Popen
+    monkeypatch.setattr(vidconv.subprocess, "Popen",
+                        lambda cmd, **kw: real([sys.executable, "-c", "import time; time.sleep(30)"], **kw))
+    with pytest.raises(vidconv.VideoTimeoutError):
+        vidconv._run_ffmpeg("ffmpeg", [], tmp_path / "o.mp4")
+    assert list(tmp_path.iterdir()) == []
+
+
+@requires_ffmpeg
+def test_gif_is_never_enlarged_and_start_after_the_end_is_explained(tmp_path):
+    src = _make_video(tmp_path)
+    vidconv.video_to_gif(str(src), str(tmp_path / "o.gif"), width=1900)
+    assert _probe(tmp_path / "o.gif")["width"] == _probe(src)["width"]
+    with pytest.raises(ValueError, match="dura"):
+        vidconv.video_to_gif(str(src), str(tmp_path / "p.gif"), start=500)
