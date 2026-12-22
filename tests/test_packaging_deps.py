@@ -184,3 +184,11 @@ def test_licenze_terze_parti_nel_bundle():
 
     iss = (ROOT / "packaging" / "inno" / "versocon.iss").read_text(encoding="utf-8")
     assert "THIRD-PARTY-NOTICES.txt" in iss
+
+
+def test_installer_leaves_no_program_files_behind():
+    """Upgrades must not mix two versions; uninstalling must remove the folders LibreOffice creates."""
+    iss = (ROOT / "packaging" / "inno" / "versocon.iss").read_text(encoding="utf-8")
+    rule = r'Type: filesandordirs; Name: "{app}\_internal"'
+    assert rule in iss.split("[InstallDelete]")[1].split("[")[0]
+    assert rule in iss.split("[UninstallDelete]")[1]

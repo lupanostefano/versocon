@@ -47,5 +47,11 @@ Name: "{group}\Supporta lo sviluppo (Ko-fi)"; Filename: "{#MyKoFiURL}"
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Avvia {#MyAppName}"; Flags: nowait postinstall skipifsilent
 
+; _internal belongs to the program: start clean, so files of an older version never mix with the new ones.
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\_internal"
+
+; LibreOffice creates empty cache folders in there while it works.
 [UninstallDelete]
+Type: filesandordirs; Name: "{app}\_internal"
 Type: filesandordirs; Name: "{tmp}\versocon"
