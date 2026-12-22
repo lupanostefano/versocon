@@ -1231,6 +1231,65 @@ def test_select_words_then_redact_and_undo(smoke, base_url):
     expect(page.locator("#edText")).to_contain_text("Studio Aurora", timeout=EXPECT_TIMEOUT)
 
 
+def _named_pdf(name: str) -> dict:
+    import pymupdf
+
+    with pymupdf.open() as doc:
+        doc.new_page().insert_text((72, 90), name, fontsize=20)
+        return {"name": f"{name}.pdf", "mimeType": "application/pdf", "buffer": doc.tobytes()}
+
+
+# The file whose name starts with "slow" is read late, as on a slow disk.
+SLOW_FILE = """() => {
+  const read = Blob.prototype.arrayBuffer;
+  Blob.prototype.arrayBuffer = async function () {
+    if ((this.name || "").startsWith("slow")) await new Promise((done) => setTimeout(done, 1500));
+    return read.call(this);
+  };
+}"""
+
+
+def test_editor_shows_the_last_file_chosen(smoke, base_url):
+    """A slower file must not come back on the desk: you would see one PDF and edit another."""
+    page = smoke.page
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    open_tool(page, "pdf-edit")
+    page.evaluate(SLOW_FILE)
+    page.set_input_files("#edPdfIn", _named_pdf("slow-old"))
+    page.set_input_files("#edPdfIn", _named_pdf("new"))
+    text = page.locator("#edText")
+    expect(text).to_have_text("new", timeout=EXPECT_TIMEOUT)
+    page.wait_for_timeout(2200)
+    expect(text).to_have_text("new")
+    expect(page.locator("#edCanvas")).to_be_visible()
+    expect(page.locator("#edStrip .leaf")).to_have_count(1)
+
+
+def test_editor_opens_a_file_while_an_edit_is_loading(smoke, base_url):
+    """The edited copy arrives after another PDF was opened: the new one stays, without a word on the old one."""
+    page = smoke.page
+    expect = playwright_sync.expect
+    smoke.goto(base_url)
+    smoke.close_welcome()
+    open_tool(page, "pdf-edit")
+    page.set_input_files("#edPdfIn", _named_pdf("slow-old"))
+    expect(page.locator("#edText")).to_have_text("slow-old", timeout=EXPECT_TIMEOUT)
+    page.evaluate(SLOW_FILE)
+    choose_action(page, "cleanup")
+    page.locator("#edCleanupAnnotations").check()
+    page.click("#btnEdApply")
+    expect(page.locator("#edDownload")).to_be_visible(timeout=EXPECT_TIMEOUT)
+    page.set_input_files("#edPdfIn", _named_pdf("new"))
+    page.click('#deskModes [data-mode="edit"]')
+    page.click('#edTools [data-tool="select"]')
+    page.wait_for_timeout(2500)
+    expect(page.locator("#edText")).to_have_text("new")
+    expect(page.locator("#edDownload")).to_be_hidden()
+    expect(page.locator("#edLogList li")).to_have_count(0)
+
+
 def test_new_signature_is_on_screen(smoke, base_url):
     """The signature lands low on the page: the desk scrolls to it instead of looking unchanged."""
     page = smoke.page

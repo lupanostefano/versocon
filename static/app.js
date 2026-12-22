@@ -1555,13 +1555,16 @@
     });
   }
   compareSave.addEventListener("click", async () => {
+    const original = compareOld.files[0];
+    const revised = compareNew.files[0];
     const form = new FormData();
-    form.append("original", compareOld.files[0]);
-    form.append("revised", compareNew.files[0]);
+    form.append("original", original);
+    form.append("revised", revised);
     compareSave.disabled = true;
     try {
       const response = await fetch("/api/pdf-compare-report", { method: "POST", body: form });
       const data = await response.json();
+      if (original !== compareOld.files[0] || revised !== compareNew.files[0]) return;
       if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : IC.t("dyn.generic_error"));
       setResults("pdf-compare", data.results);
     } catch (error) {
@@ -1732,8 +1735,9 @@
 
   btnTxtExtract.addEventListener("click", async () => {
     if (!txtFile) return showToast(IC.t("dyn.pick_pdf_first"), "err");
+    const file = txtFile;
     const fd = new FormData();
-    fd.append("file", txtFile);
+    fd.append("file", file);
     fd.append("ocr", txtOcrSel.value);
     fd.append("lang", txtLang.value);
     fd.append("layout", $("#txtLayout").value);
@@ -1743,6 +1747,7 @@
     try {
       const res = await fetch("/api/pdf-to-text", { method: "POST", body: fd });
       const data = await res.json();
+      if (txtFile !== file) return;
       if (!res.ok) throw new Error((data && data.detail) || "Errore");
       lastText = data.text || "";
       txtPreview.textContent = lastText || IC.t("dyn.no_text");
@@ -2239,17 +2244,19 @@
   });
   btnCPdf.addEventListener("click", async () => {
     if (!cPdfFile) return showToast(IC.t("dyn.pick_pdf_first"), "err");
+    const file = cPdfFile;
     const fd = new FormData();
-    fd.append("file", cPdfFile);
+    fd.append("file", file);
     fd.append("level", cPdfLevel.value);
     btnCPdf.disabled = true;
     btnCPdf.textContent = IC.t("btn.compressing");
     try {
       const res = await fetch("/api/compress-pdf", { method: "POST", body: fd });
       const data = await res.json();
+      if (cPdfFile !== file) return;
       if (!res.ok) throw new Error((data && data.detail) || "Errore");
       setResults("pdf", data.results);
-      showLighterPdf(cPdfFile, data.results[0]);
+      showLighterPdf(file, data.results[0]);
       showToast(IC.t("dyn.pdf_compressed"), "ok");
     } catch (err) {
       showToast(err.message || String(err), "err");
@@ -2761,7 +2768,11 @@
     });
   });
 
+  let edLoadToken = 0;
   async function loadEdPreview(file, keepView = false) {
+    /* Only the last file asked for may reach the desk: a slower one must not take its place. */
+    const token = ++edLoadToken;
+    edRenderToken++;
     const keepPage = keepView ? edCurPage : 1;
     const keepZoom = keepView ? edZoom : 1;
     const keepScroll = keepView && [edPageWrap.scrollLeft, edPageWrap.scrollTop];
@@ -2788,10 +2799,18 @@
     bindOverlayOnce();
     edStatus.textContent = IC.t("dyn.preview_loading");
     edPageCount = 0; edCurPage = 1;
+    if (!keepView) {
+      edCanvas.hidden = true;
+      edText.replaceChildren();
+      edHideBubble();
+    }
     setEmpty(IC.t("dyn.ed_page_loading"));
     try {
       const buf = await file.arrayBuffer();
-      edPdfDoc = await window.pdfjsLib.getDocument({ data: buf, password: edPdfPw || undefined, isEvalSupported: false }).promise;
+      if (token !== edLoadToken) return;
+      const doc = await window.pdfjsLib.getDocument({ data: buf, password: edPdfPw || undefined, isEvalSupported: false }).promise;
+      if (token !== edLoadToken) return void doc.destroy();
+      edPdfDoc = doc;
       edPageCount = edPdfDoc.numPages;
       edCurPage = Math.min(Math.max(1, keepPage), edPageCount);
       syncPager();
@@ -2802,9 +2821,11 @@
       syncDesk();
       edShowPages();
       await renderEdPage();
+      if (token !== edLoadToken) return;
       /* An edit leaves you where you were working. */
       if (keepScroll && edCurPage === keepPage) edPageWrap.scrollTo(...keepScroll);
     } catch (e) {
+      if (token !== edLoadToken) return;
       const locked = e && (e.name === "PasswordException" || e.code === 1);
       edPdfDoc = null;
       edPageCount = 0;
@@ -3342,12 +3363,14 @@
   if (btnFormLoad) btnFormLoad.addEventListener("click", async () => {
     if (!edPdfFile) return showToast(IC.t("dyn.pick_pdf_first"), "err");
     const box = document.getElementById("edFormFields");
+    const file = edPdfFile;
     btnFormLoad.disabled = true;
     try {
       const fd = new FormData();
-      fd.append("file", edPdfFile);
+      fd.append("file", file);
       const r = await fetch("/api/pdf-form-fields", { method: "POST", body: fd });
       const data = await r.json().catch(() => ({}));
+      if (edPdfFile !== file) return;
       if (!r.ok) throw new Error((data && data.detail) || IC.t("dyn.generic_error"));
       const fields = data.fields || [];
       box.innerHTML = "";
@@ -3826,9 +3849,10 @@
       try {
         const blob = await (await fetch(res.download, window.VStage.PREVIEW)).blob();
         if (edPdfFile !== sourceFile) return;
-        edPdfFile = new File([blob], res.name, { type: "application/pdf" });
+        const edited = edPdfFile = new File([blob], res.name, { type: "application/pdf" });
         resetEdCleanupStatus();
-        await loadEdPreview(edPdfFile, true);
+        await loadEdPreview(edited, true);
+        if (edPdfFile !== edited) return;
       } catch (e) {
         // anteprima non aggiornata: restano disponibili download e stato
       }
@@ -4036,7 +4060,8 @@
     scanPageEmpty.hidden = false;
   }
 
-  async function renderPdfFirstPage(data, canvas) {
+  /** Drawn aside and copied at the end: a slower, older file never lands on the visible page. */
+  async function renderPdfFirstPage(data, canvas, wanted) {
     if (!window.pdfjsLib) throw new Error(IC.t("dyn.pdfjs_missing"));
     const doc = await window.pdfjsLib.getDocument({ data, isEvalSupported: false }).promise;
     try {
@@ -4046,15 +4071,20 @@
       const avail = Math.max(240, (host ? host.clientWidth : 0) || 640);
       const vp = page.getViewport({ scale: avail / base.width });
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.floor(vp.width * dpr);
-      canvas.height = Math.floor(vp.height * dpr);
-      canvas.style.width = "100%";
-      canvas.style.height = "auto";
+      const sheet = document.createElement("canvas");
+      sheet.width = Math.floor(vp.width * dpr);
+      sheet.height = Math.floor(vp.height * dpr);
       await page.render({
-        canvasContext: canvas.getContext("2d"),
+        canvasContext: sheet.getContext("2d"),
         viewport: vp,
         transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null,
       }).promise;
+      if (!wanted()) return;
+      canvas.width = sheet.width;
+      canvas.height = sheet.height;
+      canvas.style.width = "100%";
+      canvas.style.height = "auto";
+      canvas.getContext("2d").drawImage(sheet, 0, 0);
     } finally {
       try { doc.destroy(); } catch (_) {}
     }
@@ -4094,11 +4124,13 @@
     scanOutImg.removeAttribute("src");
     scanOutCanvas.hidden = true;
     if (/\.pdf$/i.test(entry.name)) {
+      const token = scanPreviewToken;
+      const wanted = () => token === scanPreviewToken;
       fetch(entry.download, window.VStage.PREVIEW)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("HTTP " + r.status))))
-        .then((buf) => renderPdfFirstPage(buf, scanOutCanvas))
-        .then(() => { scanOutCanvas.hidden = false; })
-        .catch(() => { scanOut.hidden = true; });
+        .then((buf) => renderPdfFirstPage(buf, scanOutCanvas, wanted))
+        .then(() => { if (wanted()) scanOutCanvas.hidden = false; })
+        .catch(() => { if (wanted()) scanOut.hidden = true; });
     } else {
       scanOutImg.src = entry.download;
       scanOutImg.hidden = false;
@@ -4129,7 +4161,7 @@
       if (/\.pdf$/i.test(f.name)) {
         const buf = await f.arrayBuffer();
         if (token !== scanPreviewToken) return;
-        await renderPdfFirstPage(buf, scanCanvas);
+        await renderPdfFirstPage(buf, scanCanvas, () => token === scanPreviewToken);
         if (token !== scanPreviewToken) return;
         scanCanvas.hidden = false;
       } else {
