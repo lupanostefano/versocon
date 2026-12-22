@@ -7,6 +7,7 @@ import sys
 import zipfile
 from pathlib import Path
 
+import pymupdf
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -284,3 +285,54 @@ def test_api_compress_pdf_wrong_type(client):
         files=[("file", ("img.png", _noise_png(), "image/png"))],
     )
     assert res.status_code == 400
+
+
+# ── scansioni e foto: il peso scende davvero ────────────────────────────────
+def _scan_pdf(dpi: int = 300, fmt: str = "JPEG") -> bytes:
+    size = (int(8.27 * dpi), int(11.69 * dpi))
+    grain = Image.effect_noise(size, 14).convert("RGB")
+    grain.save(raw := io.BytesIO(), fmt, quality=92)
+    with pymupdf.open() as doc:
+        page = doc.new_page(width=595, height=842)
+        page.insert_image(page.rect, stream=raw.getvalue())
+        page.insert_text((50, 50), "Testo ricercabile")
+        doc.set_toc([[1, "Inizio", 1]])
+        return doc.tobytes()
+
+
+def test_compress_pdf_shrinks_a_scan_and_keeps_text_and_bookmarks():
+    raw = _scan_pdf()
+    sizes = {}
+    for level in ("low", "medium", "high"):
+        out, _ = comp.compress_pdf(raw, level)
+        sizes[level] = len(out)
+        with pymupdf.open(stream=out) as doc:
+            assert "Testo ricercabile" in doc[0].get_text()
+            assert doc.get_toc() == [[1, "Inizio", 1]]
+    assert sizes["high"] < sizes["medium"] < len(raw) * 0.4
+    assert sizes["low"] <= len(raw)
+
+
+def test_compress_never_makes_a_file_heavier():
+    once, _ = comp.compress_pdf(_scan_pdf(120), "high")
+    assert len(comp.compress_pdf(once, "low")[0]) <= len(once)
+    small, _ = comp.compress_image(_png_noise(), "jpeg", quality=20)
+    assert len(comp.compress_image(small, "jpeg", quality=95)[0]) <= len(small)
+
+
+def _png_noise() -> bytes:
+    Image.effect_noise((900, 600), 40).convert("RGB").save(raw := io.BytesIO(), "PNG")
+    return raw.getvalue()
+
+
+@pytest.mark.parametrize("fmt", ["jpeg", "webp", "png"])
+def test_small_target_reduces_size_before_ruining_quality(fmt):
+    out, meta = comp.compress_image(_png_noise(), fmt, target_bytes=25_000)
+    assert meta["reached_target"] and len(out) <= 25_000
+    assert fmt == "png" or meta["quality"] >= 45
+
+
+def test_compress_keeps_transparency_in_png():
+    Image.new("RGBA", (50, 50), (255, 0, 0, 0)).save(raw := io.BytesIO(), "PNG")
+    out, _ = comp.compress_image(raw.getvalue(), "png")
+    assert Image.open(io.BytesIO(out)).convert("RGBA").getpixel((3, 3))[3] == 0

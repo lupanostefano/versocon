@@ -27,7 +27,7 @@ except ImportError:  # pragma: no cover - ambiente senza OpenCV
     np = None
 
 import pymupdf  # noqa: E402
-from PIL import Image  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
 from app import main  # noqa: E402
 from app.main import app  # noqa: E402
@@ -309,3 +309,37 @@ def test_css_angoli_scan_presente():
     css = (STATIC / "style.css").read_text(encoding="utf-8")
     for rule in [".scan-pt", ".scan-poly", ".scan-out-card", "scan-has-preview"]:
         assert rule in css, f"{rule} mancante"
+
+
+# ── peso e raddrizzamento su scansioni realistiche ──────────────────────────
+def _written_page(dpi: int = 150):
+    size = (int(8.27 * dpi), int(11.69 * dpi))
+    page = Image.new("RGB", size, (245, 242, 235))
+    draw = ImageDraw.Draw(page)
+    font = ImageFont.load_default(int(dpi / 6))
+    for row in range(40):
+        draw.text((size[0] * 0.1, size[1] * (0.06 + row * 0.022)), f"Riga {row} del contratto, euro {row * 137}",
+                  fill=(30, 30, 40), font=font)
+    return page
+
+
+@pytest.mark.parametrize("angle", [-9, -1.5, 0, 0.7, 4])
+def test_skew_is_found_even_with_a_dark_scanner_edge(angle):
+    page = _written_page().rotate(angle, resample=Image.Resampling.BICUBIC, fillcolor=(245, 242, 235))
+    ImageDraw.Draw(page).rectangle((0, 0, 30, page.height), fill=(15, 15, 15))
+    bgr = np.asarray(page)[:, :, ::-1].copy()
+    assert abs(scan.estimate_skew(bgr) + angle) < 0.2
+
+
+@pytest.mark.parametrize("options", [{}, {"antishadow": True}, {"binarize": True}])
+def test_cleaned_pdf_is_not_heavier_than_the_scan(options):
+    _written_page().save(raw := io.BytesIO(), "JPEG", quality=90)
+    with pymupdf.open() as doc:
+        page = doc.new_page(width=595, height=842)
+        page.insert_image(page.rect, stream=raw.getvalue())
+        source = doc.tobytes()
+    out = scan.clean_pdf(source, dpi=600, **options)
+    assert len(out) <= len(source) * 1.1
+    with pymupdf.open(stream=out) as doc:
+        assert (round(doc[0].rect.width), round(doc[0].rect.height)) == (595, 842)
+        assert doc[0].get_image_info()[0]["width"] < 1400, "no invented resolution"

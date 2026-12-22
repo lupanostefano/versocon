@@ -11,10 +11,13 @@ import io
 from pathlib import Path
 
 import pymupdf
-from PIL import Image, ImageOps
+from PIL import Image
 
+from . import imaging
+from .errors import UserError
+from .images import open_named
+from .pdfdoc import open_pdf
 from .raster import MAX_WORK_PIXELS, fit_zoom
-from .safeimage import open_image
 from .report import check_cancelled, report
 
 try:  # motore opzionale: senza OpenCV la funzione «Scansione» resta spenta
@@ -26,13 +29,6 @@ except Exception:  # noqa: BLE001 - qualunque errore di import = motore assente
     cv2 = None  # type: ignore[assignment]
     np = None  # type: ignore[assignment]
     _CV_AVAILABLE = False
-
-try:  # HEIC/HEIF: stesso opener di images.py (best-effort)
-    import pillow_heif
-
-    pillow_heif.register_heif_opener()
-except Exception:  # noqa: BLE001 - senza pillow-heif gli HEIC non si aprono, il resto sì
-    pass
 
 # ── limiti ──
 SCAN_IN_EXT = {
@@ -85,22 +81,34 @@ def _gray(bgr):
 def decode_image(data: bytes):
     """Decodifica un'immagine applicando l'EXIF (HEIC incluso) → array BGR."""
     _require()
-    with open_image(io.BytesIO(data)) as im:
-        rgb = ImageOps.exif_transpose(im).convert("RGB")
-        arr = np.asarray(rgb)
-    return cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
+    try:
+        with open_named(data) as im:
+            rgb = imaging.normalized(imaging.upright(im), alpha=False)[0].convert("RGB")
+    except (OSError, SyntaxError) as e:
+        raise UserError("err.image_unreadable", "Immagine non leggibile") from e
+    return cv2.cvtColor(np.asarray(rgb), cv2.COLOR_RGB2BGR)
+
+
+def _is_bilevel(image) -> bool:
+    """Solo nero e bianco puri: basta un bit per punto."""
+    histogram = cv2.calcHist([_gray(image)], [0], None, [256], [0, 256])
+    return int(histogram[0][0] + histogram[255][0]) == image.shape[0] * image.shape[1]
 
 
 def encode_image(bgr, fmt: str = "png", quality: int = 85) -> bytes:
-    """Codifica un'array BGR in PNG (lossless) o JPEG."""
+    """Codifica un'array BGR in PNG (1 bit se è bianco/nero) o JPEG."""
     _require()
     if output_ext(fmt) == ".jpg":
         ok, buf = cv2.imencode(".jpg", bgr, [int(cv2.IMWRITE_JPEG_QUALITY), max(1, min(100, int(quality)))])
+        if not ok:
+            raise ValueError("codifica immagine non riuscita")
+        return buf.tobytes()
+    if _is_bilevel(bgr):
+        image = Image.fromarray(_gray(bgr)).convert("1", dither=Image.Dither.NONE)
     else:
-        ok, buf = cv2.imencode(".png", bgr)
-    if not ok:
-        raise ValueError("codifica immagine non riuscita")
-    return buf.tobytes()
+        image = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB) if bgr.ndim == 3 else bgr)
+    image.save(buffer := io.BytesIO(), "PNG", optimize=image.mode == "1")
+    return buffer.getvalue()
 
 
 def parse_corners(raw) -> list[list[float]] | None:
@@ -126,19 +134,34 @@ def parse_corners(raw) -> list[list[float]] | None:
 def estimate_skew(bgr, max_angle: float = MAX_ANGLE) -> float:
     """Inclinazione del contenuto in gradi: rotazione di correzione da applicare.
 
-    Valore in ``(-max_angle, max_angle]``; 0.0 se non stimabile (poco inchiostro)
-    o se oltre ``max_angle`` (probabile pagina ruotata di 90°).
+    Prova gli angoli e tiene quello in cui le righe si separano meglio (somme per
+    riga più contrastate): funziona anche con macchie, timbri e bordi. Ritorna
+    0.0 se non c'è abbastanza testo o se nessun angolo migliora davvero.
     """
     _require()
     gray = _gray(bgr)
-    _, binv = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)
-    pts = cv2.findNonZero(binv)
-    if pts is None or len(pts) < 200:
+    scale = 900.0 / max(gray.shape[:2])
+    if scale < 1:
+        gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    ink = cv2.adaptiveThreshold(gray, 1, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 31, 12)
+    if int(ink.sum()) < 60:
         return 0.0
-    ang = cv2.minAreaRect(pts)[2] % 90.0
-    if ang > 45.0:
-        ang -= 90.0
-    return ang if abs(ang) <= max_angle else 0.0
+    h, w = ink.shape
+    ink = ink.astype(np.float32)
+
+    def contrast(angle: float) -> float:
+        matrix = cv2.getRotationMatrix2D((w / 2.0, h / 2.0), angle, 1.0)
+        rows = cv2.warpAffine(ink, matrix, (w, h), flags=cv2.INTER_LINEAR).sum(axis=1)
+        return float((np.diff(rows) ** 2).sum())
+
+    flat = contrast(0.0)
+    best = max(np.arange(-max_angle, max_angle + 0.5, 1.0), key=contrast)
+    for step in (0.25, 0.05):
+        best = max((best + step * k for k in range(-4, 5)), key=contrast)
+    best = float(max(-max_angle, min(max_angle, best)))
+    if abs(best) < 0.1 or contrast(best) < flat * 1.04:
+        return 0.0
+    return best
 
 
 def deskew(bgr, max_angle: float = MAX_ANGLE):
@@ -149,7 +172,9 @@ def deskew(bgr, max_angle: float = MAX_ANGLE):
         return bgr, 0.0
     h, w = bgr.shape[:2]
     m = cv2.getRotationMatrix2D((w / 2.0, h / 2.0), ang, 1.0)
-    border = (255, 255, 255) if bgr.ndim == 3 else 255
+    # Gli angoli scoperti prendono il colore della carta, non un bianco che stona.
+    paper = np.percentile(bgr.reshape(h * w, -1)[:: max(1, h * w // 50_000)], 80, axis=0)
+    border = tuple(float(v) for v in paper) if bgr.ndim == 3 else float(paper[0])
     out = cv2.warpAffine(
         bgr, m, (w, h), flags=cv2.INTER_CUBIC,
         borderMode=cv2.BORDER_CONSTANT, borderValue=border,
@@ -238,6 +263,17 @@ def clean_bytes(
     return encode_image(out, fmt, quality)
 
 
+def _page_dpi(page, wanted: int) -> float:
+    """La risoluzione vera della scansione: oltre si aggiunge solo peso."""
+    area = abs(page.rect.width * page.rect.height)
+    for info in page.get_image_info():
+        box = pymupdf.Rect(info["bbox"])
+        if area and box.width > 1 and box.height > 1 and box.get_area() > 0.7 * area:
+            real = max(info["width"], info["height"]) * 72 / max(box.width, box.height)
+            return max(72.0, min(float(wanted), real))
+    return float(wanted)
+
+
 def clean_pdf(
     data: bytes,
     *,
@@ -246,26 +282,26 @@ def clean_pdf(
     binarize: bool = False,
     corners=None,
     dpi: int = 200,
+    quality: int = 82,
     progress=None,
     cancel=None,
 ) -> bytes:
     """Pulisce un PDF scansionato: ogni pagina è rasterizzata, pulita e ricomposta.
 
-    Le pagine restano della stessa dimensione; il testo diventa un'immagine.
-    ``corners`` (percentuali) si applica a ogni pagina. ``progress``/``cancel``
-    opzionali: avanzamento per pagina e annullo tra una pagina e l'altra.
+    Le pagine restano della stessa dimensione e il testo diventa un'immagine.
+    Bianco/nero a 1 bit, il resto in JPEG: il risultato pesa come una scansione
+    normale. ``corners`` (percentuali) si applica a ogni pagina.
+    ``progress``/``cancel`` opzionali: avanzamento e annullo tra le pagine.
     """
     _require()
-    zoom = max(0.5, min(6.0, (dpi or 200) / 72.0))
-    src = pymupdf.open(stream=data, filetype="pdf")
+    src = open_pdf(data, max_pages=MAX_PAGES)
     try:
-        if src.page_count > MAX_PAGES:
-            raise ValueError(f"troppe pagine: {src.page_count} (max {MAX_PAGES})")
         report(progress, 0, src.page_count, "pages")
         out = pymupdf.open()
         try:
             for i, page in enumerate(src):
                 check_cancelled(cancel)
+                zoom = max(0.5, min(8.0, _page_dpi(page, dpi or 200) / 72.0))
                 z = fit_zoom(page.rect.width, page.rect.height, zoom, MAX_WORK_PIXELS)
                 pix = page.get_pixmap(matrix=pymupdf.Matrix(z, z), alpha=False, colorspace=pymupdf.csRGB)
                 arr = np.frombuffer(pix.samples, dtype=np.uint8)
@@ -279,9 +315,12 @@ def clean_pdf(
                     corners=corners,
                 )
                 new = out.new_page(width=page.rect.width, height=page.rect.height)
-                new.insert_image(new.rect, stream=encode_image(bgr, "png"))
+                fmt = "png" if _is_bilevel(bgr) else "jpg"
+                new.insert_image(new.rect, stream=encode_image(bgr, fmt, quality), keep_proportion=corners is not None)
                 report(progress, i + 1, src.page_count, "pages")
-            return out.tobytes()
+            out.set_metadata({k: v for k, v in (src.metadata or {}).items() if v and k in ("title", "author", "subject", "keywords")})
+            out.set_toc(src.get_toc())
+            return out.tobytes(garbage=3, deflate=True)
         finally:
             out.close()
     finally:

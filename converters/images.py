@@ -129,7 +129,8 @@ def _convert_animation(img: Image.Image, out: str, quality: int, max_side) -> by
     return buf.getvalue()
 
 
-def _open(data: bytes) -> Image.Image:
+def open_named(data: bytes) -> Image.Image:
+    """Open an accepted format or explain in plain words why it cannot be read."""
     try:
         return open_image(io.BytesIO(data))
     except UserError:
@@ -164,7 +165,7 @@ def convert_pages(
         raise ValueError(f"Formato di uscita non supportato: {out_format}")
     q = _clamp_quality(quality)
     try:
-        img = _open(data)
+        img = open_named(data)
         with img:
             multipage = img.format == "TIFF" and imaging.frame_count(img) > 1
             if out == "gif" and not multipage or out == "webp" and imaging.is_animated(img):

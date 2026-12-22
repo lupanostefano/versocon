@@ -10,7 +10,7 @@ from PIL import Image
 
 from . import imaging
 from .errors import UserError
-from .images import _open
+from .images import open_named
 from .pdfdoc import open_pdf
 from .raster import fit_zoom
 
@@ -113,7 +113,7 @@ def images_to_pdf(files: Iterable[tuple[str, bytes | Callable[[], bytes]]], max_
             if not raw:
                 raise ValueError("File vuoto")
             try:
-                with _open(raw) as img:
+                with open_named(raw) as img:
                     frames = imaging.frame_count(img) if img.format == "TIFF" else 1
                     if doc.page_count + frames > MAX_DOC_PAGES:
                         raise UserError("err.pdf_too_many_pages", f"Più di {MAX_DOC_PAGES} pagine",
