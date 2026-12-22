@@ -156,9 +156,34 @@ def remove_text(page: "pymupdf.Page", quads) -> None:
                           text=pymupdf.PDF_REDACT_TEXT_REMOVE)
 
 
-def _cover(page: "pymupdf.Page", boxes, fill, text: int) -> None:
+def _text_under(page: "pymupdf.Page", boxes) -> list["pymupdf.Quad"]:
+    """Runs of characters that a drawn box hides, as they look on the page.
+
+    A character counts when the box reaches its visible part: the empty space
+    above and below it overlaps the next lines and must not drag them along.
+    """
+    runs = []
+    for block in page.get_text("rawdict")["blocks"]:
+        for line in block.get("lines", ()):
+            for span in line["spans"]:
+                run = None
+                for char in span["chars"]:
+                    quad = pymupdf.recover_char_quad(line["dir"], span, char)
+                    shape = _slice(quad, 0.3, 0.76, trim=0.3)
+                    if not any(shape.x0 < b.x1 and shape.x1 > b.x0 and shape.y0 < b.y1 and shape.y1 > b.y0
+                               for b in boxes):
+                        run = None
+                    elif run is None:
+                        run = quad
+                        runs.append(run)
+                    else:
+                        run = runs[-1] = pymupdf.Quad(run.ul, quad.ur, run.ll, quad.lr)
+    return runs
+
+
+def _cover(page: "pymupdf.Page", boxes, fill, drawn: bool = False) -> None:
     graphics = pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED
-    if text == pymupdf.PDF_REDACT_TEXT_REMOVE:
+    if drawn:
         # Handwriting or outlined text that crosses the box must not survive.
         for path in page.get_drawings():
             if len(path["items"]) > 8 or any(item[0] == "c" for item in path["items"]):
@@ -167,7 +192,8 @@ def _cover(page: "pymupdf.Page", boxes, fill, text: int) -> None:
                     break
     for box in boxes:
         page.add_redact_annot(box, fill=fill, cross_out=False)
-    page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_PIXELS, graphics=graphics, text=text)
+    page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_PIXELS, graphics=graphics,
+                          text=pymupdf.PDF_REDACT_TEXT_NONE)
 
 
 def _text_boxes(page: "pymupdf.Page", quads) -> list["pymupdf.Rect"]:
@@ -207,9 +233,10 @@ def redact_document(doc: "pymupdf.Document", needle: str, areas: dict[int, list]
         if quads:
             covers = _text_boxes(page, quads)
             remove_text(page, quads)
-            _cover(page, covers, fill, pymupdf.PDF_REDACT_TEXT_NONE)
+            _cover(page, covers, fill)
         if boxes:
-            _cover(page, boxes, fill, pymupdf.PDF_REDACT_TEXT_REMOVE)
+            remove_text(page, _text_under(page, boxes))
+            _cover(page, boxes, fill, drawn=True)
         if quads or boxes:
             zones += len(quads) + len(boxes)
             pages.append(index + 1)

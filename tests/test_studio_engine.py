@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.main import OUT_DIR, app
-from converters import comparison, documents, video
+from converters import comparison, documents, pdfedit, video
 
 client = TestClient(app)
 
@@ -106,3 +106,34 @@ def test_comparison_report_is_a_readable_pdf():
 def test_light_theme_is_a_valid_preference():
     from app.preferences import Preferences
     assert Preferences(theme="light").theme == "light"
+
+
+# ── what the new desk asks of the engine ────────────────────────────────────
+def _lines(spacing: float = 12) -> bytes:
+    with pymupdf.open() as doc:
+        page = doc.new_page()
+        for row in range(6):
+            page.insert_text((60, 140 + row * spacing), f"riga {row} IBAN IT60X{row} Mario Rossi", fontsize=11)
+        return doc.tobytes()
+
+
+def _share(rect, page) -> list[float]:
+    return [rect.x0 / page.width * 100, rect.y0 / page.height * 100,
+            rect.width / page.width * 100, rect.height / page.height * 100]
+
+
+def test_a_drawn_box_removes_its_line_and_not_the_next_ones():
+    data = _lines()
+    with pymupdf.open(stream=data) as doc:
+        box = _share(doc[0].search_for("riga 3 IBAN")[0], doc[0].rect)
+    with pymupdf.open(stream=pdfedit.redact(data, rects=[box], page=1)) as doc:
+        text = doc[0].get_text()
+    assert "riga 3" not in text and "Mario Rossi" in text
+    for row in (0, 1, 2, 4, 5):
+        assert f"riga {row} IBAN IT60X{row} Mario Rossi" in text
+
+
+def test_a_large_box_leaves_no_text_behind():
+    data = _lines()
+    with pymupdf.open(stream=pdfedit.redact(data, rects=[[0, 10, 100, 30]], page=1)) as doc:
+        assert doc[0].get_text().strip() == ""
