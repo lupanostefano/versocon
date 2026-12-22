@@ -841,29 +841,36 @@ def convert_table(
     delimiter: str = Form("comma"),
     encoding: str = Form("utf8"),
     sheet: int = Form(1, ge=1),
-    page: int = Form(1, ge=1),
+    page: str = Form("1"),
+    numbers: bool = Form(False),
     preview_only: bool = Form(False),
 ):
     name = Path((file.filename or "").replace("\\", "/")).name
     source = Path(name).suffix.lower().removeprefix(".")
     if source not in {"csv", "xlsx", "pdf"}:
         raise HTTPException(400, T(request, "api.file_type_unsupported", name=name))
-    if delimiter not in tabconv.DELIMITERS or encoding not in tabconv.ENCODINGS:
+    if delimiter not in {*tabconv.DELIMITERS, "auto"} or encoding not in {*tabconv.ENCODINGS, "auto"}:
         raise HTTPException(400, T(request, "table.invalid_options"))
     data = _read_capped(file, tabconv.MAX_BYTES)
     if not data:
         raise HTTPException(400, T(request, "api.file_empty_named", name=name))
     if len(data) > tabconv.MAX_BYTES:
-        raise HTTPException(413, T(request, "table.input_limit"))
+        raise HTTPException(413, T(request, "table.input_limit", max=tabconv.MAX_BYTES >> 20))
     try:
         if preview_only:
             return tabconv.preview(data, source, delimiter, encoding, sheet, page)
-        output, ext = tabconv.convert(data, source, delimiter, encoding, sheet, page)
+        output, ext = tabconv.convert(data, source, delimiter, encoding, sheet, page,
+                                      numbers=numbers, lang=lang_of(request))
+        empty = tabconv.formulas_without_value(data, sheet) if source == "xlsx" else 0
     except tabconv.TabularError as error:
         raise HTTPException(400, T(request, str(error))) from error
+    except UserError as error:
+        raise HTTPException(400, _why(request, error)) from error
     except Exception as error:  # Parsing libraries expose different errors for invalid input.
         raise HTTPException(400, T(request, "table.invalid")) from error
     result = _save_named_output(name, "", ext, output)
+    if empty:
+        result["warning"] = T(request, "table.formulas_empty", n=empty)
     return {"results": [result]}
 
 
@@ -879,11 +886,13 @@ def office_to_pdf(request: Request, file: UploadFile = File(...)):
     if len(data) > officeconv.MAX_BYTES:
         raise HTTPException(413, T(request, "office.limit"))
     try:
-        output = officeconv.convert(data, Path(name).suffix.lower())
+        output, detached = officeconv.convert(data, Path(name).suffix.lower())
     except officeconv.OfficeError as error:
         status = {"office.engine": 501, "office.busy": 429, "office.timeout": 504, "office.failed": 422}
         raise HTTPException(status.get(str(error), 400), T(request, str(error))) from error
     result = _save_named_output(name, "", "pdf", output)
+    if detached:
+        result["warning"] = T(request, "office.detached", n=detached)
     return {"results": [result]}
 
 

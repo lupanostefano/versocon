@@ -280,6 +280,8 @@
       ${r.src_size ? `<span class="fsize muted">${fmtBytes(r.src_size)} → </span>` : ""}
       <span class="fsize">${fmtBytes(r.size)}</span>
       ${r.saved_pct > 0 ? `<span class="fsaved">-${r.saved_pct}%</span>` : ""}
+      ${r.src_size && r.size >= r.src_size ? `<span class="fsize muted">${esc(IC.t("dyn.already_small"))}</span>` : ""}
+      ${r.warning ? `<span class="ferr">${esc(r.warning)}</span>` : ""}
       ${r.reached_target === false ? `<span class="ferr">${esc(IC.t("batch.target_missed"))}</span>` : ""}
       ${showPreview ? `<button type="button" class="btn btn-ghost office-result-preview" data-batch-preview="${index}" aria-label="${esc(IC.t("office.preview_named", { name: r.name }))}">${esc(IC.t("table.preview"))}</button>` : ""}
       <a href="${esc(r.download)}" aria-label="${esc(IC.t("dyn.download_named", { name: r.name }))}" download>${esc(IC.t("dyn.download"))}</a></li>`;
@@ -309,7 +311,7 @@
   }
 
   /** Add files to a list without silent losses: duplicates are ignored, the limit is announced. */
-  function addFiles(list, added, max) {
+  function addToList(list, added, max) {
     const same = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
     const fresh = added.filter((file) => !list.some((known) => same(known, file)));
     const room = Math.max(0, max - list.length);
@@ -889,10 +891,10 @@
     const types = new Set(files.map(tableType));
     const validity = quiet ? "checkValidity" : "reportValidity";
     if (types.has("xlsx") && !tableSheet[validity]()) return null;
-    if (types.has("pdf") && !tablePage[validity]()) return null;
     return {
       delimiter: $("#tableDelimiter").value, encoding: $("#tableEncoding").value,
-      sheet: types.has("xlsx") ? tableSheet.value : 1, page: types.has("pdf") ? tablePage.value : 1,
+      sheet: types.has("xlsx") ? tableSheet.value : 1, page: types.has("pdf") ? tablePage.value.trim() || "all" : 1,
+      numbers: $("#tableNumbers").checked,
     };
   }, undefined, {
     button: $("#tablePreviewButton"),
@@ -1458,7 +1460,7 @@
     this.value = "";
     const wrong = added.find((f) => !IMG_PDF_EXT_RE.test(f.name));
     if (wrong) showToast(IC.t("dyn.fmt_unsupported", { name: wrong.name }), "err");
-    addFiles(imgToPdfFiles, added.filter((f) => IMG_PDF_EXT_RE.test(f.name)), 300);
+    addToList(imgToPdfFiles, added.filter((f) => IMG_PDF_EXT_RE.test(f.name)), 300);
     renderImgToPdf();
   });
 
@@ -1674,7 +1676,7 @@
     const added = [...this.files];
     const wrong = added.find((f) => !f.name.toLowerCase().endsWith(".pdf"));
     if (wrong) showToast(IC.t("dyn.not_pdf", { name: wrong.name }), "err");
-    addFiles(mergeFiles, added.filter((f) => f.name.toLowerCase().endsWith(".pdf")), 40);
+    addToList(mergeFiles, added.filter((f) => f.name.toLowerCase().endsWith(".pdf")), 40);
     this.value = "";
     renderMergeList();
   });
@@ -1745,7 +1747,7 @@
   const btnRenamePreview = $("#btnRenamePreview");
   const renameFiles = [];
   renameIn.addEventListener("change", function () {
-    addFiles(renameFiles, [...this.files], 500);
+    addToList(renameFiles, [...this.files], 500);
     this.value = "";
     renderRenameList();
   });

@@ -106,3 +106,69 @@ def test_pdf_exports_tables_from_selected_page(client):
         assert workbook["Table 2"]["A2"].value == "00456"
     finally:
         workbook.close()
+
+
+def _sheet(client, response):
+    assert response.status_code == 200, response.text
+    result = response.json()["results"][0]
+    book = load_workbook(io.BytesIO(client.get(result["download"]).content))
+    return [[cell.value for cell in row] for row in book.worksheets[0].iter_rows()], result
+
+
+@pytest.mark.parametrize("data", [
+    "nome;prezzo\nCaffè;1,50\nPane, latte;1.234,56".encode("cp1252"),
+    "nome\tprezzo\nCaffè\t1,50\nPane, latte\t1.234,56".encode("utf-16"),
+    'nome,prezzo\nCaffè,1.50\n"Pane, latte","1,234.56"'.encode(),
+])
+def test_csv_format_is_detected(client, data):
+    rows, _ = _sheet(client, post(client, "a.csv", data, delimiter="auto", encoding="auto", numbers="true"))
+    assert rows == [["nome", "prezzo"], ["Caffè", 1.5], ["Pane, latte", 1234.56]]
+
+
+def test_numbers_and_dates_only_when_they_are_certain(client):
+    data = ("cap,quantità,iban,ambiguo,data,giorno,forse\n"
+            "00184,12,12345678901234567890,1.234,2026-12-22,22/12/2026,03/04/2026\n"
+            "20121,-7,12345678901234567891,5.678,2026-01-02,01/02/2026,05/06/2026")
+    rows, _ = _sheet(client, post(client, "a.csv", data.encode(), delimiter="auto", encoding="auto", numbers="true"))
+    first = rows[1]
+    assert first[:4] == ["00184", 12, "12345678901234567890", "1.234"]
+    assert first[4].date().isoformat() == first[5].date().isoformat() == "2026-12-22"
+    assert rows[2][5].date().isoformat() == "2026-02-01"
+    assert first[6] == "03/04/2026"
+
+
+def test_xlsx_to_csv_writes_dates_and_decimals_for_the_reader(client):
+    import datetime
+    book = Workbook()
+    book.active.append([datetime.datetime(2026, 12, 22), 3.5, 10.0, True])
+    book.save(raw := io.BytesIO())
+    italian = client.post("/api/convert-table", files={"file": ("a.xlsx", raw.getvalue())},
+                          data={"delimiter": "auto"}, headers={"X-VersoCon-Lang": "it"}).json()["results"][0]
+    assert client.get(italian["download"]).text.lstrip("\ufeff").strip() == "2026-12-22;3,5;10;TRUE"
+    english = post(client, "a.xlsx", raw.getvalue(), delimiter="auto").json()["results"][0]
+    assert client.get(english["download"]).text.lstrip("\ufeff").strip() == "2026-12-22,3.5,10,TRUE"
+
+
+def test_formulas_never_calculated_are_reported(client):
+    book = Workbook()
+    book.active.append([1, 2, "=A1+B1"])
+    book.save(raw := io.BytesIO())
+    result = post(client, "a.xlsx", raw.getvalue()).json()["results"][0]
+    assert "1 formulas" in result["warning"]
+
+
+def test_every_pdf_page_is_searched_when_none_is_given(client):
+    with pymupdf.open() as pdf:
+        for value in ("10", "20"):
+            page = pdf.new_page()
+            for x in (45, 155, 265):
+                page.draw_line((x, 70), (x, 134))
+            for y in (70, 102, 134):
+                page.draw_line((45, y), (265, y))
+            for x, y, text in ((55, 91, "Voce"), (165, 91, "Euro"), (55, 123, "Totale"), (165, 123, value)):
+                page.insert_text((x, y), text)
+        data = pdf.tobytes()
+    response = post(client, "t.pdf", data, page="all", numbers="true")
+    book = load_workbook(io.BytesIO(client.get(response.json()["results"][0]["download"]).content))
+    assert book.sheetnames == ["P1 Table 1", "P2 Table 2"]
+    assert [sheet["B2"].value for sheet in book] == [10, 20]

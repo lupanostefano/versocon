@@ -46,7 +46,6 @@ def test_frozen_windows_uses_bundled_document_engines_with_stale_selections(tmp_
 @pytest.mark.parametrize("filename,source_kind, status", [
     ("wrong.xlsx", "document", 400),
     ("false.docx", "text", 400),
-    ("linked.docx", "linked", 400),
     ("huge.docx", "huge", 413),
 ])
 def test_office_http_rejects_bad_input_without_starting_engine(
@@ -59,17 +58,6 @@ def test_office_http_rejects_bad_input_without_starting_engine(
         data = b"plain text"
     if source_kind == "huge":
         monkeypatch.setattr(office, "MAX_BYTES", 128)
-    if source_kind == "linked":
-        payload = io.BytesIO()
-        with zipfile.ZipFile(io.BytesIO(data)) as original, zipfile.ZipFile(payload, "w") as modified:
-            for name in original.namelist():
-                modified.writestr(name, original.read(name))
-            modified.writestr("word/_rels/document.xml.rels", """
-                <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-                  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"
-                                Target="https://example.invalid/fixture.png" TargetMode="External"/>
-                </Relationships>""")
-        data = payload.getvalue()
     response = client.post("/api/office-to-pdf", files={"file": (filename, data)})
     assert response.status_code == status
     assert not list(main.OUT_DIR.iterdir())
@@ -96,3 +84,74 @@ def test_office_http_converts_real_docx_and_downloads_both_pages(client, office_
     with pymupdf.open(stream=downloaded.content, filetype="pdf") as pdf:
         assert [page.get_text().strip() for page in pdf] == ["Office first page", "Office second page"]
     assert office_docx.read_bytes() == original
+
+
+_RELATIONSHIPS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+
+
+def _with_parts(docx, parts):
+    payload = io.BytesIO()
+    with zipfile.ZipFile(docx) as original, zipfile.ZipFile(payload, "w") as modified:
+        for name in original.namelist():
+            modified.writestr(name, original.read(name))
+        for name, data in parts.items():
+            modified.writestr(name, data)
+    return payload.getvalue()
+
+
+def _relationships(*entries):
+    rows = "".join(f'<Relationship Id="r{i}" Type="{_RELATIONSHIPS}/{kind}" Target="{target}" TargetMode="{mode}"/>'
+                   for i, (kind, target, mode) in enumerate(entries))
+    return f'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{rows}</Relationships>'
+
+
+def test_external_resources_are_detached_and_links_kept(office_docx):
+    data = _with_parts(office_docx, {
+        "word/_rels/document.xml.rels": _relationships(
+            ("image", "https://example.invalid/track.png", "External"),
+            ("image", r"file://///server/share/x.png", "External"),
+            ("hyperlink", "https://example.com/page", "External"),
+            ("hyperlink", "file://server/share", "External"),
+            ("package", "embeddings/Foglio.xlsx", "Internal")),
+        "word/_rels/settings.xml.rels": _relationships(("attachedTemplate", "file:///C:/x/Normal.dotm", "External")),
+        "word/embeddings/Foglio.xlsx": b"PK",
+    })
+    safe, detached = office._safe_package(data, ".docx")
+    assert detached == 2
+    with zipfile.ZipFile(io.BytesIO(safe)) as package:
+        text = "".join(package.read(name).decode() for name in package.namelist() if name.endswith(".rels"))
+        assert package.read("word/embeddings/Foglio.xlsx") == b"PK"
+    assert "example.invalid" not in text and "server" not in text and "Normal.dotm" not in text
+    assert "https://example.com/page" in text
+
+
+@pytest.mark.parametrize("parts", [{"word/vbaProject.bin": b"x"}, {"word/activeX/activeX1.xml": "<x/>"}])
+def test_macros_and_controls_are_refused(office_docx, parts):
+    with pytest.raises(office.OfficeError, match="office.linked"):
+        office._safe_package(_with_parts(office_docx, parts), ".docx")
+
+
+@pytest.mark.parametrize("name,data", [
+    ("a.doc", b"plain"), ("a.odt", b"PK\x03\x04broken"), ("a.rtf", b"<html>"), ("a.exe", b"MZ")])
+def test_other_formats_are_checked_by_content(client, monkeypatch, office_docx, name, data):
+    monkeypatch.setattr(office, "engine_path", lambda: office_docx)
+    monkeypatch.setattr(office, "_run", lambda *_: pytest.fail("The engine started for rejected input"))
+    assert client.post("/api/office-to-pdf", files={"file": (name, data)}).status_code == 400
+
+
+def test_password_protected_document_is_explained(client, monkeypatch, office_docx):
+    monkeypatch.setattr(office, "engine_path", lambda: office_docx)
+    response = client.post("/api/office-to-pdf", files={"file": ("a.docx", office._OLE + b"\0" * 600)})
+    assert response.status_code == 400 and "password" in response.json()["detail"]
+
+
+def test_real_engine_converts_linked_docx_and_rtf(client, office_docx):
+    if office.engine_path() is None:
+        pytest.skip("Set VERSOCON_OFFICE_CMD to exercise real Office conversion")
+    data = _with_parts(office_docx, {"word/_rels/document.xml.rels": _relationships(
+        ("image", "https://example.invalid/a.png", "External"))})
+    linked = client.post("/api/office-to-pdf", files={"file": ("a.docx", data)})
+    assert linked.status_code == 200, linked.text
+    assert "1 items" in linked.json()["results"][0]["warning"]
+    rich = client.post("/api/office-to-pdf", files={"file": ("a.rtf", rb"{\rtf1 Rich text\par}")})
+    assert rich.status_code == 200, rich.text

@@ -198,7 +198,7 @@
               <p data-i18n="office.hint">Scegli o trascina documenti, fogli di calcolo e presentazioni.</p>
               <p class="table-formats">DOCX, XLSX, PPTX → PDF</p>
             </div>
-            <input id="officeInput" type="file" accept=".docx,.xlsx,.pptx" multiple hidden>
+            <input id="officeInput" type="file" accept=".docx,.xlsx,.pptx,.doc,.xls,.ppt,.odt,.ods,.odp,.rtf" multiple hidden>
             <button type="button" class="btn btn-ghost" data-batch-pick data-i18n="drop.pick">Scegli file</button>
           </div>
           <p class="hint" id="officeEngineNotice" role="status" hidden></p>
@@ -1148,22 +1148,24 @@
       <div class="table-options-grid">
       <label data-table-for="csv xlsx" data-i18n-text="table.delimiter">Separatore CSV
         <select id="tableDelimiter">
+          <option value="auto" selected data-i18n="table.auto">Automatico</option>
           <option value="comma" data-i18n="table.comma">Virgola</option>
           <option value="semicolon" data-i18n="table.semicolon">Punto e virgola</option>
           <option value="tab" data-i18n="table.tab">Tabulazione</option>
         </select>
       </label>
       <label data-table-for="csv" data-i18n-text="table.encoding">Codifica CSV in ingresso
-        <select id="tableEncoding"><option value="utf8">UTF-8</option><option value="windows1252">Windows-1252</option></select>
+        <select id="tableEncoding"><option value="auto" selected data-i18n="table.auto">Automatica</option><option value="utf8">UTF-8</option><option value="windows1252">Windows-1252</option></select>
       </label>
       <label data-table-for="xlsx" data-i18n-text="table.sheet">Foglio XLSX (numero)
         <input id="tableSheet" type="number" min="1" max="1000" value="1" step="1" required>
       </label>
-      <label data-table-for="pdf" data-i18n-text="table.page">Pagina PDF (numero)
-        <input id="tablePage" type="number" min="1" value="1" step="1" required>
+      <label data-table-for="pdf" data-i18n-text="table.page">Pagine PDF (vuoto = tutte)
+        <input id="tablePage" type="text" value="" placeholder="1-3, 7" autocomplete="off">
       </label>
+      <label data-table-for="csv pdf" class="check"><input id="tableNumbers" type="checkbox" checked> <span data-i18n="table.numbers">Riconosci numeri e date</span></label>
       </div>
-      <p class="muted" data-table-for="csv" data-i18n="table.csv_hint">XLSX conserva i campi del CSV come testo, compresi gli zeri iniziali.</p>
+      <p class="muted" data-table-for="csv pdf" data-i18n="table.csv_hint">I codici con zeri iniziali e i valori ambigui restano testo.</p>
       <p class="muted" data-table-for="xlsx" data-i18n="table.values">Il CSV esporta i valori salvati del foglio XLSX scelto.</p>
       <p class="muted" data-table-for="pdf" data-i18n="table.pdf_hint">Dal PDF esporta in XLSX le tabelle con bordi e testo selezionabile della pagina scelta.</p>
     </fieldset>
@@ -1192,7 +1194,7 @@
 
   <section class="card" id="tabVideo" role="tabpanel" aria-labelledby="tabBtn-video" tabindex="-1" hidden>
     <h3 class="panel-title" data-i18n="vid.title">Video — transcode</h3>
-    <p class="hint" data-i18n-html="vid.hint">Converte un video in <b>MP4</b> (H.264/AAC) o <b>WebM</b> (VP9/Vorbis), estrae l'audio (<b>MP3</b>/<b>M4A</b>) o crea una <b>GIF</b> animata.</p>
+    <p class="hint" data-i18n-html="vid.hint">Converte un video in <b>MP4</b> (H.264/AAC) o <b>WebM</b> (VP9/Opus), estrae l'audio (<b>MP3</b>/<b>M4A</b>) o crea una <b>GIF</b> animata.</p>
     <button class="btn btn-ghost" type="button" data-file-picker="videoIn" data-i18n="btn.vid">Scegli video</button>
     <input type="file" id="videoIn" accept=".mp4,.m4v,.mov,.avi,.mkv,.webm,.wmv,.flv,.mpg,.mpeg,.3gp,.3g2,.ogg,video/*" hidden />
     <div class="ctlrow">
@@ -1208,10 +1210,10 @@
       <label data-i18n="vid.fmt">Formato</label>
       <select id="videoFmt">
         <option value="mp4" data-i18n="vid.fmt_mp4">MP4 — H.264/AAC (max compatibilità)</option>
-        <option value="webm" data-i18n="vid.fmt_webm">WebM — VP9/Vorbis (open)</option>
+        <option value="webm" data-i18n="vid.fmt_webm">WebM — VP9/Opus (open)</option>
       </select>
       <label data-i18n="vid.crf">Qualità (CRF)</label>
-      <input type="number" id="videoCrf" min="0" max="63" value="23" class="numin" title="minore = qualità più alta / file più grande"
+      <input type="number" id="videoCrf" min="0" max="51" value="23" class="numin" title="minore = qualità più alta / file più grande"
              data-i18n-attr="title:vid.crf_title" />
     </div>
     <div class="ctlrow" id="vidGifRow" hidden>
