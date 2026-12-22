@@ -23,47 +23,47 @@ with no account and no telemetry.
 </p>
 
 <p align="center">
-  <img src="assets/demo/versocon-demo-0.3.11.gif" alt="VersoCon 0.3.11 demo: Home tool search, a live watermark preview, PDF comparison, batch image compression, Word to PDF and the Manga theme" width="900" height="506">
+  <img src="assets/demo/versocon-demo-0.4.0.gif" alt="VersoCon 0.4.0 demo: black out a line of a PDF, sign it, move its pages, compress photos with a before and after view, take the guided tour and switch to the light theme" width="900" height="506">
   <br>
-  <a href="https://github.com/lupanostefano/versocon/releases/download/v0.3.11/versocon-demo-0.3.11.mp4">Watch the full-resolution demo (MP4)</a>
+  <a href="https://github.com/lupanostefano/versocon/releases/download/v0.4.0/versocon-demo-0.4.0.mp4">Watch the full-resolution demo (MP4)</a>
 </p>
 
 ## Why VersoCon
 
-- **Start from Home.** Search for a tool by name, or drop a file to see right away which
-  tools accept it.
+- **Start from your file.** Drop it on the first screen and VersoCon shows what it can do
+  with it, or press `Ctrl+K` and type what you need.
 - **Private by design.** Files are converted on your machine; nothing is uploaded.
   No account, no cloud, no telemetry. The session folder is removed when the app closes.
 - **One app instead of five.** Photos, PDFs and video live in the same window:
   convert, edit, compress, OCR, clean scans — no subscription, no watermark, no paywall.
-- **PDF editing and review.** Preview supported edits, fill forms, apply a visual
-  signature, compare searchable text across two revisions and remove selected hidden
-  data from a copy.
-- **8 languages, two themes.** Switch between the Pro dashboard and the Manga theme,
-  or between Italian, English, Spanish, French, German, Portuguese, Chinese and Japanese,
-  without restarting.
+- **The page is your desk.** The PDF fills the window with the tools around it. Select text
+  to highlight it or black it out, drag pages into order, and undo any step.
+- **A guided tour for everyone.** It walks through every job with practice files, which
+  disappear at the end. Each tool also has its own short help.
+- **8 languages, three themes.** Night, Day or Manga; Italian, English, Spanish, French,
+  German, Portuguese, Chinese or Japanese, without restarting.
 
 ## What it does
 
 | Area | Highlights |
 |------|------------|
-| **Photos** | HEIC / HEIF / JPG / PNG / WebP / BMP / TIFF / GIF → JPEG, PNG, WebP, GIF. Batch up to 500 files, quality slider, max-side resize, animated GIFs preserved. One-click **EXIF/GPS removal** before saving. Download single files or a ZIP. |
-| **PDF** | PDF → images · images → PDF · merge · split / extract pages · batch rename · compress (Low / Medium / High) · text extraction and OCR · print selected pages from the preview. |
+| **Photos** | HEIC / HEIF / JPG / PNG / WebP / BMP / TIFF / GIF → JPEG, PNG, WebP, GIF. Batch up to 500 files, quality slider, max-side resize, animated GIFs preserved. One-click **EXIF/GPS removal** before saving, batch rename. Download single files or a ZIP. |
+| **PDF** | PDF → images · images → PDF · merge · split / extract pages · compress, scanned documents included · compare two revisions and export the changes as a PDF · text extraction and OCR · print selected pages from the preview. |
 | **Office → PDF** | DOCX, XLSX and PPTX to PDF with a page-by-page preview, using the bundled LibreOffice engine. |
 | **DWG → PDF** | Supported 2D DWG drawings to vector PDF: a preflight shows page size and scale for each sheet and flags fonts, external references or unsupported features before export (bundled LibreDWG). |
 | **Tables** | Convert CSV and XLSX in a batch, or extract tables from digital PDFs, with a preview before saving. |
-| **Batch compression and OCR** | Set a target size per image or recognize Italian and English text across multiple images. Save individual results or a ZIP. OCR exports text and searchable PDF. |
-| **PDF editor** | Pages: rotate, delete, reorder, insert blank, extract. Review: highlight, sticky notes, freehand ink, text, stamps. Privacy: redaction, find & replace (background and rotated text preserved). Document: watermark, Bates numbering, header/footer, PDF forms. Sign: 8 styles generated from your name (script fonts or your initials), or draw your own. Security: password protect/unprotect, searchable PDF. |
+| **Batch compression and OCR** | Compress with a before / after view or set a target size per image. Recognize Italian and English text across multiple images. Save individual results or a ZIP. OCR exports text and searchable PDF. |
+| **PDF editor** | Undo and redo for every step. Pages: rotate, delete, drag to reorder, insert blank, extract. Review: highlight, sticky notes, freehand ink, text, stamps. Privacy: redaction that removes the text and the images underneath and reports what to check, removal of selected hidden data, find & replace. Document: watermark, Bates numbering, header/footer, PDF forms. Sign: 8 styles generated from your name (script fonts or your initials), or draw your own. Security: password protect/unprotect, searchable PDF. |
 | **Scan cleanup** | Straighten tilted scans, remove shadows, adaptive black & white, 4-corner perspective crop — for both photos and scanned PDFs. |
-| **Video** | Transcode to MP4 / WebM, extract audio (MP3 / M4A), export animated GIFs. Long jobs show a real progress bar with a cancel button. |
-| **Comfort** | Home with tool search, drag & drop, keyboard navigation, WCAG-measured contrast, animated Manga theme or sober Pro theme, 8 languages. |
+| **Video** | Transcode to MP4 / WebM, extract audio (MP3 / M4A), export animated GIFs, keep only a part of the recording. Long jobs show a real progress bar with a cancel button. |
+| **Comfort** | Guided tour, `Ctrl+K` search, drag & drop, keyboard navigation, WCAG-measured contrast, Night, Day and Manga themes, 8 languages. |
 
 ## Install
 
 ### Windows (recommended)
 
-1. Install from [Microsoft Store](https://apps.microsoft.com/detail/9ngcr80nk3kc) to receive updates through the Store.
-2. Download `versocon-setup-0.3.11.exe` from [GitHub Releases](https://github.com/lupanostefano/versocon/releases/latest).
+1. Install from [Microsoft Store](https://apps.microsoft.com/detail/9ngcr80nk3kc) to receive updates through the Store. New versions arrive there after Microsoft's certification.
+2. Download `versocon-setup-0.4.0.exe` from [GitHub Releases](https://github.com/lupanostefano/versocon/releases/latest).
 3. Or use a package manager:
 
 ```powershell
@@ -77,7 +77,7 @@ scoop install versocon                      # Scoop, from the author's bucket (l
 
 Windows may display a SmartScreen warning for the unsigned GitHub installer.
 Verify the SHA-256 against the [Releases page](https://github.com/lupanostefano/versocon/releases/latest).
-The v0.3.11 installer SHA-256 is `08aa12dd8967bb1ad7c337e553eabf2fd311bbfa462884017b5a5d3262a6536d`.
+The v0.4.0 installer SHA-256 is `946c7f624421735b71947adf3838a01eb6947da8b9ac6183f78f3aba768a56f8`.
 
 The full guide is in [docs/security.md](docs/security.md) (English / Italiano).
 
