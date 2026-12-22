@@ -3,7 +3,7 @@
 
 #define MyAppName      "VersoCon"
 #define MyAppFullName  "VersoCon - Convertitore di File"
-#define MyAppVersion   "0.3.11"
+#define MyAppVersion   "0.4.0"
 #define MyAppPublisher "hikari22"
 #define MyAppURL       "https://ko-fi.com/hikari22"
 #define MyAppExeName   "Versocon.exe"
