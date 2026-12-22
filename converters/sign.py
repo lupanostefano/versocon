@@ -32,13 +32,13 @@ FONTS_DIR = ROOT / "assets" / "fonts"
 
 # key → (file, label umano)
 _STYLES: "dict[str, tuple[str, str]]" = {
-    "caveat":     ("Caveat.ttf",               "Caveat (casual)"),
-    "dancing":    ("DancingScript.ttf",        "Dancing (elegante)"),
-    "greatvibes": ("GreatVibes-Regular.ttf",   "Great Vibes (fine)"),
-    "pacifico":   ("Pacifico-Regular.ttf",     "Pacifico (moderna)"),
-    "pinyon":     ("PinyonScript-Regular.ttf", "Pinyon Script (formale)"),
-    "allura":     ("Allura-Regular.ttf",       "Allura (elegante)"),
-    "parisienne": ("Parisienne-Regular.ttf",   "Parisienne (raffinata)"),
+    "caveat":     ("Caveat.ttf",               "Caveat"),
+    "dancing":    ("DancingScript.ttf",        "Dancing Script"),
+    "greatvibes": ("GreatVibes-Regular.ttf",   "Great Vibes"),
+    "pacifico":   ("Pacifico-Regular.ttf",     "Pacifico"),
+    "pinyon":     ("PinyonScript-Regular.ttf", "Pinyon Script"),
+    "allura":     ("Allura-Regular.ttf",       "Allura"),
+    "parisienne": ("Parisienne-Regular.ttf",   "Parisienne"),
     "sigla":      ("PinyonScript-Regular.ttf", "Sigla (iniziali)"),
 }
 

@@ -685,5 +685,7 @@
   "err.gif_range": "終了は開始より後にしてください。",
   "err.ocr_language": "文字認識用の言語「{lang}」がインストールされていません。",
   "app.close_unsaved": "未保存の結果：{n}件。VersoConを閉じると削除されます。\n\nそれでも閉じますか？",
-  "pdf.edit.ink_color": "ブラシの色"
+  "pdf.edit.ink_color": "ブラシの色",
+  "dyn.conversion_failed": "変換に失敗しました",
+  "pdf.edit.style_initials": "イニシャル"
 }

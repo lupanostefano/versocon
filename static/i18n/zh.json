@@ -685,5 +685,7 @@
   "err.gif_range": "结束时间必须晚于开始时间。",
   "err.ocr_language": "未安装“{lang}”的文字识别语言。",
   "app.close_unsaved": "尚未下载的结果：{n}。关闭 VersoCon 后将被删除。\n\n仍要关闭吗？",
-  "pdf.edit.ink_color": "画笔颜色"
+  "pdf.edit.ink_color": "画笔颜色",
+  "dyn.conversion_failed": "转换失败",
+  "pdf.edit.style_initials": "姓名首字母"
 }

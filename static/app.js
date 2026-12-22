@@ -215,8 +215,6 @@
       const noQ = fmt === "png" || fmt === "gif";
       q.disabled = noQ;
       w.style.opacity = noQ ? ".45" : "1";
-      results = [];
-      renderResults();
     });
   });
 
@@ -244,11 +242,10 @@
       if (!res.ok) {
         const detail = (data && data.detail && data.detail !== "All files failed to convert")
           ? `: ${data.detail}` : "";
-        throw new Error(`Conversione fallita${detail}`);
+        throw new Error(`${IC.t("dyn.conversion_failed")}${detail}`);
       }
-      results = data.results;
-      renderResults();
-      showToast(IC.t("dyn.n_files_converted", { n: results.filter((r) => !r.error).length }), "ok");
+      setResults("photos", data.results);
+      showToast(IC.t("dyn.n_files_converted", { n: data.results.filter((r) => !r.error).length }), "ok");
     } catch (err) {
       showToast(err.message || String(err), "err");
     } finally {
@@ -257,7 +254,21 @@
     }
   });
 
+  /* Ogni strumento mostra i propri risultati: gli altri restano ad aspettare. */
+  const resultsByTool = {};
+  function activeTool() {
+    const tab = document.querySelector(".tabs .tab.active");
+    if (!tab) return "";
+    const sub = TABS[tab.dataset.tab].querySelector(".subtab.active");
+    return sub ? sub.dataset.sub || sub.dataset.csub : tab.dataset.tab;
+  }
+  function setResults(tool, list) {
+    resultsByTool[tool] = list;
+    results = list;
+    renderResults();
+  }
   function renderResults() {
+    results = resultsByTool[activeTool()] || [];
     const ok = results.filter((r) => !r.error);
     if (!results.length) {
       resultsCard.hidden = true;
@@ -707,6 +718,7 @@
     const t = btn.dataset.tab;
     for (const k in TABS) TABS[k].hidden = k !== t;
     syncShellWide();
+    renderResults();
     if (focus) btn.focus();
   }
   tabButtons.forEach((b) => b.addEventListener("click", () => {
@@ -740,6 +752,7 @@
     studioHome.hidden = false;
     studioHomeButton.setAttribute("aria-current", "page");
     syncShellWide();
+    renderResults();
     if (focus) {
       closeNav($("#studioTitle"));
       window.scrollTo(0, 0);
@@ -1312,6 +1325,7 @@
         p.hidden = (p.id !== "sub" + s);
       });
       syncShellWide();
+      renderResults();
     });
   });
 
@@ -1397,6 +1411,7 @@
       }
       const s = b.dataset.csub;
       for (const k in cPanes) cPanes[k].hidden = s !== k;
+      renderResults();
     });
   });
 
@@ -1437,9 +1452,8 @@
       const res = await fetch("/api/convert-pdf-to-images", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error((data && data.detail) || "Errore");
-      results = data.results;
-      renderResults();
-      showToast(IC.t("dyn.n_pages_converted", { n: results.length }), "ok");
+      setResults("pdf-images", data.results);
+      showToast(IC.t("dyn.n_pages_converted", { n: data.results.length }), "ok");
     } catch (err) {
       showToast(err.message || String(err), "err");
     } finally {
@@ -1481,8 +1495,7 @@
       const res = await fetch("/api/convert-images-to-pdf", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error((data && data.detail) || "Errore");
-      results = data.results;
-      renderResults();
+      setResults("images-pdf", data.results);
       showToast(IC.t("dyn.pdf_created", { n: data.images }), "ok");
     } catch (err) {
       showToast(err.message || String(err), "err");
@@ -1638,8 +1651,7 @@
     try {
       const state = await runJob(url, fd);
       if (state && state.status === "done") {
-        results = state.result.results;
-        renderResults();
+        setResults("video", state.result.results);
         showToast(IC.t(okKey), "ok");
       }
     } catch (err) {
@@ -1692,8 +1704,7 @@
       const res = await fetch("/api/merge-pdfs", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error((data && data.detail) || "Errore");
-      results = data.results;
-      renderResults();
+      setResults("pdf-merge", data.results);
       showToast(IC.t("dyn.pdf_merged", { pages: data.pages, inputs: data.inputs }), "ok");
     } catch (err) {
       showToast(err.message || String(err), "err");
@@ -1720,8 +1731,7 @@
       const res = await fetch("/api/split-pdf", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error((data && data.detail) || "Errore");
-      results = data.results;
-      renderResults();
+      setResults("pdf-split", data.results);
       showToast(IC.t("dyn.pages_extracted", { n: data.pages, total: data.total_pages_source }), "ok");
     } catch (err) {
       showToast(err.message || String(err), "err");
@@ -1869,8 +1879,7 @@
       const res = await fetch("/api/compress-pdf", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error((data && data.detail) || "Errore");
-      results = data.results;
-      renderResults();
+      setResults("pdf", data.results);
       showToast(IC.t("dyn.pdf_compressed"), "ok");
     } catch (err) {
       showToast(err.message || String(err), "err");
@@ -2754,7 +2763,9 @@
       const d = await r.json();
       if (!edTxtStyle) return;
       edTxtStyle.innerHTML = (d.styles || [])
-        .map((s) => `<option value="${s.key}">${s.label}</option>`)
+        .map((s) => s.key === "sigla"
+          ? `<option value="sigla" data-i18n="pdf.edit.style_initials">${esc(IC.t("pdf.edit.style_initials"))}</option>`
+          : `<option value="${esc(s.key)}">${esc(s.label)}</option>`)
         .join("");
     } catch (_) {}
   })();
@@ -3526,14 +3537,12 @@
       try {
         const state = await runJob("/api/jobs/scan-clean", fd);
         if (state && state.status === "done") {
-          results = state.result.results;
-          renderResults();
-          const ok = results.filter((r) => !r.error);
+          setResults("scan", state.result.results);
+          const ok = state.result.results.filter((r) => !r.error);
           if (ok.length) scanShowResult(ok[0]);
           showToast(IC.t("dyn.scan_done", { n: ok.length }), "ok");
         } else if (state && state.status === "error" && state.result && state.result.results) {
-          results = state.result.results;
-          renderResults();
+          setResults("scan", state.result.results);
         }
       } catch (err) {
         showToast(err.message || String(err), "err");

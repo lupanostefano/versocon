@@ -706,5 +706,7 @@
   "err.gif_range": "La fine deve venire dopo l'inizio.",
   "err.ocr_language": "La lingua «{lang}» non è installata per il riconoscimento del testo.",
   "app.close_unsaved": "Risultati non ancora scaricati: {n}. Chiudendo VersoCon verranno eliminati.\n\nVuoi chiudere lo stesso?",
-  "pdf.edit.ink_color": "Colore pennello"
+  "pdf.edit.ink_color": "Colore pennello",
+  "dyn.conversion_failed": "Conversione non riuscita",
+  "pdf.edit.style_initials": "Sigla (iniziali)"
 }

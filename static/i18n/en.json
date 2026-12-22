@@ -704,5 +704,7 @@
   "err.gif_range": "The end must come after the start.",
   "err.ocr_language": "The language “{lang}” is not installed for text recognition.",
   "app.close_unsaved": "Results not downloaded yet: {n}. Closing VersoCon will delete them.\n\nClose anyway?",
-  "pdf.edit.ink_color": "Brush color"
+  "pdf.edit.ink_color": "Brush color",
+  "dyn.conversion_failed": "Conversion failed",
+  "pdf.edit.style_initials": "Initials"
 }

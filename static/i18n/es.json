@@ -685,5 +685,7 @@
   "err.gif_range": "El final debe ir después del inicio.",
   "err.ocr_language": "El idioma «{lang}» no está instalado para reconocer texto.",
   "app.close_unsaved": "Resultados sin descargar: {n}. Al cerrar VersoCon se eliminarán.\n\n¿Cerrar de todos modos?",
-  "pdf.edit.ink_color": "Color del pincel"
+  "pdf.edit.ink_color": "Color del pincel",
+  "dyn.conversion_failed": "La conversión no se ha completado",
+  "pdf.edit.style_initials": "Iniciales"
 }

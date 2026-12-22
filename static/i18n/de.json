@@ -685,5 +685,7 @@
   "err.gif_range": "Das Ende muss nach dem Start liegen.",
   "err.ocr_language": "Die Sprache „{lang}“ ist für die Texterkennung nicht installiert.",
   "app.close_unsaved": "Noch nicht heruntergeladene Ergebnisse: {n}. Beim Schließen von VersoCon werden sie gelöscht.\n\nTrotzdem schließen?",
-  "pdf.edit.ink_color": "Pinselfarbe"
+  "pdf.edit.ink_color": "Pinselfarbe",
+  "dyn.conversion_failed": "Umwandlung fehlgeschlagen",
+  "pdf.edit.style_initials": "Initialen"
 }
