@@ -377,7 +377,8 @@ def download_file(request: Request, name: str):
     p = safe_child(OUT_DIR, name)
     if p is None or not p.is_file():
         raise HTTPException(404, T(request, "api.file_not_found"))
-    if request.headers.get("sec-fetch-dest") != "image":  # le miniature non sono download
+    # Miniature e anteprime dell'app non sono download: il file resta da salvare.
+    if request.headers.get("sec-fetch-dest") != "image" and not request.headers.get("x-versocon-preview"):
         _UNSAVED.pop(p.name, None)
     return FileResponse(p, filename=p.name)
 
